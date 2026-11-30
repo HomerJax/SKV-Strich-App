@@ -79,9 +79,7 @@ export async function saveCashboxSetupAction(formData: FormData) {
 
   const beerEnabled = beerRequested;
 
-  if (!penaltiesEnabled && !contributionsEnabled && !beerEnabled) {
-    redirect(setupUrl({ error: "module" }));
-  }
+  // The basic cash ledger is available without enabling optional modules.
 
   const paypalUrl = String(formData.get("paypal_url") ?? "").trim();
   const paypalMeUrl = String(formData.get("paypal_me_url") ?? "").trim();
