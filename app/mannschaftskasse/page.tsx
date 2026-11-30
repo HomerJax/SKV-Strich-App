@@ -13,6 +13,7 @@ export default async function MannschaftskassePage({searchParams}:{searchParams?
   const db = createAdminClient();
   const [duesOrg, outstandingMembershipDues] = await Promise.all([getDuesOrganizationMode(), getMyOutstandingMembershipDues()]);
   const [{ data: setupState }, { data: club }, { data: transactions, error: txError }, { data: penalties, error: penaltyError }, { data: settlements }, { data: beer, error: beerError }, { data: dues }, { data: members }] = await Promise.all([
+    db.from("club_settings").select("cashbox_setup_completed").eq("club_id",ctx.clubId).maybeSingle(),
     db.from("clubs").select("display_name,name").eq("id",ctx.clubId).maybeSingle(),
     db.from("cash_transactions").select("id,amount_cents,title,kind,category,occurred_on").eq("club_id",ctx.clubId).order("created_at",{ascending:false}).limit(1000),
     db.from("penalties").select("id,player_id,resolved_at,type").eq("club_id",ctx.clubId).is("resolved_at",null).order("created_at",{ascending:false}).limit(1000),
