@@ -4,7 +4,7 @@ export const isCashboxPilotClub = (clubId: string) => clubId === CASHBOX_PILOT_C
 // Parent-club pilot uses its own allowlist; it must not unlock cashbox features.
 export const SKV_WF_CLUB_ID = "03906302-9696-44f3-876a-2efe03388064";
 export const isParentClubPilot = (clubId: string) =>
-  isCashboxPilotClub(clubId) || clubId === SKV_WF_CLUB_ID;
+  isCashboxPilotClub(clubId) || clubId === SKV_WF_CLUB_ID || clubId === SKV_AH_CLUB_ID;
 // The SKV penalty flow is enabled separately: do not enable the other pilot
 // features (umbrella structure, accounts etc.) for SKV.
 export const SKV_AH_CLUB_ID = "108590d9-0877-4787-90a5-4679615b3b76";
