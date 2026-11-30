@@ -5,13 +5,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCents } from "@/lib/cashbox/money";
 import { createDuesBatchAction,reportDuesPaymentAction,reviewDuesPaymentAction,saveDuesPaymentSettingsAction, saveParentDuesModeAction } from "./actions";
 
-type Params={scope?:string;notice?:string;batch?:string;filter?:string};
+type Params={scope?:string;notice?:string;batch?:string;filter?:string;view?:string};
 function statusLabel(s:string){return s==="paid"?"Bestätigt":s==="reported"?"Wartet auf Bestätigung":s==="exempt"?"Befreit":"Offen";}
 export default async function MemberDuesPage({searchParams}:{searchParams?:Promise<Params>}){
- const params=await searchParams,requested=params?.scope==="parent"?"parent":"team";
+ const params=await searchParams;
+ const organizationMode=await getDuesOrganizationMode();
+ const requested=params?.scope==="parent"||(organizationMode.hasParent&&organizationMode.mode==="central")?"parent":"team";
  const scope=await resolveDuesScope(requested);
  const ctx=await requireCashboxAccess();
- const organizationMode=await getDuesOrganizationMode();
  const db=createAdminClient();
  const [{data:settings},{data:charges,error},{data:batches},{data:owned},{data:linked}]=await Promise.all([
   db.from("membership_dues_settings").select("paypal_url,sumup_url,iban,account_holder").eq("scope_type",scope.type).eq("scope_id",scope.id).maybeSingle(),
@@ -31,7 +32,16 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
  const batchesMap=new Map((batches??[]).map(b=>[b.id,b]));
  const selectedBatch=(batches??[]).find(b=>String(b.id)===params?.batch)??batches?.[0]??null;
  const yearEntries=selectedBatch?entries.filter(c=>c.batch_id===selectedBatch.id):[];
- const overviewEntries=selectedBatch?(charges??[]).filter(c=>c.batch_id===selectedBatch.id):[];
+ const allOverviewEntries=selectedBatch?(charges??[]).filter(c=>c.batch_id===selectedBatch.id):[];
+ const ownTeamOnly=isCentralDues&&params?.view==="team";
+ const teamName=parentTeamRows?.find(t=>t.id===ctx.clubId)?.display_name||parentTeamRows?.find(t=>t.id===ctx.clubId)?.name||"Meine Mannschaft";
+ const {data:teamPlayers,error:teamPlayersError}=ownTeamOnly
+  ?await db.from("players").select("id,user_id").eq("club_id",ctx.clubId).eq("is_active",true).eq("is_guest",false).limit(3000)
+  :{data:[],error:null};
+ if(teamPlayersError)throw new Error("Mannschaftsmitglieder konnten nicht geladen werden.");
+ const teamUserIds=new Set((teamPlayers??[]).map(p=>p.user_id).filter(Boolean));
+ const teamPlayerIds=new Set((teamPlayers??[]).map(p=>p.id));
+ const overviewEntries=ownTeamOnly?allOverviewEntries.filter(c=>c.user_id?teamUserIds.has(c.user_id):teamPlayerIds.has(c.player_id)):allOverviewEntries;
  const overviewPaid=overviewEntries.filter(c=>c.status==="paid").length;
  const overviewOpen=overviewEntries.filter(c=>c.status==="open").length;
  const overviewReported=overviewEntries.filter(c=>c.status==="reported").length;
@@ -42,8 +52,9 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
  const open=yearEntries.filter(c=>c.status==="open"),reported=yearEntries.filter(c=>c.status==="reported"),paid=yearEntries.filter(c=>c.status==="paid"),exempt=yearEntries.filter(c=>c.status==="exempt");
  const filter=["all","open","reported","paid","exempt"].includes(params?.filter??"")?params?.filter??"all":"all";
  const visibleEntries=filter==="all"?yearEntries:yearEntries.filter(c=>c.status===filter);
- const listHref=(batchId:number,filterValue:string)=>"/mannschaftskasse/beitraege?"+new URLSearchParams({...(scope.type==="parent"?{scope:"parent"}:{}),batch:String(batchId),...(filterValue!=="all"?{filter:filterValue}:{})}).toString();
+ const listHref=(batchId:number,filterValue:string)=>"/mannschaftskasse/beitraege?"+new URLSearchParams({...(scope.type==="parent"?{scope:"parent"}:{}),batch:String(batchId),...(filterValue!=="all"?{filter:filterValue}:{}),...(ownTeamOnly?{view:"team"}:{})}).toString();
  const batchName=selectedBatch?.title??"Noch kein Jahresbeitrag";
+ const viewHref=(view:string)=>"/mannschaftskasse/beitraege?"+new URLSearchParams({scope:"parent",...(selectedBatch?{batch:String(selectedBatch.id)}:{}),view}).toString();
  
  const managementPanel=organizationMode.hasParent&&organizationMode.canConfigure?<section className="rounded-2xl border border-slate-200 bg-white p-4">
   <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Dachverein · Einstellungen</p>
@@ -83,21 +94,27 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
     <div className="rounded-2xl bg-white/10 p-3"><p className="text-[11px] text-white/65">Offen</p><p className="mt-1 text-2xl font-black">{scope.canManage?open.length:overviewOpen}</p></div>
     <div className="rounded-2xl bg-amber-400/15 p-3"><p className="text-[11px] text-amber-200">Prüfen</p><p className="mt-1 text-2xl font-black">{scope.canManage?reported.length:overviewReported}</p></div>
    </div>
-   {selectedBatch?<p className="mt-3 text-xs text-white/70">Beitrag pro Mitglied: <b className="text-white">{formatCents(yearEntries[0]?.amount_cents??0)}</b> · {yearEntries.length} Mitglieder · {exempt.length} befreit</p>:null}
+   {selectedBatch?<p className="mt-3 text-xs text-white/70">Beitrag pro Mitglied: <b className="text-white">{formatCents(allOverviewEntries[0]?.amount_cents??0)}</b> · {scope.canManage?yearEntries.length:overviewEntries.length} Mitglieder · {scope.canManage?exempt.length:overviewExempt} befreit</p>:null}
   </header>
   {isCentralDues?<section className="rounded-2xl border border-sky-200 bg-white p-4">
     <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Gemeinsame Beitragsverwaltung</p>
     <h2 className="mt-1 text-lg font-black text-slate-950">Mitgliedsbeiträge im Dachverein</h2>
-    <p className="mt-1 text-sm leading-6 text-slate-600">Die Beitragsliste umfasst alle erfassten Mitglieder aus {parentTeamNames.join(" und ")||"den verknüpften Mannschaften"}. Jeder im Dachverein kann die Namen und Beitragsstände einsehen. Beiträge bearbeiten und Zahlungen bestätigen dürfen nur Berechtigte.</p>
+    <p className="mt-1 text-sm leading-6 text-slate-600">Dein Team bleibt ausgewählt. Die Mitgliedsbeiträge werden zentral durch {scope.name} verwaltet. Die gemeinsame Liste umfasst {parentTeamNames.length} Mannschaften. Ein Mitglied zahlt nur einmal, auch wenn es in mehreren Teams spielt.</p>
+    <div className="mt-3 flex flex-wrap gap-2">{parentTeamNames.map((name,i)=><span key={i} className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-900">{name}</span>)}</div>
+    <p className="mt-3 text-xs text-slate-500">Alle Mitglieder sehen Namen und Beitragsstatus. Nur Berechtigte dürfen Beiträge bearbeiten oder Zahlungen bestätigen.</p>
   </section>:null}
   {requested==="parent"?managementPanel:null}
   {(owned||linked)&&scope.type==="team"?<Link className="block rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900" href="/mannschaftskasse/beitraege?scope=parent">Zum Dachvereinsbeitrag wechseln ›</Link>:null}
-  {scope.type==="parent"?<Link className="block rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold" href="/mannschaftskasse/beitraege">Zur Team-Beitragsverwaltung ›</Link>:null}
+  {scope.type==="parent"&&!isCentralDues?<Link className="block rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold" href="/mannschaftskasse/beitraege">Zur Team-Beitragsverwaltung ›</Link>:null}
   {params?.notice?<p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold">{notices[params.notice]||"Aktion abgeschlossen."}</p>:null}
   {showTeamOverview&&selectedBatch?<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
    <div className="p-4">
-    <h2 className="text-lg font-black text-slate-950">{scope.type==="parent"?"Alle Mitglieder im Dachverein":"Beitragsübersicht der Mannschaft"}</h2>
-    <p className="mt-1 text-sm text-slate-600">{selectedBatch.title} · {scope.type==="parent"?"Gemeinsame Liste für "+(parentTeamNames.join(" und ")||"die verknüpften Mannschaften"):"Für Mitglieder dieser Mannschaft"}.</p>
+    <h2 className="text-lg font-black text-slate-950">{scope.type==="parent"?(ownTeamOnly?teamName:"Alle Mitglieder im Dachverein"):"Beitragsübersicht der Mannschaft"}</h2>
+    {isCentralDues?<nav aria-label="Beitragsübersicht filtern" className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+      <Link href={viewHref("all")} aria-current={!ownTeamOnly?"page":undefined} className={`rounded-lg px-2 py-2 text-center text-xs font-bold ${!ownTeamOnly?"bg-slate-950 text-white":"text-slate-600"}`}>Gesamter Dachverein</Link>
+      <Link href={viewHref("team")} aria-current={ownTeamOnly?"page":undefined} className={`rounded-lg px-2 py-2 text-center text-xs font-bold ${ownTeamOnly?"bg-slate-950 text-white":"text-slate-600"}`}>Meine Mannschaft</Link>
+    </nav>:null}
+    <p className="mt-1 text-sm text-slate-600">{selectedBatch.title} · {scope.type==="parent"?(ownTeamOnly?"Gefiltert auf "+teamName:"Gemeinsame Liste für "+(parentTeamNames.join(" und ")||"die verknüpften Mannschaften")):"Für Mitglieder dieser Mannschaft"}.</p>
     <div className="mt-4 grid grid-cols-3 gap-2 text-center">
      <div className="rounded-xl bg-slate-50 p-3"><strong className="block text-lg text-slate-950">{overviewPaid}</strong><span className="text-xs text-slate-600">Bezahlt</span></div>
      <div className="rounded-xl bg-slate-50 p-3"><strong className="block text-lg text-slate-950">{overviewOpen}</strong><span className="text-xs text-slate-600">Offen</span></div>
