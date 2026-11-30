@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCents } from "@/lib/cashbox/money";
 import { createDuesBatchAction,reportDuesPaymentAction,reviewDuesPaymentAction,saveDuesPaymentSettingsAction } from "./actions";
 
-type Params={scope?:string;notice?:string};
+type Params={scope?:string;notice?:string;batch?:string;filter?:string};
 function statusLabel(s:string){return s==="paid"?"Bestätigt":s==="reported"?"Wartet auf Bestätigung":s==="exempt"?"Befreit":"Offen";}
 export default async function MemberDuesPage({searchParams}:{searchParams?:Promise<Params>}){
  const params=await searchParams,requested=params?.scope==="parent"?"parent":"team";
@@ -22,35 +22,69 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
  if(error)throw new Error("Mitgliedsbeiträge konnten nicht geladen werden.");
  const entries=scope.canManage?(charges??[]):(charges??[]).filter(c=>c.user_id===scope.userId||(!c.user_id&&scope.type==="team"&&c.player_id===scope.playerId));
  const batchesMap=new Map((batches??[]).map(b=>[b.id,b]));
- const open=entries.filter(c=>c.status==="open"),reported=entries.filter(c=>c.status==="reported"),paid=entries.filter(c=>c.status==="paid");
+ const selectedBatch=(batches??[]).find(b=>String(b.id)===params?.batch)??batches?.[0]??null;
+ const yearEntries=selectedBatch?entries.filter(c=>c.batch_id===selectedBatch.id):[];
+ const open=yearEntries.filter(c=>c.status==="open"),reported=yearEntries.filter(c=>c.status==="reported"),paid=yearEntries.filter(c=>c.status==="paid"),exempt=yearEntries.filter(c=>c.status==="exempt");
+ const filter=["all","open","reported","paid","exempt"].includes(params?.filter??"")?params?.filter??"all":"all";
+ const visibleEntries=filter==="all"?yearEntries:yearEntries.filter(c=>c.status===filter);
+ const listHref=(batchId:number,filterValue:string)=>"/mannschaftskasse/beitraege?"+new URLSearchParams({...(scope.type==="parent"?{scope:"parent"}:{}),batch:String(batchId),...(filterValue!=="all"?{filter:filterValue}:{})}).toString();
+ const batchName=selectedBatch?.title??"Noch kein Jahresbeitrag";
+ 
  const notices:Record<string,string>={created:"Beiträge wurden erstellt.",reported:"Zahlung gemeldet. Die Bestätigung durch den Kassenwart steht noch aus.",confirmed:"Zahlung bestätigt.",rejected:"Zahlungsmeldung zurückgewiesen.",exempt:"Mitglied vom Beitrag befreit.","settings-saved":"Zahlungswege gespeichert.",forbidden:"Keine Berechtigung für diese Aktion.",invalid:"Aktion nicht möglich.","invalid-batch":"Bitte Titel, Betrag und Datum prüfen.","invalid-settings":"Bitte Zahlungslinks und IBAN prüfen.","no-players":"Keine aktiven Mitglieder gefunden.",error:"Speichern fehlgeschlagen. Bitte erneut versuchen."};
  return <main className="min-h-screen bg-[#f5f6f8] px-4 py-6 pb-28"><div className="mx-auto max-w-3xl space-y-4">
   <Link href="/mannschaftskasse" className="text-sm font-bold text-slate-500">← Mannschaftskasse</Link>
-  <header className="rounded-[26px] bg-slate-950 p-5 text-white"><span className="text-[11px] font-black uppercase tracking-widest text-sky-300">strikr · {scope.type==="parent"?"Dachverein":"Team"}</span><h1 className="mt-2 text-2xl font-black">Mitgliedsbeiträge</h1><p className="mt-2 text-sm text-slate-300">{scope.name} · Beiträge und Zahlungen an einem Ort.</p>
-   <div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-2xl bg-white/10 p-4"><p className="text-xs text-white/65">Offen</p><p className="mt-1 text-xl font-black">{formatCents(open.reduce((n,c)=>n+c.amount_cents,0))}</p></div><div className="rounded-2xl bg-white/10 p-4"><p className="text-xs text-white/65">Bestätigt</p><p className="mt-1 text-xl font-black">{formatCents(paid.reduce((n,c)=>n+c.amount_cents,0))}</p></div></div>
+  <header className="rounded-[26px] bg-slate-950 p-5 text-white"><span className="text-[11px] font-black uppercase tracking-widest text-sky-300">strikr · {scope.type==="parent"?"Dachverein":"Team"}</span><h1 className="mt-2 text-2xl font-black">Mitgliedsbeiträge</h1><p className="mt-2 text-sm text-slate-300">{scope.name} · {batchName}</p>
+   <div className="mt-4 grid grid-cols-3 gap-2">
+    <div className="rounded-2xl bg-white/10 p-3"><p className="text-[11px] text-white/65">Bezahlt</p><p className="mt-1 text-2xl font-black">{paid.length}</p></div>
+    <div className="rounded-2xl bg-white/10 p-3"><p className="text-[11px] text-white/65">Offen</p><p className="mt-1 text-2xl font-black">{open.length}</p></div>
+    <div className="rounded-2xl bg-amber-400/15 p-3"><p className="text-[11px] text-amber-200">Prüfen</p><p className="mt-1 text-2xl font-black">{reported.length}</p></div>
+   </div>
+   {selectedBatch?<p className="mt-3 text-xs text-white/70">Beitrag pro Mitglied: <b className="text-white">{formatCents(yearEntries[0]?.amount_cents??0)}</b> · {yearEntries.length} Mitglieder · {exempt.length} befreit</p>:null}
   </header>
   {(owned||linked)&&scope.type==="team"?<Link className="block rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900" href="/mannschaftskasse/beitraege?scope=parent">Zum Dachvereinsbeitrag wechseln ›</Link>:null}
   {scope.type==="parent"?<Link className="block rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold" href="/mannschaftskasse/beitraege">Zur Team-Beitragsverwaltung ›</Link>:null}
   {params?.notice?<p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold">{notices[params.notice]||"Aktion abgeschlossen."}</p>:null}
-  {scope.canManage?<section className="rounded-2xl border border-slate-200 bg-white p-4">
-   <div className="flex items-center justify-between"><h2 className="text-lg font-black">Kassenwart · Übersicht</h2><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">{reported.length} zu prüfen</span></div>
-   <p className="mt-1 text-sm text-slate-500">Forderungen verwalten, eingegangene Zahlungen bestätigen und Mitglieder befreien.</p>
-   {reported.length>0?<div className="mt-3 space-y-2">{reported.slice(0,20).map(c=><div key={c.id} className="rounded-xl bg-slate-50 p-3"><div className="flex justify-between gap-2"><span className="text-sm font-bold">{c.display_name}</span><span className="text-sm font-black">{formatCents(c.amount_cents)}</span></div><p className="mt-1 text-xs text-slate-500">{batchesMap.get(c.batch_id)?.title} · {c.payment_method==="bank"?"Überweisung":c.payment_method==="paypal"?"PayPal":c.payment_method==="sumup"?"SumUp":"Bar"}</p><div className="mt-3 flex gap-2"><form action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value="paid" className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-black text-white">Eingang bestätigen</button></form><form action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value="open" className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold">Zurückweisen</button></form></div></div>)}</div>:<p className="mt-3 text-sm text-slate-500">Keine Zahlungen warten auf Bestätigung.</p>}
+  {scope.canManage&&reported.length>0?<section className="rounded-2xl border border-amber-200 bg-white p-4">
+   <div className="flex items-center justify-between"><h2 className="text-lg font-black">Zahlungen prüfen</h2><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{reported.length}</span></div>
+   <p className="mt-1 text-sm text-slate-500">Diese Mitglieder haben ihre Zahlung gemeldet. Bitte erst nach tatsächlichem Geldeingang bestätigen.</p>
+   <div className="mt-3 space-y-2">{reported.map(c=><div key={c.id} className="rounded-xl bg-slate-50 p-3"><div className="flex justify-between gap-2"><span className="text-sm font-bold">{c.display_name}</span><span className="text-sm font-black">{formatCents(c.amount_cents)}</span></div><p className="mt-1 text-xs text-slate-500">{c.payment_method==="bank"?"Überweisung":c.payment_method==="paypal"?"PayPal":c.payment_method==="sumup"?"SumUp":"Bar"}</p><div className="mt-3 flex flex-wrap gap-2"><form action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value="paid" className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-black text-white">Eingang bestätigen</button></form><form action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value="open" className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold">Zurückweisen</button></form></div></div>)}</div>
   </section>:null}
-  {scope.canManage?<details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-base font-black">+ Neue Beiträge anlegen</summary>
+  {scope.canManage&&(batches??[]).length>0?<section className="rounded-2xl border border-slate-200 bg-white p-4">
+   <h2 className="text-sm font-black text-slate-950">Beitragsjahr auswählen</h2>
+   <div className="mt-3 flex flex-wrap gap-2">{(batches??[]).map(b=><Link key={b.id} href={listHref(b.id,"all")} className={`rounded-xl border px-3 py-2 text-sm font-bold ${selectedBatch?.id===b.id?"border-slate-950 bg-slate-950 text-white":"border-slate-200 bg-slate-50 text-slate-700"}`}>{b.title}</Link>)}</div>
+  </section>:null}
+  {scope.canManage?<details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-base font-black">+ Jahresbeitrag festlegen</summary>
    <p className="mt-3 text-sm text-slate-600">Erstellt eine Forderung je aktivem Mitglied. Im Dachverein wird ein angemeldetes Mitglied aus mehreren Teams nur einmal erfasst. Noch nicht registrierte Spielerprofile können nicht automatisch sicher zusammengeführt werden.</p>
    <form action={createDuesBatchAction} className="mt-4 space-y-3"><input type="hidden" name="scope" value={scope.type}/>
     <label className="block text-sm font-bold">Bezeichnung<input name="title" required maxLength={120} placeholder="z. B. Mitgliedsbeitrag 2027" className="mt-1 block w-full rounded-xl border border-slate-300 p-3"/></label>
     <label className="block text-sm font-bold">Betrag pro Mitglied (€)<input name="amount" required inputMode="decimal" placeholder="z. B. 30,00" className="mt-1 block w-full rounded-xl border border-slate-300 p-3"/></label>
     <label className="block text-sm font-bold">Fällig bis (optional)<input type="date" name="due_date" className="mt-1 block w-full rounded-xl border border-slate-300 p-3"/></label>
-    <button className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Beiträge für Mitglieder erstellen</button>
+    <button className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Jahresbeitrag speichern & Mitgliederliste öffnen</button>
    </form>
   </details>:null}
-  <section className="rounded-2xl border border-slate-200 bg-white p-4">
+  {scope.canManage?<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div className="p-4"><h2 className="text-lg font-black">Mitgliederliste</h2>
+      <p className="mt-1 text-sm text-slate-500">{selectedBatch?selectedBatch.title+" · "+yearEntries.length+" Mitglieder":"Lege oben einen Jahresbeitrag fest. Danach erscheint hier die vollständige Mitgliederliste."}</p>
+      {selectedBatch?<nav aria-label="Mitgliederstatus" className="mt-4 flex flex-wrap gap-2">
+        {([{key:"all",label:"Alle",count:yearEntries.length},{key:"open",label:"Offen",count:open.length},{key:"reported",label:"Prüfen",count:reported.length},{key:"paid",label:"Bezahlt",count:paid.length},{key:"exempt",label:"Befreit",count:exempt.length}] as const).map(x=><Link key={x.key} href={listHref(selectedBatch.id,x.key)} className={`rounded-full border px-3 py-2 text-xs font-bold ${filter===x.key?"border-slate-950 bg-slate-950 text-white":"border-slate-200 bg-white text-slate-600"}`}>{x.label} {x.count}</Link>)}
+      </nav>:null}
+    </div>
+    <div className="divide-y divide-slate-100">{visibleEntries.map(c=><div key={c.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0"><span className="block truncate text-sm font-black text-slate-950">{c.display_name}</span><span className="text-xs text-slate-500">{formatCents(c.amount_cents)}</span></div>
+      <div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-3 py-1 text-xs font-bold ${c.status==="paid"?"bg-emerald-50 text-emerald-800":c.status==="reported"?"bg-amber-50 text-amber-900":c.status==="exempt"?"bg-slate-100 text-slate-600":"bg-rose-50 text-rose-800"}`}>{statusLabel(c.status)}</span>
+      {c.status==="reported"?<form action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value="paid" className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white">Bestätigen</button></form>:null}
+      {c.status==="open"?<form action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value="paid" className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold">Als bezahlt markieren</button></form>:null}
+      {c.status==="open"?<form action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value="exempt" className="px-2 py-2 text-xs font-bold text-slate-500">Befreien</button></form>:null}
+      </div>
+    </div>)}</div>
+    {selectedBatch&&visibleEntries.length===0?<p className="px-4 pb-4 text-sm text-slate-500">Keine Mitglieder in diesem Status.</p>:null}
+    <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">Die Liste zeigt den Status des ausgewählten Beitragsjahrs. Andere Jahre bleiben getrennt.</p>
+  </section>:null}
+  {!scope.canManage?<section className="rounded-2xl border border-slate-200 bg-white p-4">
    <h2 className="text-lg font-black">{scope.canManage?"Beiträge und Mitglieder":"Meine Beiträge"}</h2>
    <p className="mt-1 text-sm text-slate-500">{scope.canManage?"Alle Forderungen dieser Kasse":"Hier kannst du eine Zahlung melden. Erst nach Freigabe gilt sie als bezahlt."}</p>
-   {entries.length===0?<p className="mt-4 text-sm text-slate-500">Noch keine Beiträge vorhanden.</p>:null}
-   <div className="mt-3 space-y-2">{entries.slice(0,100).map(c=><details key={c.id} className="rounded-xl border border-slate-200 p-3"><summary className="flex cursor-pointer items-center justify-between gap-3"><span className="min-w-0"><span className="block truncate text-sm font-black">{scope.canManage?c.display_name:batchesMap.get(c.batch_id)?.title||"Mitgliedsbeitrag"}</span><span className="block text-xs text-slate-500">{scope.canManage?batchesMap.get(c.batch_id)?.title:statusLabel(c.status)} · {statusLabel(c.status)}</span></span><span className="shrink-0 text-sm font-black">{formatCents(c.amount_cents)}</span></summary>
+   {yearEntries.length===0?<p className="mt-4 text-sm text-slate-500">Noch keine Beiträge vorhanden.</p>:null}
+   <div className="mt-3 space-y-2">{yearEntries.slice(0,100).map(c=><details key={c.id} className="rounded-xl border border-slate-200 p-3"><summary className="flex cursor-pointer items-center justify-between gap-3"><span className="min-w-0"><span className="block truncate text-sm font-black">{scope.canManage?c.display_name:batchesMap.get(c.batch_id)?.title||"Mitgliedsbeitrag"}</span><span className="block text-xs text-slate-500">{scope.canManage?batchesMap.get(c.batch_id)?.title:statusLabel(c.status)} · {statusLabel(c.status)}</span></span><span className="shrink-0 text-sm font-black">{formatCents(c.amount_cents)}</span></summary>
     {c.status==="open"&&!scope.canManage?<div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
       <p className="text-xs text-slate-500">Verwendungszweck: <b>{c.reference}</b></p>
       {settings?.iban?<div className="rounded-lg bg-slate-50 p-3 text-sm"><p className="font-bold">Überweisung</p><p className="mt-1 break-all">{settings.iban}</p><p className="text-xs text-slate-500">{settings.account_holder}</p></div>:null}
@@ -59,8 +93,8 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
      </div>:null}
     {scope.canManage&&["open","reported"].includes(c.status)?<div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">{["paid","exempt"].map(decision=><form key={decision} action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value={decision} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold">{decision==="paid"?"Zahlung bestätigen":"Befreien"}</button></form>)}</div>:null}
    </details>)}</div>
-   {entries.length>100?<p className="mt-3 text-xs text-slate-500">Es werden zunächst 100 Einträge angezeigt.</p>:null}
-  </section>
+   {yearEntries.length>100?<p className="mt-3 text-xs text-slate-500">Es werden zunächst 100 Einträge angezeigt.</p>:null}
+  </section>:null}
   {scope.canManage?<details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer font-black">Zahlungswege einrichten</summary><p className="mt-2 text-sm text-slate-500">PayPal und SumUp öffnen die Links; der Kassenwart bestätigt den Zahlungseingang. Automatische SumUp-Verifizierung ist noch nicht aktiv.</p>
    <form action={saveDuesPaymentSettingsAction} className="mt-4 space-y-3"><input type="hidden" name="scope" value={scope.type}/>
     <label className="block text-sm font-bold">PayPal-Link<input type="url" name="paypal_url" defaultValue={settings?.paypal_url||""} placeholder="https://paypal.me/..." className="mt-1 block w-full rounded-xl border border-slate-300 p-3"/></label>
