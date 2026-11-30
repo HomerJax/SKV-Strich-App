@@ -11,16 +11,17 @@ const INSTAGRAM_KEY = "strikr:announcement:instagram-getstrikr-2026-11";
 
 const CASHBOX_KEY = "strikr:announcement:cashbox-update-2026-11-30-v1";
 type Notice = "beer" | "instagram" | "cashbox";
-export default function CommunityAnnouncements({ clubId, userId, isAdmin }: { clubId: string; userId: string; isAdmin: boolean }) {
-  const [notice, setNotice] = useState<Notice | null>(null);
+export default function CommunityAnnouncements({ clubId, userId, isAdmin, preview, onPreviewClose }: { clubId: string; userId: string; isAdmin: boolean; preview?: Notice; onPreviewClose?: () => void }) {
+  const [notice, setNotice] = useState<Notice | null>(preview ?? null);
   const cashboxKey = `${CASHBOX_KEY}:${userId}:${clubId}:${isAdmin ? "admin" : "player"}`;
   useEffect(() => {
+    if (preview) { setNotice(preview); return; }
     const beerKey = `${BEER_KEY}:${clubId}`;
     const instaKey = `${INSTAGRAM_KEY}:${clubId}`;
     if (localStorage.getItem(cashboxKey) !== "seen") setNotice("cashbox");
     else if (BEER_ANNOUNCEMENT_RELEASED && localStorage.getItem(beerKey) !== "seen") setNotice("beer");
     else if (localStorage.getItem(instaKey) !== "seen") setNotice("instagram");
-  }, [clubId, cashboxKey]);
+  }, [clubId, cashboxKey, preview]);
   useEffect(() => {
     if (!notice) return;
     const previous = document.body.style.overflow;
@@ -29,6 +30,7 @@ export default function CommunityAnnouncements({ clubId, userId, isAdmin }: { cl
   }, [notice]);
   function close() {
     if (!notice) return;
+    if (preview) { onPreviewClose?.(); return; }
     if (notice === "cashbox") { localStorage.setItem(cashboxKey, "seen"); setNotice(null); return; }
     localStorage.setItem(`${notice === "beer" ? BEER_KEY : INSTAGRAM_KEY}:${clubId}`, "seen");
     if (notice === "beer" && localStorage.getItem(`${INSTAGRAM_KEY}:${clubId}`) !== "seen") setNotice("instagram");
@@ -59,7 +61,7 @@ export default function CommunityAnnouncements({ clubId, userId, isAdmin }: { cl
           <p className="mt-7 rounded-2xl border border-[#00b6fe]/30 bg-[#00b6fe]/10 p-5 text-base leading-7"><strong>Sprecht eure Team-Admins an,</strong> damit sie die Bierkasse für euren Verein aktivieren.</p>
         </div> : <div className="mt-12"><Instagram size={48} className="text-[#00b6fe]"/><p className="mt-5 text-lg leading-8 text-white/80">Neue Features, Einblicke hinter die Kulissen und echte Momente aus den Teams. Ohne Bier-Dauerwerbung. 😉</p><p className="mt-5 text-2xl font-black">@getstrikr</p></div>}
       </div>
-      {cashbox ? <a href="/mannschaftskasse" onClick={close} className="flex min-h-14 items-center justify-center rounded-2xl bg-[#00b6fe] px-5 font-black text-slate-950">Mannschaftskasse entdecken</a> : beer ? <button type="button" onClick={close} className="min-h-14 rounded-2xl bg-[#00b6fe] px-5 font-black text-slate-950">Verstanden</button> : <a href="https://www.instagram.com/getstrikr/" target="_blank" rel="noopener noreferrer" onClick={close} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#00b6fe] px-5 font-black text-slate-950"><Instagram size={20}/> Auf Instagram folgen</a>}
+      {cashbox ? <a href="/mannschaftskasse" onClick={event => { if (preview) event.preventDefault(); close(); }} className="flex min-h-14 items-center justify-center rounded-2xl bg-[#00b6fe] px-5 font-black text-slate-950">Mannschaftskasse entdecken</a> : beer ? <button type="button" onClick={close} className="min-h-14 rounded-2xl bg-[#00b6fe] px-5 font-black text-slate-950">Verstanden</button> : <a href="https://www.instagram.com/getstrikr/" target="_blank" rel="noopener noreferrer" onClick={event => { if (preview) event.preventDefault(); close(); }} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#00b6fe] px-5 font-black text-slate-950"><Instagram size={20}/> Auf Instagram folgen</a>}
       <button type="button" onClick={close} className="mt-3 min-h-11 text-sm font-semibold text-white/65">Schließen</button>
     </div>
   </div>;
