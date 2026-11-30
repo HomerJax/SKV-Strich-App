@@ -14,7 +14,7 @@ export default async function MannschaftskassePage() {
     db.from("penalties").select("id,player_id,resolved_at,type").eq("club_id",ctx.clubId).is("resolved_at",null).order("created_at",{ascending:false}).limit(1000),
     db.from("pilot_penalty_settlements").select("penalty_id,state").eq("club_id",ctx.clubId).limit(1000),
     db.from("beer_consumptions").select("id,player_id,payment_status").eq("club_id",ctx.clubId).eq("payment_status","pending").limit(1000),
-    db.from("cash_contribution_members").select("player_id,status,amount_cents").eq("club_id",ctx.clubId).eq("status","open").limit(1000),
+    db.from("cash_contribution_members").select("player_id,status").eq("club_id",ctx.clubId).eq("status","open").limit(1000),
     db.from("pilot_parent_club_team_links").select("owner_club_id,target_club_id,status").eq("owner_club_id",ctx.clubId).eq("status","linked").limit(25),
   ]);
   if (txError || penaltyError || beerError) console.error("Cashbox dashboard data error", txError?.message, penaltyError?.message, beerError?.message);
