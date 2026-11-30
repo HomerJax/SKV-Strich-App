@@ -16,9 +16,6 @@ import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { FREE_RSVP_DEADLINE_MINUTES } from "@/lib/billing/product-limits";
 import { isParentClubPilot } from "@/lib/cashbox/pilot-structure";
 import { getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
-import { createDuesBatchAction, saveParentDuesModeAction } from "@/app/mannschaftskasse/beitraege/actions";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { formatCents } from "@/lib/cashbox/money";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -297,11 +294,6 @@ export default async function AdminSettingsPage({ searchParams }: PageProps) {
   }
 
   const duesOrg = await getDuesOrganizationMode();
-  const duesDb = createAdminClient();
-  const {data:existingDuesBatches,error:duesBatchesError}=duesOrg.hasParent&&duesOrg.parentId
-    ?await duesDb.from("membership_dues_batches").select("id,title,amount_cents,due_date,created_at").eq("scope_type","parent").eq("scope_id",duesOrg.parentId).order("created_at",{ascending:false}).limit(30)
-    :{data:[],error:null};
-  if(duesBatchesError)throw new Error("Vorhandene Jahresbeiträge konnten nicht geladen werden.");
   const supabase = await createClient();
 
   const [{ data: settingsData }, { data: categoriesData }, billingAccess, { data: protectedCandidates }] = await Promise.all([
@@ -369,59 +361,11 @@ export default async function AdminSettingsPage({ searchParams }: PageProps) {
         </SettingsShell>
 
         {(isParentClubPilot(clubId) || isPowerUser || duesOrg.hasParent) ? (
-          <SettingsShell initiallyOpen={duesOrg.hasParent && (duesOrg.canConfigure || isPowerUser)} title={locale === "en" ? "Parent club & teams" : "Dachverein & Mannschaften"}
-            description={locale === "en"
-              ? "Parent-club structure, teams and membership-fee administration."
-              : "Dachverein, Mannschaften und Mitgliedsbeiträge gemeinsam verwalten."}>
-            <Link href="/admin/organization" prefetch={false} className="inline-flex rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-900">
-              Dachverein verwalten →
+          <SettingsShell title={locale === "en" ? "Parent club & teams" : "Dachverein & Mannschaften"}
+            description={locale === "en" ? "Parent club, teams, admins and yearly contributions in one place." : "Dachverein, Mannschaften, Vereinsadmins und Jahresbeiträge an einem Ort."}>
+            <Link href="/admin/organization" prefetch={false} className="inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white">
+              Dachverein verwalten
             </Link>
-            {duesOrg.hasParent ? <div id="mitgliedsbeitraege" className="mt-4 rounded-2xl border-2 border-sky-300 bg-sky-50/40 p-4">
-              <h3 className="text-lg font-black text-slate-950">Mitgliedsbeiträge verwalten</h3>
-              <p className="mt-1 text-sm text-slate-600">Dachverein: <strong>{duesOrg.parentName}</strong></p>
-              <p className="mt-1 text-sm text-slate-600">Wer verwaltet die Mitgliedsbeiträge für die Mannschaften?</p>
-              {duesOrg.canConfigure ? <form action={saveParentDuesModeAction} className="mt-4 space-y-3">
-                <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                  <input type="radio" name="management_mode" value="team" defaultChecked={duesOrg.mode==="team"} className="mt-1"/>
-                  <span><b className="block text-sm text-slate-950">Jede Mannschaft selbst</b><span className="text-xs text-slate-500">AH und WF führen getrennte Beitragslisten.</span></span>
-                </label>
-                <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                  <input type="radio" name="management_mode" value="central" defaultChecked={duesOrg.mode==="central"} className="mt-1"/>
-                  <span><b className="block text-sm text-slate-950">Zentral über den Dachverein</b><span className="text-xs text-slate-500">Eine gemeinsame Beitragsverwaltung für alle verbundenen Mannschaften.</span></span>
-                </label>
-                <button type="submit" className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Verwaltungsart speichern</button>
-              </form> : <p className="mt-3 text-sm text-amber-900">Nur Dachvereins-Admins oder Power User können diese Einstellung ändern.</p>}
-              {duesOrg.mode==="central" ? <section className="mt-5 border-t border-sky-200 pt-4">
-                <h4 className="text-base font-black text-slate-950">Jahresbeitrag festlegen</h4>
-                <p className="mt-1 text-sm text-slate-600">Für alle Mitglieder im Dachverein. Ein registriertes Mitglied in mehreren Mannschaften wird nur einmal berechnet.</p>
-                {existingDuesBatches && existingDuesBatches.length>0?<div className="mt-3 space-y-2">
-                  <p className="text-xs font-black uppercase tracking-wide text-slate-500">Bereits angelegte Beiträge</p>
-                  {existingDuesBatches.map(b=><Link key={b.id} href={`/mannschaftskasse/beitraege?scope=parent&batch=${b.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm">
-                    <span><span className="block font-bold text-slate-900">{b.title}</span><span className="block text-xs text-slate-500">{b.due_date?"Fällig: "+b.due_date:"Keine Fälligkeit angegeben"}</span></span>
-                    <span className="font-black text-slate-950">{formatCents(b.amount_cents)}</span>
-                  </Link>)}
-                </div>:<p className="mt-3 text-sm text-slate-500">Noch kein Jahresbeitrag angelegt.</p>}
-                {duesOrg.canConfigure?<details className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
-                  <summary className="cursor-pointer font-black text-slate-950">+ Neuen Jahresbeitrag anlegen</summary>
-                  <form action={createDuesBatchAction} className="mt-4 space-y-3">
-                    <input type="hidden" name="scope" value="parent"/>
-                    <label className="block text-sm font-bold text-slate-900">Beitragsjahr / Bezeichnung
-                      <input name="title" required maxLength={120} placeholder="z. B. Mitgliedsbeitrag 2027" className="mt-1 block w-full rounded-xl border border-slate-300 p-3" />
-                    </label>
-                    <label className="block text-sm font-bold text-slate-900">Jahresbeitrag pro Mitglied (€)
-                      <input name="amount" required inputMode="decimal" placeholder="z. B. 30,00" className="mt-1 block w-full rounded-xl border border-slate-300 p-3" />
-                    </label>
-                    <label className="block text-sm font-bold text-slate-900">Fällig bis (optional)
-                      <input type="date" name="due_date" className="mt-1 block w-full rounded-xl border border-slate-300 p-3" />
-                    </label>
-                    <p className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-950">Achtung: Speichern erstellt sofort echte offene Beitragsforderungen für alle aktuell aktiven Mitglieder des Dachvereins.</p>
-                    <button className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Jahresbeitrag festlegen & Mitgliederliste öffnen</button>
-                  </form>
-                </details>:null}
-                <Link href="/mannschaftskasse/beitraege?scope=parent" className="mt-4 inline-flex text-sm font-bold text-sky-800">Gesamte Beitragsliste und Zahlungsstatus ansehen →</Link>
-              </section>:<p className="mt-4 rounded-xl bg-white p-3 text-sm text-slate-600">Aktuell verwaltet jede Mannschaft ihren Jahresbeitrag selbst. Für einen gemeinsamen Jahresbeitrag zuerst „Zentral über den Dachverein“ wählen und speichern.</p>}
-              <p className="mt-3 text-[11px] text-slate-500">Ansicht: Mitgliedsbeiträge 30.11.2026 · {isPowerUser?"Power User":"Admin"}</p>
-            </div> : <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Für das ausgewählte Team ist kein Dachverein verknüpft. Wähle den Dachverein oder eine zugeordnete Mannschaft aus.</p>}
           </SettingsShell>
         ) : null}
 
