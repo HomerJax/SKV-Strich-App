@@ -105,7 +105,7 @@ export async function addPenaltyAction(formData: FormData) {
   }
 
   const billingAccess = await getClubBillingAccess(supabase, clubId);
-  const presetKey = billingAccess.isPro ? String(formData.get("preset") ?? "").trim() : "";
+  const presetKey = String(formData.get("preset") ?? "").trim();
   const { data: preset } = presetKey
     ? await supabase
         .from("penalty_rules")
@@ -168,9 +168,6 @@ export async function savePenaltyRuleAction(formData: FormData) {
   const { t } = await getServerI18n();
   const { supabase, clubId } = await ctx();
   const billingAccess = await getClubBillingAccess(supabase, clubId);
-  if (!billingAccess.isPro) {
-    redirect(url({ error: "FBZG-Regeln, Vorlagen und Eskalationen sind eine PRO-Funktion." }, "rules"));
-  }
   const ruleKey = String(formData.get("rule_key") ?? "").trim();
   const label = String(formData.get("label") ?? "").trim();
   const reason = String(formData.get("reason") ?? "").trim();
@@ -178,11 +175,15 @@ export async function savePenaltyRuleAction(formData: FormData) {
   const typeRaw = String(formData.get("type") ?? "beer");
   const type =
     typeRaw === "money" || typeRaw === "custom" ? typeRaw : "beer";
-  const daysRaw = String(formData.get("escalation_after_days") ?? "").trim();
+  const daysRaw = billingAccess.isPro ? String(formData.get("escalation_after_days") ?? "").trim() : "";
   const days = daysRaw ? Math.max(1, Number(daysRaw)) : null;
   const escalationValue =
     String(formData.get("escalation_value") ?? "").trim() || null;
   const enabled = formData.get("enabled") === "on";
+  if (!billingAccess.isPro && enabled) {
+    const {count,error}=await supabase.from("penalty_rules").select("rule_key",{count:"exact",head:true}).eq("club_id",clubId).eq("enabled",true).neq("rule_key",ruleKey);
+    if(error || (count??0)>=3) redirect(url({error:"Free erlaubt drei aktive Kabinenregeln."},"rules"));
+  }
 
   if (
     !ruleKey ||
@@ -202,8 +203,7 @@ export async function savePenaltyRuleAction(formData: FormData) {
       type,
       value,
       enabled,
-      escalation_after_days: days,
-      escalation_value: days ? escalationValue : null,
+      ...(billingAccess.isPro ? {escalation_after_days: days, escalation_value: days ? escalationValue : null} : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("club_id", clubId)
@@ -367,7 +367,8 @@ export async function deletePenaltyAction(formData: FormData) {
 /** Pilot catalog additions. Existing catalog editing is handled separately. */
 export async function createPilotPenaltyRuleAction(formData:FormData){
   const {supabase,clubId}=await ctx();
-  if(clubId!=="12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60")redirect("/admin/penalties?tab=rules");
+  const billing=await getClubBillingAccess(supabase,clubId);
+  if(!billing.isPro){const {count,error}=await supabase.from("penalty_rules").select("rule_key",{count:"exact",head:true}).eq("club_id",clubId).eq("enabled",true);if(error||(count??0)>=3)redirect(url({error:"Free erlaubt drei aktive Kabinenregeln."},"rules"));}
   const rule_key=String(formData.get("rule_key")??"").trim();
   const label=String(formData.get("label")??"").trim();
   const reason=String(formData.get("reason")??"").trim();
