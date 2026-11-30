@@ -3,6 +3,8 @@
 import BeerWorkflowHelp from "@/components/cashbox/BeerWorkflowHelp";
 
 import Link from "next/link";
+import Image from "next/image";
+import { ClipboardList, Landmark, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { saveCashboxSetupAction } from "./actions";
 import CashboxPilotStructureSteps from "@/components/cashbox/CashboxPilotStructureSteps";
@@ -32,9 +34,15 @@ type Props = {
   players: PlayerOption[];
   error?: string;
   isExistingSetup: boolean;
+  withIntroduction?: boolean;
+  hasParent?: boolean;
+  duesCentral?: boolean;
 };
 
 type StepId =
+  | "intro_overview"
+  | "intro_roles"
+  | "intro_structure"
   | "welcome"
   | "modules"
   | "accounts"
@@ -95,6 +103,9 @@ export default function CashboxSetupWizard({
   players,
   error,
   isExistingSetup,
+  withIntroduction = false,
+  hasParent = false,
+  duesCentral = false,
 }: Props) {
   const { t, locale } = useI18n();
   const [pilotStructure, setPilotStructure] = useState<PilotCashboxStructure>(initialPilotStructure);
@@ -116,22 +127,24 @@ export default function CashboxSetupWizard({
   const [managerIds, setManagerIds] = useState<string[]>(
     players.filter((player) => player.selected).map((player) => player.userId),
   );
-  const [stepId, setStepId] = useState<StepId>("welcome");
+  const [stepId, setStepId] = useState<StepId>(withIntroduction ? "intro_overview" : "welcome");
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const steps = useMemo<StepId[]>(() => {
-    const result: StepId[] = ["welcome", "modules", "managers"];
+    const result: StepId[] = withIntroduction
+      ? ["intro_overview", "intro_roles", "intro_structure", "modules", "managers"]
+      : ["welcome", "modules", "managers"];
     if (cashboxPilot && showAdvanced) result.push("accounts", "payments");
     if (premiumBeer && beerEnabled) result.push("beer_price");
     if (premiumBeer && beerEnabled && showAdvanced) result.push("paypal");
     result.push("review");
     return result;
-  }, [beerEnabled, premiumBeer, cashboxPilot, showAdvanced]);
+  }, [beerEnabled, premiumBeer, cashboxPilot, showAdvanced, withIntroduction]);
 
   const safeStepId = steps.includes(stepId) ? stepId : "managers";
   const safeStepIndex = Math.max(0, steps.indexOf(safeStepId));
   const progress = ((safeStepIndex + 1) / steps.length) * 100;
-  const stepNames: Record<StepId,string> = { welcome:"Start", modules:"Bereiche", managers:"Verantwortliche", accounts:"Konten", payments:"Zahlungswege", beer_price:"Bierpreis", paypal:"Bierzahlung", review:"Überblick" };
+  const stepNames: Record<StepId,string> = { intro_overview:"So funktioniert’s", intro_roles:"Aufgaben & Zugriff", intro_structure:"Kassenbereiche", welcome:"Start", modules:"Bereiche", managers:"Verantwortliche", accounts:"Konten", payments:"Zahlungswege", beer_price:"Bierpreis", paypal:"Bierzahlung", review:"Überblick" };
   const stepName=stepNames[safeStepId];
 
   function goNext() {
@@ -193,30 +206,14 @@ export default function CashboxSetupWizard({
           />
         ))}
 
-        <div className="z-10 shrink-0 border-b border-slate-200 bg-[#f5f6f8]/95 px-4 pb-3 pt-[max(14px,env(safe-area-inset-top))] backdrop-blur">
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-            <Link
-              href="/mannschaftskasse"
-              className="rounded-full bg-white px-3 py-2 text-xs font-black text-slate-600 shadow-sm ring-1 ring-slate-200"
-            >
-              {t("cashSetup.cancel")}
-            </Link>
-            <div className="text-center">
-              <div className="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">
-                {t("cashSetup.title")}
-              </div>
-              <div className="text-xs font-black text-slate-700">
-                {t("cashSetup.step", { current: safeStepIndex + 1, total: steps.length })} · {stepName}
-              </div>
-            </div>
-            <div className="w-[82px]" />
+        <div className="z-10 shrink-0 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)]">
+          <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4 sm:h-[72px]">
+            <div className="flex items-center gap-2"><Image src="/icon-dark.png" alt="strikr" width={40} height={40} className="h-9 w-9 rounded-xl sm:h-10 sm:w-10" priority/><span className="text-[28px] font-black lowercase leading-none tracking-[-.04em] sm:text-[32px]">strikr</span></div>
+            <Link href="/mannschaftskasse" className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-700">Schließen</Link>
           </div>
-
-          <div className="mx-auto mt-3 h-1.5 max-w-3xl overflow-hidden rounded-full bg-slate-200">
-            <div
-              className="h-full rounded-full bg-slate-950 transition-[width] duration-300"
-              style={{ width: `${progress}%` }}
-            />
+          <div className="border-t border-slate-100 bg-slate-50 px-5 py-3">
+            <div className="mx-auto flex max-w-3xl items-center justify-between"><span className="text-xs font-bold text-slate-700">{withIntroduction ? "Einführung & Kasseneinstellungen" : "Kasseneinstellungen"}</span><span className="text-xs font-bold tabular-nums text-slate-500">{safeStepIndex + 1} / {steps.length} · {stepName}</span></div>
+            <div className="mx-auto mt-3 h-1 max-w-3xl overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-slate-950 transition-[width]" style={{ width:`${progress}%` }}/></div>
           </div>
         </div>
 
@@ -225,6 +222,38 @@ export default function CashboxSetupWizard({
             <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-800">
               {error}
             </div>
+          ) : null}
+
+          {safeStepId === "intro_overview" ? (
+            <section className="space-y-5">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-white"><Wallet size={28} strokeWidth={1.8}/></div>
+              <p className="text-xs font-black uppercase tracking-widest text-sky-700">01 · Verständnis</p>
+              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Was ist die Mannschaftskasse?</h1>
+              <p className="text-base leading-7 text-slate-600">Einnahmen und Ausgaben werden als Buchungen festgehalten. Der Verlauf zeigt, was passiert ist; offene Posten zeigen, wo noch Zahlungen ausstehen.</p>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700">Die Bierkasse und Beiträge haben eigene Abläufe. Ihr müsst nicht alles verwenden.</div>
+            </section>
+          ) : null}
+          {safeStepId === "intro_roles" ? (
+            <section className="space-y-5">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-white"><ClipboardList size={28} strokeWidth={1.8}/></div>
+              <p className="text-xs font-black uppercase tracking-widest text-sky-700">02 · Verständnis</p>
+              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Wer verwaltet, wer sieht was?</h1>
+              <p className="text-base leading-7 text-slate-600">Teamadmins und ausgewählte Kassenwarte verwalten Buchungen und prüfen gemeldete Zahlungen. Spieler sehen ihre persönlichen offenen Posten und die vorgesehenen Übersichten.</p>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700">Eine Zahlung gilt erst nach Bestätigung des tatsächlichen Geldeingangs als erledigt.</div>
+            </section>
+          ) : null}
+          {safeStepId === "intro_structure" ? (
+            <section className="space-y-5">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-white"><Landmark size={28} strokeWidth={1.8}/></div>
+              <p className="text-xs font-black uppercase tracking-widest text-sky-700">03 · Übergang zur Einrichtung</p>
+              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Alles dort, wo es hingehört.</h1>
+              <p className="text-base leading-7 text-slate-600">{hasParent
+                ? duesCentral
+                  ? "Bei euch werden Mitgliedsbeiträge zentral im Dachverein verwaltet. Die Teamkasse und optionalen Bereiche bleiben davon getrennt."
+                  : "Eure Mannschaft ist mit einem Dachverein verbunden. Beiträge werden derzeit je Mannschaft verwaltet, die Kassenbereiche bleiben getrennt."
+                : "Neben der normalen Mannschaftskasse gibt es optional Teambeiträge, Strafen und Bierkasse. Einen Dachverein braucht ihr dafür nicht."}</p>
+              <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-slate-800"><b>Als Nächstes richtet ihr eure Kasse ein.</b> Alle bisherigen Werte sind bereits übernommen. Erst am Ende wird gespeichert.</div>
+            </section>
           ) : null}
 
           {safeStepId === "welcome" ? (
@@ -492,7 +521,7 @@ export default function CashboxSetupWizard({
                 disabled={!canContinue}
                 className="min-h-12 flex-[1.7] rounded-2xl bg-slate-950 px-4 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {safeStepId === "welcome" ? "Einrichtung starten" : safeStepId === "accounts" && pilotStructure.accounts.length === 0
+                {safeStepId === "intro_structure" ? "Zu den Einstellungen" : safeStepId === "intro_overview" || safeStepId === "intro_roles" ? "Weiter" : safeStepId === "welcome" ? "Einrichtung starten" : safeStepId === "accounts" && pilotStructure.accounts.length === 0
                   ? (locale === "en" ? "Continue without accounts" : "Ohne Konten fortfahren")
                   : safeStepId === "modules" ? "Weiter zu Verantwortlichen" : t("cashSetup.next")}
               </button>
