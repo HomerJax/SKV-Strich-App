@@ -45,6 +45,7 @@ type StepId =
   | "intro_structure"
   | "welcome"
   | "modules"
+  | "membership_dues"
   | "accounts"
   | "payments"
   | "beer_price"
@@ -129,11 +130,12 @@ export default function CashboxSetupWizard({
   );
   const [stepId, setStepId] = useState<StepId>(withIntroduction ? "intro_overview" : "welcome");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [manageMembershipDues, setManageMembershipDues] = useState(false);
 
   const steps = useMemo<StepId[]>(() => {
     const result: StepId[] = withIntroduction
-      ? ["intro_overview", "intro_roles", "intro_structure", "modules", "managers"]
-      : ["welcome", "modules", "managers"];
+      ? ["intro_overview", "intro_roles", "intro_structure", "modules", "membership_dues", "managers"]
+      : ["welcome", "modules", "membership_dues", "managers"];
     if (cashboxPilot && showAdvanced) result.push("accounts", "payments");
     if (premiumBeer && beerEnabled) result.push("beer_price");
     if (premiumBeer && beerEnabled && showAdvanced) result.push("paypal");
@@ -144,7 +146,7 @@ export default function CashboxSetupWizard({
   const safeStepId = steps.includes(stepId) ? stepId : "managers";
   const safeStepIndex = Math.max(0, steps.indexOf(safeStepId));
   const progress = ((safeStepIndex + 1) / steps.length) * 100;
-  const stepNames: Record<StepId,string> = { intro_overview:"So funktioniert’s", intro_roles:"Aufgaben & Zugriff", intro_structure:"Kassenbereiche", welcome:"Start", modules:"Bereiche", managers:"Verantwortliche", accounts:"Konten", payments:"Zahlungswege", beer_price:"Bierpreis", paypal:"Bierzahlung", review:"Überblick" };
+  const stepNames: Record<StepId,string> = { intro_overview:"So funktioniert’s", intro_roles:"Aufgaben & Zugriff", intro_structure:"Kassenbereiche", welcome:"Start", modules:"Bereiche", membership_dues:"Mitgliedsbeiträge", managers:"Verantwortliche", accounts:"Konten", payments:"Zahlungswege", beer_price:"Bierpreis", paypal:"Bierzahlung", review:"Überblick" };
   const stepName=stepNames[safeStepId];
 
   function goNext() {
@@ -187,6 +189,7 @@ export default function CashboxSetupWizard({
           <input type="hidden" name="beer_enabled" value="on" />
         ) : null}
         <input type="hidden" name="beer_price" value={beerPrice} />
+        {manageMembershipDues ? <input type="hidden" name="continue_to_dues" value="on" /> : null}
         {cashboxPilot ? (
           <input type="hidden" name="pilot_structure_json" value={JSON.stringify(pilotStructure)} />
         ) : null}
@@ -294,6 +297,32 @@ export default function CashboxSetupWizard({
                 </label>
               </div>
               <p className="text-xs leading-5 text-slate-500">Diese Auswahl legt nur fest, welche Bereiche ihr nutzt. Es werden hier noch keine Beiträge, Strafen oder Zahlungen angelegt. Gespeichert wird erst im letzten Schritt.</p>
+            </section>
+          ) : null}
+
+          {safeStepId === "membership_dues" ? (
+            <section className="space-y-5">
+              <p className="text-xs font-black uppercase tracking-widest text-sky-700">Mitgliedsbeiträge · eigener Bereich</p>
+              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Soll strikr auch eure Mitgliedsbeiträge verwalten?</h1>
+              <p className="text-sm leading-6 text-slate-600">Gemeint ist zum Beispiel der jährliche Vereinsbeitrag von 30 € pro Mitglied. Das ist etwas anderes als eine einmalige Mannschaftsumlage für eine Feier oder Ausrüstung.</p>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <h2 className="text-sm font-black text-slate-950">So funktioniert die Beitragsverwaltung</h2>
+                <div className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                  <p><b className="text-slate-900">Beitrag festlegen:</b> Beitragshöhe und Beitragsjahr angeben. Erst dann werden offene Posten erstellt.</p>
+                  <p><b className="text-slate-900">Bezahlung:</b> Mitglieder können über hinterlegte PayPal- oder SumUp-Links bezahlen, alternativ per Überweisung oder bar.</p>
+                  <p><b className="text-slate-900">Zahlungsstatus:</b> Offen → Zahlung gemeldet → vom Kassenwart bestätigt. Eine Zahlung wird nicht automatisch durch PayPal oder SumUp bestätigt.</p>
+                </div>
+              </div>
+              {hasParent?<p className="rounded-xl bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-900">{duesCentral?"Bei euch laufen Mitgliedsbeiträge zentral über den Dachverein. Die separate Beitragsverwaltung ist dafür zuständig.":"Bei euch werden Mitgliedsbeiträge derzeit je Mannschaft verwaltet. Der Dachvereins-Admin kann die Verwaltung zentral umstellen."}</p>:null}
+              <div className="grid gap-3">
+                <button type="button" onClick={()=>setManageMembershipDues(true)} className={`rounded-2xl border-2 p-4 text-left ${manageMembershipDues?"border-slate-950 bg-slate-950 text-white":"border-slate-200 bg-white"}`}>
+                  <span className="block font-black">Ja, Mitgliedsbeiträge verwalten</span><span className={`mt-1 block text-xs leading-5 ${manageMembershipDues?"text-white/75":"text-slate-500"}`}>Nach dem Speichern die Beitragsverwaltung öffnen und den Jahresbeitrag sowie PayPal/SumUp bei Bedarf einrichten.</span>
+                </button>
+                <button type="button" onClick={()=>setManageMembershipDues(false)} className={`rounded-2xl border-2 p-4 text-left ${!manageMembershipDues?"border-slate-950 bg-slate-950 text-white":"border-slate-200 bg-white"}`}>
+                  <span className="block font-black">Nein, vorerst nicht</span><span className={`mt-1 block text-xs leading-5 ${!manageMembershipDues?"text-white/75":"text-slate-500"}`}>Keine Beitragsforderungen anlegen. Die Funktion ist später jederzeit erreichbar.</span>
+                </button>
+              </div>
+              <p className="text-xs leading-5 text-slate-500">Die Auswahl legt noch keine Beiträge an. Ein Jahresbeitrag wird erst durch ausdrückliches Anlegen in der Beitragsverwaltung fällig.</p>
             </section>
           ) : null}
 
@@ -488,6 +517,10 @@ export default function CashboxSetupWizard({
                   </>
                 ) : null}
                 <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-200">
+                  <span className="font-bold">Mitgliedsbeiträge</span>
+                  <b>{manageMembershipDues?"Danach einrichten":"Später"}</b>
+                </div>
+                <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-200">
                   <span className="font-bold">Kassenwarte</span>
                   <b>{managerIds.length}</b>
                 </div>
@@ -524,7 +557,7 @@ export default function CashboxSetupWizard({
               >
                 {safeStepId === "intro_structure" ? "Zu den Einstellungen" : safeStepId === "intro_overview" || safeStepId === "intro_roles" ? "Weiter" : safeStepId === "welcome" ? "Einrichtung starten" : safeStepId === "accounts" && pilotStructure.accounts.length === 0
                   ? (locale === "en" ? "Continue without accounts" : "Ohne Konten fortfahren")
-                  : safeStepId === "modules" ? "Weiter zu Verantwortlichen" : t("cashSetup.next")}
+                  : safeStepId === "modules" ? "Weiter zu Mitgliedsbeiträgen" : safeStepId === "membership_dues" ? "Weiter zu Verantwortlichen" : t("cashSetup.next")}
               </button>
             )}
           </div>
