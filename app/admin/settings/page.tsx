@@ -14,7 +14,7 @@ import { translate } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/config";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { FREE_RSVP_DEADLINE_MINUTES } from "@/lib/billing/product-limits";
-import { isParentClubPilot } from "@/lib/cashbox/pilot-structure";
+import { isParentClubPilot, SKV_WF_CLUB_ID } from "@/lib/cashbox/pilot-structure";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -356,7 +356,7 @@ export default async function AdminSettingsPage({ searchParams }: PageProps) {
           <span className="text-xs font-black uppercase tracking-widest text-sky-700">Dachverein · Mitgliedsbeiträge</span>
           <h2 className="mt-2 text-xl font-black text-slate-950">Mitgliedsbeiträge verwalten</h2>
           <p className="mt-2 text-sm text-slate-600">Die Verwaltungsart legst du im Dachverein fest: zentral für alle Mannschaften oder getrennt pro Team.</p>
-          <Link href="/admin/organization#mitgliedsbeitraege" className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Verwaltungsart festlegen →</Link>
+          <Link href={clubId===SKV_WF_CLUB_ID?"/mannschaftskasse/beitraege?scope=parent":"/admin/organization#mitgliedsbeitraege"} className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Verwaltungsart festlegen →</Link>
           <p className="mt-2 text-xs text-slate-500">Direkt auf dieser Einstellungsseite sichtbar – nicht im aufklappbaren Menü.</p>
         </section> : null}
         <SettingsShell title={t("settings.section.club")} description={t("settings.section.clubHint")}>
