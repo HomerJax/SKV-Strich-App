@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { requireCashboxAccess } from "@/lib/cashbox/access";
-import { resolveDuesScope } from "@/lib/cashbox/membership-dues";
+import { resolveDuesScope, getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCents } from "@/lib/cashbox/money";
-import { createDuesBatchAction,reportDuesPaymentAction,reviewDuesPaymentAction,saveDuesPaymentSettingsAction } from "./actions";
+import { createDuesBatchAction,reportDuesPaymentAction,reviewDuesPaymentAction,saveDuesPaymentSettingsAction, saveParentDuesModeAction } from "./actions";
 
 type Params={scope?:string;notice?:string;batch?:string;filter?:string};
 function statusLabel(s:string){return s==="paid"?"Bestätigt":s==="reported"?"Wartet auf Bestätigung":s==="exempt"?"Befreit":"Offen";}
@@ -11,6 +11,7 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
  const params=await searchParams,requested=params?.scope==="parent"?"parent":"team";
  const scope=await resolveDuesScope(requested);
  const ctx=await requireCashboxAccess();
+ const organizationMode=await getDuesOrganizationMode();
  const db=createAdminClient();
  const [{data:settings},{data:charges,error},{data:batches},{data:owned},{data:linked}]=await Promise.all([
   db.from("membership_dues_settings").select("paypal_url,sumup_url,iban,account_holder").eq("scope_type",scope.type).eq("scope_id",scope.id).maybeSingle(),
@@ -30,7 +31,37 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
  const listHref=(batchId:number,filterValue:string)=>"/mannschaftskasse/beitraege?"+new URLSearchParams({...(scope.type==="parent"?{scope:"parent"}:{}),batch:String(batchId),...(filterValue!=="all"?{filter:filterValue}:{})}).toString();
  const batchName=selectedBatch?.title??"Noch kein Jahresbeitrag";
  
- const notices:Record<string,string>={created:"Beiträge wurden erstellt.",reported:"Zahlung gemeldet. Die Bestätigung durch den Kassenwart steht noch aus.",confirmed:"Zahlung bestätigt.",rejected:"Zahlungsmeldung zurückgewiesen.",exempt:"Mitglied vom Beitrag befreit.","settings-saved":"Zahlungswege gespeichert.",forbidden:"Keine Berechtigung für diese Aktion.",invalid:"Aktion nicht möglich.","invalid-batch":"Bitte Titel, Betrag und Datum prüfen.","invalid-settings":"Bitte Zahlungslinks und IBAN prüfen.","no-players":"Keine aktiven Mitglieder gefunden.",error:"Speichern fehlgeschlagen. Bitte erneut versuchen."};
+ const managementPanel=organizationMode.hasParent&&organizationMode.canConfigure?<section className="rounded-2xl border border-slate-200 bg-white p-4">
+  <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Dachverein · Einstellungen</p>
+  <h2 className="mt-1 text-lg font-black">Wer verwaltet die Mitgliedsbeiträge?</h2>
+  <p className="mt-1 text-sm text-slate-500">Eine Einstellung für den gesamten Dachverein und seine Mannschaften.</p>
+  <form action={saveParentDuesModeAction} className="mt-4 space-y-3">
+   <label className="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-3"><input type="radio" name="management_mode" value="team" defaultChecked={organizationMode.mode==="team"} className="mt-1"/><span><b className="block text-sm">Jede Mannschaft selbst</b><span className="text-xs text-slate-500">Jedes Team verwaltet seine eigenen Mitgliedsbeiträge.</span></span></label>
+   <label className="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-3"><input type="radio" name="management_mode" value="central" defaultChecked={organizationMode.mode==="central"} className="mt-1"/><span><b className="block text-sm">Zentral über den Dachverein</b><span className="text-xs text-slate-500">Eine gemeinsame Beitragsliste für alle Teams; die Teamkassen bleiben unabhängig.</span></span></label>
+   <button className="w-full rounded-xl bg-slate-950 p-3 text-sm font-black text-white">Verwaltungsart speichern</button>
+  </form>
+  <p className="mt-3 text-xs text-slate-500">Ein Wechsel ist nur möglich, solange noch keine Beitragsposten in der bisherigen oder neuen Struktur existieren. So werden keine Forderungen verborgen oder doppelt erzeugt.</p>
+ </section>:null;
+ if(organizationMode.hasParent&&requested==="team"&&organizationMode.mode==="central"){
+  return <main className="min-h-screen bg-[#f5f6f8] px-4 py-6 pb-28"><div className="mx-auto max-w-2xl space-y-4">
+   <Link href="/mannschaftskasse" className="text-sm font-bold text-slate-500">← Mannschaftskasse</Link>
+   <header className="rounded-[26px] bg-slate-950 p-5 text-white"><p className="text-xs font-black uppercase tracking-widest text-sky-300">strikr · {scope.name}</p><h1 className="mt-2 text-2xl font-black">Mitgliedsbeiträge</h1></header>
+   <section className="rounded-2xl border border-sky-200 bg-white p-5"><h2 className="text-lg font-black">Mitgliedsbeiträge werden im Dachverein verwaltet</h2><p className="mt-2 text-sm leading-6 text-slate-600">{organizationMode.parentName} organisiert die Vereinsbeiträge zentral. Hier gibt es deshalb keine eigene Beitragsliste und keine Beitragseinstellungen. Bier-, Straf- und Mannschaftskasse bleiben weiterhin bei deinem Team.</p>
+    <Link href="/mannschaftskasse/beitraege?scope=parent" className="mt-4 inline-block rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Zu den Mitgliedsbeiträgen im Dachverein</Link>
+   </section>
+   {managementPanel}
+  </div></main>;
+ }
+ if(organizationMode.hasParent&&requested==="parent"&&organizationMode.mode==="team"){
+  return <main className="min-h-screen bg-[#f5f6f8] px-4 py-6 pb-28"><div className="mx-auto max-w-2xl space-y-4">
+   <Link href="/mannschaftskasse" className="text-sm font-bold text-slate-500">← Mannschaftskasse</Link>
+   <header className="rounded-[26px] bg-slate-950 p-5 text-white"><p className="text-xs font-black uppercase tracking-widest text-sky-300">strikr · Dachverein</p><h1 className="mt-2 text-2xl font-black">Mitgliedsbeiträge</h1></header>
+   {params?.notice?<p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold">{params.notice==="mode-existing"?"Verwaltungsart kann nicht gewechselt werden: Es existieren bereits Beitragsforderungen.":params.notice==="mode-saved"?"Verwaltungsart gespeichert.":"Einstellung konnte nicht geändert werden."}</p>:null}
+   <section className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-lg font-black">Die Mannschaften verwalten ihre Beiträge selbst</h2><p className="mt-2 text-sm text-slate-600">Die zentrale Beitragsverwaltung ist derzeit nicht aktiviert. Jede Mannschaft führt ihre eigene Beitragsliste.</p><Link href="/mannschaftskasse/beitraege" className="mt-4 inline-block text-sm font-black text-sky-700">Zur Team-Beitragsverwaltung →</Link></section>
+   {managementPanel}
+  </div></main>;
+ }
+ const notices:Record<string,string>={created:"Beiträge wurden erstellt.",reported:"Zahlung gemeldet. Die Bestätigung durch den Kassenwart steht noch aus.",confirmed:"Zahlung bestätigt.",rejected:"Zahlungsmeldung zurückgewiesen.",exempt:"Mitglied vom Beitrag befreit.","settings-saved":"Zahlungswege gespeichert.",forbidden:"Keine Berechtigung für diese Aktion.",invalid:"Aktion nicht möglich.","invalid-batch":"Bitte Titel, Betrag und Datum prüfen.","invalid-settings":"Bitte Zahlungslinks und IBAN prüfen.","no-players":"Keine aktiven Mitglieder gefunden.",error:"Speichern fehlgeschlagen. Bitte erneut versuchen.","mode-saved":"Verwaltungsart gespeichert.","mode-existing":"Verwaltungsart kann nicht geändert werden: Es existieren bereits Beitragsforderungen.","mode-blocked":"Die Beitragsverwaltung liegt auf der anderen Ebene."};
  return <main className="min-h-screen bg-[#f5f6f8] px-4 py-6 pb-28"><div className="mx-auto max-w-3xl space-y-4">
   <Link href="/mannschaftskasse" className="text-sm font-bold text-slate-500">← Mannschaftskasse</Link>
   <header className="rounded-[26px] bg-slate-950 p-5 text-white"><span className="text-[11px] font-black uppercase tracking-widest text-sky-300">strikr · {scope.type==="parent"?"Dachverein":"Team"}</span><h1 className="mt-2 text-2xl font-black">Mitgliedsbeiträge</h1><p className="mt-2 text-sm text-slate-300">{scope.name} · {batchName}</p>
@@ -41,6 +72,7 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
    </div>
    {selectedBatch?<p className="mt-3 text-xs text-white/70">Beitrag pro Mitglied: <b className="text-white">{formatCents(yearEntries[0]?.amount_cents??0)}</b> · {yearEntries.length} Mitglieder · {exempt.length} befreit</p>:null}
   </header>
+  {managementPanel}
   {(owned||linked)&&scope.type==="team"?<Link className="block rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900" href="/mannschaftskasse/beitraege?scope=parent">Zum Dachvereinsbeitrag wechseln ›</Link>:null}
   {scope.type==="parent"?<Link className="block rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold" href="/mannschaftskasse/beitraege">Zur Team-Beitragsverwaltung ›</Link>:null}
   {params?.notice?<p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold">{notices[params.notice]||"Aktion abgeschlossen."}</p>:null}
