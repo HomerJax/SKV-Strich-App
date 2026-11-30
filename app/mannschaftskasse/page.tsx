@@ -2,14 +2,14 @@ import Link from "next/link";
 import { requireCashboxAccess } from "@/lib/cashbox/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCents } from "@/lib/cashbox/money";
-import { getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
+import { getDuesOrganizationMode, getMyOutstandingMembershipDues } from "@/lib/cashbox/membership-dues";
 
 function money(amount: number) { return formatCents(amount); }
 
 export default async function MannschaftskassePage() {
   const ctx = await requireCashboxAccess();
   const db = createAdminClient();
-  const duesOrg = await getDuesOrganizationMode();
+  const [duesOrg, outstandingMembershipDues] = await Promise.all([getDuesOrganizationMode(), getMyOutstandingMembershipDues()]);
   const [{ data: club }, { data: transactions, error: txError }, { data: penalties, error: penaltyError }, { data: settlements }, { data: beer, error: beerError }, { data: dues }, { data: members }] = await Promise.all([
     db.from("clubs").select("display_name,name").eq("id",ctx.clubId).maybeSingle(),
     db.from("cash_transactions").select("id,amount_cents,title,kind,category,occurred_on").eq("club_id",ctx.clubId).order("created_at",{ascending:false}).limit(1000),
@@ -25,14 +25,14 @@ export default async function MannschaftskassePage() {
   const myPenaltyCount=openPenalties.filter(p=>p.player_id===ctx.player?.id).length;
   const myBeerCount=(beer??[]).filter(p=>p.player_id===ctx.player?.id).length;
   const myDues=(dues??[]).filter(p=>p.player_id===ctx.player?.id);
-  const ownOpen=myPenaltyCount+myBeerCount+myDues.length;
+  const ownOpen=myPenaltyCount+myBeerCount+myDues.length+outstandingMembershipDues.charges.length;
   const posted=transactions??[];
   const postedBalance=posted.reduce((sum,t)=>sum+t.amount_cents,0);
   const hasFullLedger=posted.length<1000;
   const needReview=openPenalties.filter(p=>review.get(p.id)==="reported").length+(beer??[]).length;
   const clubName=club?.display_name||club?.name||"Dein Team";
   const tiles=[
-    {title:"Offene Posten",detail:ctx.canManageCashbox?"Strafen und ausstehende Zahlungen prüfen":"Meine offenen Beträge und Aufgaben",href:"/mannschaftskasse/offen",accent:true},
+    {title:"Offene Posten",detail:ctx.canManageCashbox?"Strafen und ausstehende Zahlungen prüfen":"Meine offenen Beträge, inklusive Mitgliedsbeiträge",href:"/mannschaftskasse/offen",accent:true},
     {title:"Verlauf",detail:"Buchungen und Zahlungen nachvollziehen",href:"/mannschaftskasse/verlauf"},
     ...(!ctx.canManageCashbox?[{title:"Meine Beiträge",detail:"Mitgliedsbeiträge und Zahlungsstatus",href:duesOrg.hasParent&&duesOrg.mode==="central"?"/mannschaftskasse/beitraege?scope=parent":"/mannschaftskasse/beitraege"}]:[]),
     {title:"Bierkasse",detail:"Rangliste, Gönner und Zahlungen",href:"/mannschaftskasse/bier-rangliste"},
