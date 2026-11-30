@@ -14,7 +14,7 @@ import { translate } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/config";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { FREE_RSVP_DEADLINE_MINUTES } from "@/lib/billing/product-limits";
-import { isCashboxPilotClub } from "@/lib/cashbox/pilot-structure";
+import { isParentClubPilot } from "@/lib/cashbox/pilot-structure";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -356,7 +356,7 @@ export default async function AdminSettingsPage({ searchParams }: PageProps) {
           <ClubSettingsCard saved={clubSaved} error={clubError} />
         </SettingsShell>
 
-        {isCashboxPilotClub(clubId) ? (
+        {isParentClubPilot(clubId) ? (
           <SettingsShell title={locale === "en" ? "Parent club & teams" : "Dachverein & Mannschaften"}
             description={locale === "en"
               ? "Manage your club organization, its teams and organization admins independently of the cashbox."
