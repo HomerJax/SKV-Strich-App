@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireCashboxAccess } from "@/lib/cashbox/access";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCents } from "@/lib/cashbox/money";
 import { getDuesOrganizationMode, getMyOutstandingMembershipDues } from "@/lib/cashbox/membership-dues";
@@ -27,6 +28,7 @@ export default async function MannschaftskassePage({
   const viewCanManage = previewRole === "admin" ? ctx.canManageCashbox : previewRole === "kassenwart";
   const viewCanManageBeer = previewRole === "admin" ? ctx.canManageBeer : previewRole === "kassenwart";
   const db = createAdminClient();
+  const billing = await getClubBillingAccess(db, ctx.clubId);
   const [duesOrg, outstandingMembershipDues] = await Promise.all([getDuesOrganizationMode(), getMyOutstandingMembershipDues()]);
   const [{ data: setupState }, { data: club }, { data: transactions, error: txError }, { data: penalties, error: penaltyError }, { data: settlements }, { data: beer, error: beerError }, { data: dues }, { data: members }] = await Promise.all([
     db.from("club_settings").select("cashbox_setup_completed").eq("club_id",ctx.clubId).maybeSingle(),
@@ -58,6 +60,7 @@ export default async function MannschaftskassePage({
     {title:"Bierkasse",detail:"Rangliste, Gönner und Zahlungen",href:"/mannschaftskasse/bier-rangliste"},
     {title:"Strafen",detail:"Kabinenregeln, Glücksrad und offene Strafen",href:"/mannschaftskasse/strafen"},
     ...(viewCanManage?[{title:"Mitgliedsbeiträge",detail:"Beiträge anlegen und Zahlungseingänge bestätigen",href:duesOrg.hasParent&&duesOrg.mode==="central"?"/mannschaftskasse/beitraege?scope=parent":"/mannschaftskasse/beitraege"}]:[]),
+    ...(ctx.isClubAdmin&&previewRole==="admin"?[{title:billing.isPro?"Kassenkonten":"Kassenkonten · PRO",detail:billing.isPro?"Konten und Zuordnung verwalten":"Mehrere Kassenkonten mit PRO verwalten",href:billing.isPro?"/mannschaftskasse/konten":"/pro"}]:[]),
     ...(viewCanManageBeer?[{title:"Bierzahlungen",detail:"Zahlungen kontrollieren und bestätigen",href:"/mannschaftskasse/bier"}]:[]),
   ];
   return <main className="min-h-screen bg-[#f5f6f8] px-4 py-6 pb-28">
