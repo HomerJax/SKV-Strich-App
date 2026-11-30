@@ -32,9 +32,10 @@ export default async function MannschaftskassePage() {
   const tiles=[
     {title:"Offene Posten",detail:ctx.canManageCashbox?"Strafen und ausstehende Zahlungen prüfen":"Meine offenen Beträge und Aufgaben",href:"/mannschaftskasse/offen",accent:true},
     {title:"Verlauf",detail:"Buchungen und Zahlungen nachvollziehen",href:"/mannschaftskasse/verlauf"},
+    {title:"Meine Beiträge",detail:"Mitgliedsbeiträge und Zahlungsstatus",href:"/mannschaftskasse/beitraege"},
     {title:"Bierkasse",detail:"Rangliste, Gönner und Zahlungen",href:"/mannschaftskasse/bier-rangliste"},
     {title:"Strafen",detail:"Kabinenregeln, Glücksrad und offene Strafen",href:"/mannschaftskasse/strafen"},
-    ...(ctx.canManageCashbox?[{title:"Beiträge",detail:"Umlagen und Beiträge verwalten",href:"/admin/penalties?tab=contributions"}]:[]),
+    ...(ctx.canManageCashbox?[{title:"Mitgliedsbeiträge",detail:"Beiträge anlegen und Zahlungseingänge bestätigen",href:"/mannschaftskasse/beitraege"}]:[]),
     ...(ctx.canManageBeer?[{title:"Bierzahlungen",detail:"Zahlungen kontrollieren und bestätigen",href:"/mannschaftskasse/bier"}]:[]),
   ];
   return <main className="min-h-screen bg-[#f5f6f8] px-4 py-6 pb-28">
