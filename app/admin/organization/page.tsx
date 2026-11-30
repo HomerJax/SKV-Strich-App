@@ -89,6 +89,14 @@ export default async function OrganizationPage({ searchParams }: Props) {
             ? "One organization can oversee several teams. Its administrators are assigned separately from team administrators."
             : "Ein Dachverein kann mehrere Mannschaften haben. Seine Vereinsadmins werden unabhängig von den jeweiligen Teamadmins ernannt."}</p>
         </header>
+        {orgAdmin ? <Link href="/mannschaftskasse/beitraege?scope=parent" className="flex items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-white p-5 shadow-sm transition hover:border-sky-400">
+          <span>
+            <span className="block text-xs font-black uppercase tracking-widest text-sky-700">Dachverein · Finanzen</span>
+            <span className="mt-1 block text-lg font-black text-slate-950">Mitgliedsbeiträge verwalten</span>
+            <span className="mt-1 block text-sm text-slate-500">Hier festlegen: zentral über den Dachverein oder separat pro Mannschaft.</span>
+          </span>
+          <span aria-hidden="true" className="text-2xl text-slate-500">›</span>
+        </Link> : null}
         {q.saved ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{en ? "Saved." : "Änderungen gespeichert."}</div> : null}
         {q.error ? <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">{en ? "Could not save. Please check names, members and permissions." : "Speichern fehlgeschlagen. Bitte Namen, Mitglieder und Berechtigungen prüfen."}</div> : null}
 
