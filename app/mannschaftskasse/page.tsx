@@ -2,12 +2,14 @@ import Link from "next/link";
 import { requireCashboxAccess } from "@/lib/cashbox/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCents } from "@/lib/cashbox/money";
+import { getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
 
 function money(amount: number) { return formatCents(amount); }
 
 export default async function MannschaftskassePage() {
   const ctx = await requireCashboxAccess();
   const db = createAdminClient();
+  const duesOrg = await getDuesOrganizationMode();
   const [{ data: club }, { data: transactions, error: txError }, { data: penalties, error: penaltyError }, { data: settlements }, { data: beer, error: beerError }, { data: dues }, { data: members }] = await Promise.all([
     db.from("clubs").select("display_name,name").eq("id",ctx.clubId).maybeSingle(),
     db.from("cash_transactions").select("id,amount_cents,title,kind,category,occurred_on").eq("club_id",ctx.clubId).order("created_at",{ascending:false}).limit(1000),
@@ -62,6 +64,12 @@ export default async function MannschaftskassePage() {
           <Link href="/mannschaftskasse/offen" className="rounded-xl border border-white/25 px-4 py-3 text-sm font-bold text-white">Offene Posten ansehen</Link>
         </div>
       </header>
+      {duesOrg.hasParent ? <section className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
+        <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Dachverein · {duesOrg.parentName}</p>
+        <h2 className="mt-1 text-lg font-black text-slate-950">Mitgliedsbeiträge</h2>
+        <p className="mt-1 text-sm text-slate-600">{duesOrg.mode==="central"?"Die Beiträge werden zentral im Dachverein verwaltet.":"Aktuell verwaltet jede Mannschaft ihre Beiträge selbst."}</p>
+        <Link href="/mannschaftskasse/beitraege?scope=parent" className="mt-3 inline-flex rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">{duesOrg.canConfigure?"Verwaltungsart festlegen →":"Dachverein-Beiträge ansehen →"}</Link>
+      </section> : null}
       <section>
         <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-950">Deine Bereiche</h2><span className="text-xs text-slate-500">Tippen zum Öffnen</span></div>
         <div className="grid gap-3 sm:grid-cols-2">{tiles.map(tile=><Link key={tile.title} href={tile.href} className="group flex min-h-28 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
