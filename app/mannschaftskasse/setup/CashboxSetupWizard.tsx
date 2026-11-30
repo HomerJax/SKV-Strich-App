@@ -129,19 +129,18 @@ export default function CashboxSetupWizard({
     players.filter((player) => player.selected).map((player) => player.userId),
   );
   const [stepId, setStepId] = useState<StepId>(withIntroduction ? "intro_overview" : "welcome");
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [manageMembershipDues, setManageMembershipDues] = useState(false);
 
   const steps = useMemo<StepId[]>(() => {
     const result: StepId[] = withIntroduction
-      ? ["intro_overview", "intro_roles", "intro_structure", "modules", "membership_dues", "managers"]
-      : ["welcome", "modules", "membership_dues", "managers"];
-    if (cashboxPilot && showAdvanced) result.push("accounts", "payments");
-    if (premiumBeer && beerEnabled) result.push("beer_price");
-    if (premiumBeer && beerEnabled && showAdvanced) result.push("paypal");
+      ? ["intro_overview", "intro_roles", "intro_structure", "modules", "managers"]
+      : ["welcome", "modules", "managers"];
+    if (manageMembershipDues) result.push("membership_dues");
+    if (cashboxPilot) result.push("accounts", "payments");
+    if (premiumBeer && beerEnabled) result.push("beer_price", "paypal");
     result.push("review");
     return result;
-  }, [beerEnabled, premiumBeer, cashboxPilot, showAdvanced, withIntroduction]);
+  }, [beerEnabled, premiumBeer, cashboxPilot, withIntroduction, manageMembershipDues]);
 
   const safeStepId = steps.includes(stepId) ? stepId : "managers";
   const safeStepIndex = Math.max(0, steps.indexOf(safeStepId));
@@ -283,20 +282,14 @@ export default function CashboxSetupWizard({
                 {([
                   {key:"penalties",title:"Strafen",detail:"Zum Beispiel 2 € für Zuspätkommen oder eine Kiste für einen verschossenen Elfmeter. Offene Strafen werden den Spielern angezeigt.",active:penaltiesEnabled,toggle:()=>setPenaltiesEnabled(!penaltiesEnabled)},
                   {key:"contributions",title:"Teamumlagen / Mannschaftsbeiträge",detail:"Zum Beispiel: Jeder zahlt 10 € für die Weihnachtsfeier oder einen gemeinsamen Ausflug. Das sind interne Teamumlagen – nicht die Mitgliedsbeiträge an den Verein.",active:contributionsEnabled,toggle:()=>setContributionsEnabled(!contributionsEnabled)},
-                  {key:"beer",title:"Bierkasse",detail:"Wer hat ein Bier genommen, was ist noch offen und wer hat am meisten ausgegeben? Mit eigener Rangliste und Zahlungsbestätigung.",active:beerEnabled,toggle:()=>setBeerEnabled(!beerEnabled)}
+                  {key:"beer",title:"Bierkasse",detail:"Wer hat ein Bier genommen, was ist noch offen und wer hat am meisten ausgegeben? Mit eigener Rangliste und Zahlungsbestätigung.",active:beerEnabled,toggle:()=>setBeerEnabled(!beerEnabled)},
+                  {key:"membership",title:"Mitgliedsbeiträge",detail:"Jährliche Vereinsbeiträge je Mitglied verwalten: PayPal, SumUp oder Überweisung anbieten und den Status Offen / Gemeldet / Bestätigt verfolgen. Keine Teamumlage.",active:manageMembershipDues,toggle:()=>setManageMembershipDues(!manageMembershipDues)}
                 ] as const).map(item=><label key={item.key} className="flex cursor-pointer items-center justify-between gap-4 px-4 py-4">
                   <span><span className="block text-sm font-bold text-slate-950">{item.title}</span><span className="mt-1 block text-xs text-slate-500">{item.detail}</span></span>
                   <input type="checkbox" checked={item.active} onChange={item.toggle} className="h-5 w-5 shrink-0 accent-slate-950"/>
                 </label>)}
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4">
-                <label className="flex cursor-pointer items-start justify-between gap-4">
-                  <span><span className="block text-sm font-bold text-slate-950">Zusätzliche Einstellungen anzeigen</span>
-                    <span className="mt-1 block text-xs leading-5 text-slate-500">Nur bei Bedarf: Zahlungsarten für die Bierkasse (PayPal, SumUp, Barzahlung), Bierkasse auf Home anzeigen und – sofern verfügbar – getrennte Kassenkonten. Sonst kannst du diese Punkte überspringen.</span></span>
-                  <input type="checkbox" checked={showAdvanced} onChange={event=>setShowAdvanced(event.target.checked)} className="mt-1 h-5 w-5 accent-slate-950"/>
-                </label>
-              </div>
-              <p className="text-xs leading-5 text-slate-500">Diese Auswahl legt nur fest, welche Bereiche ihr nutzt. Es werden hier noch keine Beiträge, Strafen oder Zahlungen angelegt. Gespeichert wird erst im letzten Schritt.</p>
+              <p className="text-xs leading-5 text-slate-500">Die erforderlichen Detail-Einstellungen folgen direkt in diesem Wizard, ohne separaten „Erweitert“-Schalter. Es werden hier noch keine Forderungen oder Zahlungen angelegt.</p>
             </section>
           ) : null}
 
@@ -314,14 +307,7 @@ export default function CashboxSetupWizard({
                 </div>
               </div>
               {hasParent?<p className="rounded-xl bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-900">{duesCentral?"Bei euch laufen Mitgliedsbeiträge zentral über den Dachverein. Die separate Beitragsverwaltung ist dafür zuständig.":"Bei euch werden Mitgliedsbeiträge derzeit je Mannschaft verwaltet. Der Dachvereins-Admin kann die Verwaltung zentral umstellen."}</p>:null}
-              <div className="grid gap-3">
-                <button type="button" onClick={()=>setManageMembershipDues(true)} className={`rounded-2xl border-2 p-4 text-left ${manageMembershipDues?"border-slate-950 bg-slate-950 text-white":"border-slate-200 bg-white"}`}>
-                  <span className="block font-black">Ja, Mitgliedsbeiträge verwalten</span><span className={`mt-1 block text-xs leading-5 ${manageMembershipDues?"text-white/75":"text-slate-500"}`}>Nach dem Speichern die Beitragsverwaltung öffnen und den Jahresbeitrag sowie PayPal/SumUp bei Bedarf einrichten.</span>
-                </button>
-                <button type="button" onClick={()=>setManageMembershipDues(false)} className={`rounded-2xl border-2 p-4 text-left ${!manageMembershipDues?"border-slate-950 bg-slate-950 text-white":"border-slate-200 bg-white"}`}>
-                  <span className="block font-black">Nein, vorerst nicht</span><span className={`mt-1 block text-xs leading-5 ${!manageMembershipDues?"text-white/75":"text-slate-500"}`}>Keine Beitragsforderungen anlegen. Die Funktion ist später jederzeit erreichbar.</span>
-                </button>
-              </div>
+              <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700">Du hast die Mitgliedsbeiträge bereits bei „Was wollt ihr nutzen?“ ausgewählt. Nach dem Speichern öffnet strikr die passende Beitragsverwaltung, in der du Betrag, Beitragsjahr und Zahlungslinks hinterlegen kannst.</p>
               <p className="text-xs leading-5 text-slate-500">Die Auswahl legt noch keine Beiträge an. Ein Jahresbeitrag wird erst durch ausdrückliches Anlegen in der Beitragsverwaltung fällig.</p>
             </section>
           ) : null}
@@ -460,7 +446,7 @@ export default function CashboxSetupWizard({
                 <div className="flex items-center justify-between rounded-2xl bg-slate-950 px-4 py-4 text-white">
                   <span className="font-bold">Normale Mannschaftskasse</span><b>Bereit</b>
                 </div>
-                {cashboxPilot && showAdvanced ? (
+                {cashboxPilot ? (
                   <>
                     <div className="rounded-2xl bg-teal-50 px-4 py-3 ring-1 ring-teal-200">
                       <div className="text-xs font-black text-teal-700">{locale === "en" ? "Club structure" : "Vereinsstruktur"}</div>
@@ -557,7 +543,7 @@ export default function CashboxSetupWizard({
               >
                 {safeStepId === "intro_structure" ? "Zu den Einstellungen" : safeStepId === "intro_overview" || safeStepId === "intro_roles" ? "Weiter" : safeStepId === "welcome" ? "Einrichtung starten" : safeStepId === "accounts" && pilotStructure.accounts.length === 0
                   ? (locale === "en" ? "Continue without accounts" : "Ohne Konten fortfahren")
-                  : safeStepId === "modules" ? "Weiter zu Mitgliedsbeiträgen" : safeStepId === "membership_dues" ? "Weiter zu Verantwortlichen" : t("cashSetup.next")}
+                  : safeStepId === "modules" ? "Weiter" : safeStepId === "membership_dues" ? "Weiter" : t("cashSetup.next")}
               </button>
             )}
           </div>
