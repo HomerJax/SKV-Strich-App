@@ -5,7 +5,8 @@ import { canManageClub } from "@/lib/auth/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isParentClubPilot } from "@/lib/cashbox/pilot-structure";
 import { getServerI18n } from "@/lib/i18n/server";
-import { saveParentDuesModeAction } from "@/app/mannschaftskasse/beitraege/actions";
+import { createDuesBatchAction, saveParentDuesModeAction } from "@/app/mannschaftskasse/beitraege/actions";
+import { formatCents } from "@/lib/cashbox/money";
 import { managePilotOrganizationAction, requestPilotTeamLinkAction, cancelPilotTeamLinkAction, issueNewTeamInviteAction, revokeNewTeamInviteAction } from "./actions";
 
 type Team = { id: string; name: string; status: "linked" | "planned"; clubId: string | null };
@@ -40,6 +41,10 @@ export default async function OrganizationPage({ searchParams }: Props) {
   if (orgResult.error || clubResult.error || linkResult.error || candidatesResult.error || newInvitesResult.error || duesModeResult.error)
     throw new Error("Vereinsverwaltung konnte nicht geladen werden.");
   const org = orgResult.data as Organization | null;
+  const {data: existingDuesBatches,error: duesBatchesError}=org
+    ?await db.from("membership_dues_batches").select("id,title,amount_cents,due_date,created_at").eq("scope_type","parent").eq("scope_id",ctx.clubId).order("created_at",{ascending:false}).limit(30)
+    :{data:[],error:null};
+  if(duesBatchesError)throw new Error("Vorhandene Jahresbeiträge konnten nicht geladen werden.");
   const orgAdmin = (org?.admin_user_ids?.includes(ctx.user.id) === true || ctx.isPowerUser) && !ctx.isSupportView;
   if (!teamAdmin && !orgAdmin) redirect("/home");
   const canEdit = org ? orgAdmin : teamAdmin;
@@ -138,7 +143,7 @@ export default async function OrganizationPage({ searchParams }: Props) {
                 <div className="rounded-xl bg-slate-100 p-3"><div className="text-2xl font-black">{teams.filter(team => team.status === "linked").length + realLinks.length}</div><div className="text-xs text-slate-600">{en ? "Linked teams" : "Verknüpfte Mannschaften"}</div></div>
                 <div className="rounded-xl bg-slate-100 p-3"><div className="text-2xl font-black">{org.admin_user_ids.length}</div><div className="text-xs text-slate-600">{en ? "Organization admins" : "Vereinsadmins"}</div></div>
               </div>
-            <section id="mitgliedsbeitraege" className="rounded-2xl border-2 border-sky-300 bg-white p-5 shadow-sm">
+            <section id="mitgliedsbeitraege" className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
           <span className="text-xs font-black uppercase tracking-widest text-sky-700">Dachverein · Mitgliedsbeiträge</span>
           <h2 className="mt-2 text-xl font-black text-slate-950">Mitgliedsbeiträge verwalten</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">Hier legst du fest, wer für die Vereinsbeiträge verantwortlich ist. Das hat keinen Einfluss auf Bierkasse, Strafen oder andere Mannschaftskassen.</p>
@@ -153,7 +158,35 @@ export default async function OrganizationPage({ searchParams }: Props) {
             </label>
             <button type="submit" className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Verwaltungsart speichern</button>
           </form> : <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Diese Einstellung kann nur ein Dachvereins-Admin ändern.</p>}
-          <Link href="/mannschaftskasse/beitraege?scope=parent" className="mt-4 inline-flex text-sm font-bold text-sky-700">Zur Beitragsliste des Dachvereins →</Link>
+          {duesModeResult.data?.management_mode==="central"?<div className="mt-5 border-t border-slate-200 pt-4">
+            <h3 className="text-base font-black text-slate-950">Jahresbeitrag</h3>
+            <p className="mt-1 text-sm text-slate-600">Ein Beitrag für alle Mitglieder aus den verknüpften Mannschaften. Registrierte Mitglieder mehrerer Mannschaften werden einmal erfasst.</p>
+            {(existingDuesBatches??[]).length>0?<div className="mt-3 space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Bereits angelegt</p>
+              {(existingDuesBatches??[]).map(b=><Link key={b.id} href={`/mannschaftskasse/beitraege?scope=parent&batch=${b.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-sm">
+                <span><span className="block font-bold text-slate-950">{b.title}</span><span className="text-xs text-slate-500">{b.due_date?"Fällig: "+b.due_date:"Keine Fälligkeit angegeben"}</span></span>
+                <span className="font-black text-slate-950">{formatCents(b.amount_cents)}</span>
+              </Link>)}
+            </div>:<p className="mt-3 text-sm text-slate-500">Noch kein Jahresbeitrag angelegt.</p>}
+            {orgAdmin?<details className="mt-4 rounded-xl border border-slate-200 p-4">
+              <summary className="cursor-pointer text-sm font-black text-slate-950">+ Jahresbeitrag anlegen</summary>
+              <form action={createDuesBatchAction} className="mt-4 space-y-3">
+                <input type="hidden" name="scope" value="parent"/>
+                <label className="block text-sm font-bold text-slate-900">Beitragsjahr / Bezeichnung
+                  <input name="title" required maxLength={120} placeholder="z. B. Mitgliedsbeitrag 2027" className={input}/>
+                </label>
+                <label className="block text-sm font-bold text-slate-900">Betrag pro Mitglied (€)
+                  <input name="amount" required inputMode="decimal" placeholder="z. B. 30,00" className={input}/>
+                </label>
+                <label className="block text-sm font-bold text-slate-900">Fällig bis (optional)
+                  <input type="date" name="due_date" className={input}/>
+                </label>
+                <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-950">Speichern erstellt sofort echte offene Forderungen für alle aktuell aktiven Mitglieder des Dachvereins.</p>
+                <button className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Jahresbeitrag anlegen & Liste öffnen</button>
+              </form>
+            </details>:null}
+            <Link href="/mannschaftskasse/beitraege?scope=parent" className="mt-4 inline-flex text-sm font-bold text-sky-700">Beitragsliste mit Zahlungsstatus öffnen →</Link>
+          </div>:<p className="mt-4 text-sm text-slate-500">Bei getrennter Verwaltung legt jede Mannschaft ihren Jahresbeitrag selbst fest. Für eine gemeinsame Beitragserhebung zuerst „Zentral über den Dachverein“ speichern.</p>}
         </section>
               {canEdit ? (
                 <form action={managePilotOrganizationAction} className="mt-4 flex flex-wrap items-end gap-2">
