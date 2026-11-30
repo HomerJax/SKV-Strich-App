@@ -31,7 +31,7 @@ export default async function ImportPlayersPage({ searchParams }: { searchParams
     const clubId = await authorize();
     const raw = String(formData.get("roster") ?? "");
     const lines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-    if (!lines.length || lines.length > 25 || raw.length > 6000) redirect("/admin/players/import?message=limit");
+    if (!lines.length || lines.length > 100 || raw.length > 24000) redirect("/admin/players/import?message=limit");
     const parsed = lines.map(parseLine);
     if (parsed.some(x => !x)) redirect("/admin/players/import?message=format");
     const db = createAdminClient();
@@ -59,11 +59,11 @@ export default async function ImportPlayersPage({ searchParams }: { searchParams
     revalidatePath("/players");
     redirect("/admin/players/import?message=" + encodeURIComponent(added + " Spieler angelegt, " + skipped + " übersprungen. Free-/Pro-Limit beachten."));
   }
-  const feedback = message === "limit" ? "Bitte maximal 25 Spieler pro Import eingeben." : message === "format" ? "Ungültige Zeile. Format: Name; E-Mail (optional)." : message === "error" ? "Import fehlgeschlagen." : message;
+  const feedback = message === "limit" ? "Bitte maximal 100 Spieler pro Import eingeben." : message === "format" ? "Ungültige Zeile. Format: Name; E-Mail (optional)." : message === "error" ? "Import fehlgeschlagen." : message;
   return <main className="mx-auto max-w-2xl space-y-5 px-4 py-6">
     <Link href="/admin/members" className="text-sm text-slate-600">← Mitglieder</Link>
     <h1 className="text-2xl font-bold">Kader aus Liste übernehmen</h1>
-    <p className="text-sm text-slate-600">Kopiere Namen und optional E-Mail-Adressen aus Excel, einer Nachricht oder einer Liste. Ein Spieler pro Zeile, getrennt durch Semikolon oder Tab. Ohne E-Mail ist keine Registrierung nötig.</p>
+    <p className="text-sm text-slate-600">Wähle eine Excel-Datei (.xlsx) oder nutze alternativ einen Screenshot bzw. eine kopierte Liste. Ein Spieler pro Zeile, getrennt durch Semikolon oder Tab. Ohne E-Mail ist keine Registrierung nötig.</p>
     {feedback && <p className="rounded-xl bg-slate-100 p-3 text-sm">{feedback}</p>}
     <RosterEditor action={importPlayers} />
   </main>;
