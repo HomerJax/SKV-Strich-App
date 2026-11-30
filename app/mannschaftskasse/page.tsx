@@ -30,6 +30,7 @@ export default async function MannschaftskassePage({searchParams}:{searchParams?
   const myDues=(dues??[]).filter(p=>p.player_id===ctx.player?.id);
   const ownOpen=myPenaltyCount+myBeerCount+myDues.length+outstandingMembershipDues.charges.length;
   const posted=transactions??[];
+  const canTakeOpeningBalance=ctx.canManageCashbox&&posted.length===0;
   const postedBalance=posted.reduce((sum,t)=>sum+t.amount_cents,0);
   const hasFullLedger=posted.length<1000;
   const needReview=openPenalties.filter(p=>review.get(p.id)==="reported").length+(beer??[]).length;
@@ -80,11 +81,15 @@ export default async function MannschaftskassePage({searchParams}:{searchParams?
         </div>
         <p className="mt-2 text-sm leading-6 text-slate-600">{ctx.canManageCashbox?"Du kannst jetzt Geldbewegungen erfassen und Zahlungseingänge prüfen. Mitglieder sehen ihre eigenen offenen Posten und die freigegebenen Übersichten.":"Hier findest du deine offenen Posten, kannst Zahlungen melden und siehst den Kassenverlauf."}</p>
         <div className="mt-4 grid gap-2">
+          {canTakeOpeningBalance?<Link href="/mannschaftskasse/anfangsbestand" className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm font-bold text-slate-900">Optional · Vorhandenen Anfangsbestand übernehmen →<span className="mt-1 block text-xs font-normal text-slate-600">Nur falls ihr bereits Geld in der normalen Mannschaftskasse habt. Einmalig, vor der ersten Buchung.</span></Link>:null}
           {ctx.canManageCashbox?<Link href="/mannschaftskasse/buchen" className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-slate-900">1 · Erste Einnahme oder Ausgabe buchen →</Link>:null}
           <Link href="/mannschaftskasse/offen" className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-slate-900">{ctx.canManageCashbox?"2":"1"} · Offene Posten und Zahlungen ansehen →</Link>
           <Link href="/mannschaftskasse/verlauf" className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-slate-900">{ctx.canManageCashbox?"3":"2"} · Buchungsverlauf kennenlernen →</Link>
         </div>
-        <p className="mt-3 text-xs leading-5 text-slate-500">Eine Zahlung ist erst bestätigt, wenn ein Verantwortlicher den tatsächlichen Geldeingang geprüft hat. Die Bierkasse bleibt getrennt.</p>
+        <div className="mt-4 rounded-xl bg-slate-50 p-3">
+          <p className="text-sm font-bold text-slate-900">Das sollten alle in der Mannschaft wissen</p>
+          <p className="mt-1 text-xs leading-5 text-slate-600">Spieler finden offene Posten unter „Offene Posten“ und melden dort Zahlungen. Kassenwarte prüfen den echten Geldeingang und bestätigen ihn anschließend. Die Bierkasse bleibt getrennt.</p>
+        </div>
       </section> : null}
       {duesOrg.hasParent ? <section className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
         <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Dachverein · {duesOrg.parentName}</p>
@@ -105,7 +110,8 @@ export default async function MannschaftskassePage({searchParams}:{searchParams?
       {(members?.length??0)>0?<section className="rounded-2xl border border-slate-200 bg-white p-4"><h2 className="font-black">Dachverein</h2><p className="mt-1 text-sm text-slate-600">Die Mannschaften sind organisatorisch verknüpft. Ihre Kassen bleiben separat; hier wird nichts zusammengezählt.</p><Link className="mt-3 inline-block text-sm font-bold text-sky-700" href="/mannschaftskasse/dachverein">Mannschaften ansehen →</Link></section>:null}
       <div className="flex flex-wrap gap-3 text-xs font-semibold text-slate-600">
         <Link href="/mannschaftskasse?guide=1#kassen-einfuehrung" className="underline underline-offset-2">Mannschaftskasse kennenlernen</Link>
-        {ctx.isClubAdmin?<Link href="/mannschaftskasse/setup?module=full" className="underline underline-offset-2">Kasse einrichten / Einstellungen ändern</Link>:null}
+        {ctx.isClubAdmin?<Link href="/mannschaftskasse/setup?module=full" className="underline underline-offset-2">Kasseneinstellungen ändern</Link>:null}
+        {canTakeOpeningBalance?<Link href="/mannschaftskasse/anfangsbestand" className="underline underline-offset-2">Anfangsbestand übernehmen</Link>:null}
       </div>
       {ctx.canManageCashbox?<Link href="/admin/penalties?tab=transactions" className="block text-center text-xs font-semibold text-slate-500 underline underline-offset-2">Erweiterte Kassenverwaltung</Link>:null}
     </div>
