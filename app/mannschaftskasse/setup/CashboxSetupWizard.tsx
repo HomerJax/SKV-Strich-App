@@ -39,9 +39,6 @@ type StepId =
   | "modules"
   | "accounts"
   | "payments"
-  | "penalties"
-  | "contributions"
-  | "beer"
   | "beer_price"
   | "paypal"
   | "beer_home"
@@ -64,52 +61,22 @@ function ChoiceButton({
       type="button"
       onClick={onClick}
       className={[
-        "w-full rounded-[24px] border-2 p-5 text-left transition",
+        "w-full rounded-2xl border px-4 py-3.5 text-left transition",
         active
-          ? "border-slate-950 bg-slate-950 text-white shadow-lg"
+          ? "border-slate-900 bg-slate-950 text-white"
           : "border-slate-200 bg-white text-slate-950 hover:border-slate-300",
       ].join(" ")}
     >
-      <div className="text-lg font-black">{title}</div>
+      <div className="text-base font-bold">{title}</div>
       <div
         className={[
-          "mt-1 text-sm font-medium leading-6",
+          "mt-1 text-xs font-medium leading-5",
           active ? "text-white/65" : "text-slate-500",
         ].join(" ")}
       >
         {text}
       </div>
     </button>
-  );
-}
-
-function ToggleQuestion({
-  value,
-  onChange,
-  yesTitle,
-  noTitle,
-}: {
-  value: boolean;
-  onChange: (value: boolean) => void;
-  yesTitle?: string;
-  noTitle?: string;
-}) {
-  const { t } = useI18n();
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <ChoiceButton
-        active={value}
-        title={yesTitle ?? t("cashSetup.yes")}
-        text={t("cashSetup.enabledHint")}
-        onClick={() => onChange(true)}
-      />
-      <ChoiceButton
-        active={!value}
-        title={noTitle ?? t("cashSetup.no")}
-        text={t("cashSetup.disabledHint")}
-        onClick={() => onChange(false)}
-      />
-    </div>
   );
 }
 
@@ -151,18 +118,22 @@ export default function CashboxSetupWizard({
     players.filter((player) => player.selected).map((player) => player.userId),
   );
   const [stepId, setStepId] = useState<StepId>("welcome");
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const steps = useMemo<StepId[]>(() => {
     const result: StepId[] = ["welcome", "modules", "managers"];
-    if (cashboxPilot) result.push("accounts", "payments");
-    if (premiumBeer && beerEnabled) result.push("beer_price", "paypal", "beer_home");
+    if (cashboxPilot && showAdvanced) result.push("accounts", "payments");
+    if (premiumBeer && beerEnabled) result.push("beer_price");
+    if (premiumBeer && beerEnabled && showAdvanced) result.push("paypal", "beer_home");
     result.push("review");
     return result;
-  }, [beerEnabled, premiumBeer, cashboxPilot]);
+  }, [beerEnabled, premiumBeer, cashboxPilot, showAdvanced]);
 
   const safeStepId = steps.includes(stepId) ? stepId : "managers";
   const safeStepIndex = Math.max(0, steps.indexOf(safeStepId));
   const progress = ((safeStepIndex + 1) / steps.length) * 100;
+  const stepNames: Record<StepId,string> = { welcome:"Start", modules:"Bereiche", managers:"Verantwortliche", accounts:"Konten", payments:"Zahlungswege", beer_price:"Bierpreis", paypal:"Bierzahlung", beer_home:"Schnellzugriff", review:"Überblick" };
+  const stepName=stepNames[safeStepId];
 
   function goNext() {
     const currentIndex = steps.indexOf(safeStepId);
@@ -280,85 +251,19 @@ export default function CashboxSetupWizard({
               <ChoiceButton active={penaltiesEnabled} onClick={() => setPenaltiesEnabled(!penaltiesEnabled)} title={penaltiesEnabled ? "✓ Strafen aktiv" : "Strafen"} text="Strafenkatalog, fällige Strafen und Zahlungsbestätigungen." />
               <ChoiceButton active={contributionsEnabled} onClick={() => setContributionsEnabled(!contributionsEnabled)} title={contributionsEnabled ? "✓ Teambeiträge aktiv" : "Teambeiträge"} text="Zusätzliche Beiträge und Umlagen innerhalb der Mannschaft. Nicht der zentral verwaltete Dachvereinsbeitrag." />
               <ChoiceButton active={beerEnabled} onClick={() => setBeerEnabled(!beerEnabled)} title={beerEnabled ? "✓ Bierkasse aktiv" : "Bierkasse"} text="Bierpreise, Zahlungen und Bier-Rangliste – getrennt vom restlichen Kassenbestand." />
-              <p className="text-xs text-slate-500">Auch wenn ihr keine Zusatzbereiche auswählt, könnt ihr die normale Kasse nutzen.</p>
+              <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4">
+                <label className="flex cursor-pointer items-start justify-between gap-4">
+                  <span><span className="block text-sm font-bold text-slate-950">Erweiterte Einrichtung</span>
+                    <span className="mt-1 block text-xs leading-5 text-slate-500">Konten, Zahlungslinks und Schnellzugriff jetzt einstellen statt später. Optional.</span></span>
+                  <input type="checkbox" checked={showAdvanced} onChange={event=>setShowAdvanced(event.target.checked)} className="mt-1 h-5 w-5 accent-slate-950"/>
+                </label>
+              </div>
+              <p className="text-xs text-slate-500">Auch ohne Zusatzmodule könnt ihr Einnahmen und Ausgaben erfassen. Bereits gespeicherte Einstellungen bleiben erhalten, solange ihr sie nicht ändert.</p>
             </section>
           ) : null}
 
           {cashboxPilot && (safeStepId === "accounts" || safeStepId === "payments") ? (
             <CashboxPilotStructureSteps step={safeStepId} value={pilotStructure} onChange={setPilotStructure} />
-          ) : null}
-
-          {safeStepId === "penalties" ? (
-            <section>
-              <div className="text-5xl">🤝</div>
-              <div className="mt-6 text-xs font-black uppercase tracking-[.2em] text-slate-400">
-                FBZG
-              </div>
-              <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
-                {t("cashSetup.fbzgTitle")}
-              </h1>
-              <p className="mt-3 max-w-xl text-base font-medium leading-7 text-slate-500">
-                {t("cashSetup.fbzgText")}
-              </p>
-              <div className="mt-8">
-                <ToggleQuestion
-                  value={penaltiesEnabled}
-                  onChange={setPenaltiesEnabled}
-                />
-              </div>
-            </section>
-          ) : null}
-
-          {safeStepId === "contributions" ? (
-            <section>
-              <div className="text-5xl">💶</div>
-              <div className="mt-6 text-xs font-black uppercase tracking-[.2em] text-slate-400">
-                {t("cashSetup.contributions")}
-              </div>
-              <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
-                {t("cashSetup.contributionsTitle")}
-              </h1>
-              <p className="mt-3 max-w-xl text-base font-medium leading-7 text-slate-500">
-                {t("cashSetup.contributionsText")}
-              </p>
-              <div className="mt-8">
-                <ToggleQuestion
-                  value={contributionsEnabled}
-                  onChange={setContributionsEnabled}
-                />
-              </div>
-            </section>
-          ) : null}
-
-          {safeStepId === "beer" ? (
-            <section>
-              <div className="text-5xl">🍺</div>
-              <div className="mt-6 text-xs font-black uppercase tracking-[.2em] text-slate-400">
-                {t("cashSetup.beerFund")}
-              </div>
-              <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
-                {t("cashSetup.beerTitle")}
-              </h1>
-              <p className="mt-3 max-w-xl text-base font-medium leading-7 text-slate-500">
-                {t("cashSetup.beerText")}
-              </p>
-              <BeerWorkflowHelp audience="setup" className="mt-5" />
-
-              {premiumBeer ? (
-                <div className="mt-8">
-                  <ToggleQuestion value={beerEnabled} onChange={setBeerEnabled} />
-                </div>
-              ) : (
-                <div className="mt-8 rounded-[24px] border border-amber-200 bg-amber-50 p-5">
-                  <div className="font-black text-amber-950">
-                    {t("cashSetup.beerLockedTitle", { name: t("cashSetup.beerFund") })}
-                  </div>
-                  <p className="mt-1 text-sm font-medium leading-6 text-amber-800/70">
-                    {t("cashSetup.beerLockedHint")}
-                  </p>
-                </div>
-              )}
-            </section>
           ) : null}
 
           {safeStepId === "beer_price" ? (
@@ -601,7 +506,7 @@ export default function CashboxSetupWizard({
               >
                 {safeStepId === "welcome" ? "Einrichtung starten" : safeStepId === "accounts" && pilotStructure.accounts.length === 0
                   ? (locale === "en" ? "Continue without accounts" : "Ohne Konten fortfahren")
-                  : t("cashSetup.next")}
+                  : safeStepId === "modules" ? "Weiter zu Verantwortlichen" : t("cashSetup.next")}
               </button>
             )}
           </div>
