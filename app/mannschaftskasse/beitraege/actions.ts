@@ -32,7 +32,7 @@ export async function createDuesBatchAction(data:FormData){
  const charges=[...unique.entries()].map(([key,p])=>({batch_id:batch.id,scope_type:scope.type,scope_id:scope.id,payer_key:key,user_id:p.user_id,player_id:p.id,display_name:p.nickname||[p.first_name,p.last_name].filter(Boolean).join(" ")||p.name,amount_cents:amount,reference:"STRIKR-"+batch.id+"-"+p.id}));
  const {error}=await db.from("membership_dues_charges").insert(charges);
  if(error){await db.from("membership_dues_batches").delete().eq("id",batch.id).eq("scope_id",scope.id);redirect(route(requested,"error"));}
- refresh();redirect(route(requested,"created"));
+ refresh();redirect("/mannschaftskasse/beitraege?"+new URLSearchParams({...(requested==="parent"?{scope:"parent"}:{}),batch:String(batch.id),notice:"created"}).toString());
 }
 export async function reportDuesPaymentAction(data:FormData){
  const requested=String(data.get("scope")||"team"),scope=await resolveDuesScope(requested);
