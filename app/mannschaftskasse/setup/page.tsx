@@ -3,13 +3,14 @@ import { canManageClub } from "@/lib/auth/access";
 import { requireClub } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import CashboxSetupWizard from "./CashboxSetupWizard";
+import { getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
 import { getServerI18n } from "@/lib/i18n/server";
 import type { AppLocale } from "@/lib/i18n/config";
 import { translate } from "@/lib/i18n/messages";
 import { EMPTY_PILOT_CASHBOX, isCashboxPilotClub, parsePilotCashboxStructure } from "@/lib/cashbox/pilot-structure";
 
 type Props = {
-  searchParams?: Promise<{ error?: string; module?: string; edit?: string }>;
+  searchParams?: Promise<{ error?: string; module?: string; edit?: string; intro?: string }>;
 };
 
 type PlayerRow = {
@@ -57,6 +58,7 @@ export default async function Page({ searchParams }: Props) {
   }
 
   const admin = createAdminClient();
+  const duesMode = q?.intro === "1" ? await getDuesOrganizationMode() : null;
   const cashboxPilot = isCashboxPilotClub(ctx.clubId);
   const [{ data: settings }, { data: playersData }, { data: managersData }, { data: pilotData }] =
     await Promise.all([
@@ -115,6 +117,9 @@ export default async function Page({ searchParams }: Props) {
       players={players}
       error={errorText(q?.error, locale)}
       isExistingSetup={settings?.cashbox_setup_completed === true}
+      withIntroduction={q?.intro === "1"}
+      hasParent={duesMode?.hasParent === true}
+      duesCentral={duesMode?.hasParent === true && duesMode.mode === "central"}
     />
   );
 }
