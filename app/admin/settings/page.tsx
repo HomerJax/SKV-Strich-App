@@ -251,13 +251,15 @@ function SettingsShell({
   title,
   description,
   children,
+  initiallyOpen = false,
 }: {
   title: string;
   description: string;
   children: React.ReactNode;
+  initiallyOpen?: boolean;
 }) {
   return (
-    <details className="group rounded-[24px] border border-black/10 bg-white shadow-sm">
+    <details open={initiallyOpen} className="group rounded-[24px] border border-black/10 bg-white shadow-sm">
       <summary className="list-none cursor-pointer px-5 py-4 [&::-webkit-details-marker]:hidden">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -360,7 +362,7 @@ export default async function AdminSettingsPage({ searchParams }: PageProps) {
         </SettingsShell>
 
         {(isParentClubPilot(clubId) || isPowerUser || duesOrg.hasParent) ? (
-          <SettingsShell title={locale === "en" ? "Parent club & teams" : "Dachverein & Mannschaften"}
+          <SettingsShell initiallyOpen={duesOrg.hasParent && (duesOrg.canConfigure || isPowerUser)} title={locale === "en" ? "Parent club & teams" : "Dachverein & Mannschaften"}
             description={locale === "en"
               ? "Parent-club structure, teams and membership-fee administration."
               : "Dachverein, Mannschaften und Mitgliedsbeiträge gemeinsam verwalten."}>
