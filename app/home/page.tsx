@@ -1,4 +1,6 @@
 import Image from "next/image";
+import PersonalWinnerCard from "@/components/share/PersonalWinnerCard";
+import { getPersonalWin } from "@/lib/share/personal-win";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CalendarDays, Medal, Star, TrendingUp, Trophy } from "lucide-react";
@@ -1006,6 +1008,13 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   }
 
 
+  let personalWin: Awaited<ReturnType<typeof getPersonalWin>> = null;
+  if(player && !isSupportView){
+    try{
+      const latest=recentSessions.filter(s=>s.date<=today && s.date>=addDays(today,-7)).slice(0,3);
+      for(const s of latest){personalWin=await getPersonalWin(supabase,clubId,player,s.id);if(personalWin)break;}
+    }catch{ /* Sharing must never prevent Home from loading. */ }
+  }
   return (
     <HomePullToRefresh>
       <main className="min-h-screen bg-slate-50 pb-24">
@@ -1082,6 +1091,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
           }
           compact
         />
+
+        {personalWin && player ? <PersonalWinnerCard key={personalWin.sessionId} sessionId={personalWin.sessionId} playerId={player.id} locale={locale} dismissible/> : null}
 
         {membership.role === "admin" && !isSupportView ? <ParentClubInvitationNotice clubId={clubId} locale={locale} /> : null}
 
