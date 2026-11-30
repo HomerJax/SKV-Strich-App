@@ -352,6 +352,13 @@ export default async function AdminSettingsPage({ searchParams }: PageProps) {
           ) : null}
         </div>
 
+        {isParentClubPilot(clubId) ? <section className="rounded-2xl border-2 border-sky-300 bg-white p-5 shadow-sm" id="mitgliedsbeitraege">
+          <span className="text-xs font-black uppercase tracking-widest text-sky-700">Dachverein · Mitgliedsbeiträge</span>
+          <h2 className="mt-2 text-xl font-black text-slate-950">Mitgliedsbeiträge verwalten</h2>
+          <p className="mt-2 text-sm text-slate-600">Die Verwaltungsart legst du im Dachverein fest: zentral für alle Mannschaften oder getrennt pro Team.</p>
+          <Link href="/admin/organization#mitgliedsbeitraege" className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Verwaltungsart festlegen →</Link>
+          <p className="mt-2 text-xs text-slate-500">Direkt auf dieser Einstellungsseite sichtbar – nicht im aufklappbaren Menü.</p>
+        </section> : null}
         <SettingsShell title={t("settings.section.club")} description={t("settings.section.clubHint")}>
           <ClubSettingsCard saved={clubSaved} error={clubError} />
         </SettingsShell>
