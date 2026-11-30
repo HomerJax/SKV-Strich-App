@@ -28,6 +28,7 @@ import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import InsideStrikrChannelModal from "@/components/home/InsideStrikrChannelModal";
 import AppStoreReviewPrompt from "@/components/home/AppStoreReviewPrompt";
 import AdminActivationChecklist from "@/components/home/AdminActivationChecklist";
+import ParentClubInvitationNotice from "@/components/home/ParentClubInvitationNotice";
 import PageHero from "@/components/ui/PageHero";
 import type { LeaderboardEntry } from "@/components/share/mvp-share/mvp-share.types";
 import { getTeamFeedItems } from "@/lib/team-feed";
@@ -1081,6 +1082,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
           }
           compact
         />
+
+        {membership.role === "admin" && !isSupportView ? <ParentClubInvitationNotice clubId={clubId} locale={locale} /> : null}
 
         {isPowerUser && !isSupportView ? <PowerUserFullscreenTour userId={user.id}/> : null}
 
