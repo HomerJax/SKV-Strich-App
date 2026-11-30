@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
   }
   // Pilot: do not change the wheel outcome after the player has reported the
   // consequence and the cashier may be reviewing the original snapshot.
-  if (clubId === "12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60") {
+  if (isPenaltyWorkflowClub(clubId)) {
     const { data: settlement, error: settlementError } = await db.from("pilot_penalty_settlements")
       .select("state").eq("penalty_id", penaltyId).eq("club_id", clubId).maybeSingle();
     if (settlementError) return NextResponse.json({ error: "Strafenstatus konnte nicht geprüft werden." }, { status: 500 });
