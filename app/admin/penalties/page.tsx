@@ -21,7 +21,7 @@ import {
 import { saveBeerkasseAction } from "./beerkasse-actions";
 import { getServerI18n } from "@/lib/i18n/server";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
-import { FREE_TRANSACTION_HISTORY_LIMIT } from "@/lib/billing/product-limits";
+
 
 type Props = {
   searchParams?: Promise<{
@@ -318,9 +318,7 @@ export default async function Page({ searchParams }: Props) {
       transaction.category === transactionCategoryFilter;
     return kindMatches && categoryMatches;
   });
-  const visibleFilteredTransactions = billingAccess.isPro
-    ? filteredTransactions
-    : transactions.slice(0, FREE_TRANSACTION_HISTORY_LIMIT);
+  const visibleFilteredTransactions = filteredTransactions;
 
   const monthIncome = thisMonth.reduce(
     (sum, transaction) =>
@@ -578,9 +576,7 @@ export default async function Page({ searchParams }: Props) {
                     </div>
                   );
                 })}
-                {!billingAccess.isPro && transactions.length > FREE_TRANSACTION_HISTORY_LIMIT ? (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-bold text-slate-500">🔒 Vollständige Transaktionshistorie & Filter · PRO</div>
-                ) : null}
+
                 {visibleFilteredTransactions.length === 0 ? (
                   <p className="text-sm text-slate-500">
                     {t("cashAdmin.noTransactionsFilter")}
@@ -730,7 +726,7 @@ export default async function Page({ searchParams }: Props) {
                     <option key={player.id} value={player.id}>{playerName(player, t("cashAdmin.playerFallback", { id: player.id }))}</option>
                   ))}
                 </select>
-{billingAccess.isPro ? (
+{rules.some(rule=>rule.enabled) ? (
                   <select name="preset" defaultValue="" className="w-full rounded-xl border px-3 py-2.5 text-sm">
                     <option value="">{t("cashbox.customReason")}</option>
                     {rules.filter((rule) => rule.enabled).map((rule) => (
@@ -738,7 +734,7 @@ export default async function Page({ searchParams }: Props) {
                     ))}
                   </select>
                 ) : (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-500">🔒 FBZG-Regeln & Vorlagen · PRO</div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-500">Noch keine aktiven Kabinenregeln</div>
                 )}
                 <div className="grid gap-2 sm:grid-cols-3">
                   <input name="reason" placeholder={t("cashAdmin.customReason")} className="rounded-xl border px-3 py-2.5 text-sm" />
@@ -840,10 +836,10 @@ export default async function Page({ searchParams }: Props) {
         ) : null}
 
         {visibleTab === "rules" ? (
-          billingAccess.isPro ? <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h2 className="text-xl font-black tracking-tight text-slate-950">Kabinenregeln</h2>
-            <p className="mt-1 text-sm text-slate-500">Regeln antippen, bearbeiten und speichern.</p>
-            {clubId === "12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60" ? (
+            <p className="mt-1 text-sm text-slate-500">{billingAccess.isPro ? "Unbegrenzt viele Regeln mit PRO." : "Free: maximal drei aktive Regeln. Bestehende Regeln bleiben erhalten."}</p>
+            {(billingAccess.isPro || rules.filter(rule=>rule.enabled).length<3) ? (
               <form action={createPilotPenaltyRuleAction} className="mt-4 grid gap-2 rounded-2xl border border-teal-200 bg-teal-50 p-3 sm:grid-cols-2">
                 <p className="sm:col-span-2 text-sm font-black text-teal-950">Neuen Strafenkatalog-Eintrag erstellen</p>
                 <input name="rule_key" required pattern="[a-zA-Z0-9_-]+" placeholder="Schlüssel: elfmeter" className="rounded-xl border px-3 py-2 text-sm"/>
@@ -891,12 +887,12 @@ export default async function Page({ searchParams }: Props) {
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <label className="block">
                       <span className="mb-1 block text-[11px] font-black uppercase tracking-[.12em] text-slate-500">{t("cashAdmin.escalationDays")}</span>
-                      <input name="escalation_after_days" type="number" min="1" defaultValue={rule.escalation_after_days ?? ""} placeholder="z. B. 28" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100" />
+                      <input disabled={!billingAccess.isPro} name="escalation_after_days" type="number" min="1" defaultValue={rule.escalation_after_days ?? ""} placeholder="z. B. 28" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100" />
                       <span className="mt-1 block text-[10px] font-medium text-slate-500">{t("cashAdmin.escalationDaysHint")}</span>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-[11px] font-black uppercase tracking-[.12em] text-slate-500">{t("cashAdmin.afterwards")}</span>
-                      <input name="escalation_value" defaultValue={rule.escalation_value ?? ""} placeholder={t("cashAdmin.escalationPlaceholder")} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100" />
+                      <input disabled={!billingAccess.isPro} name="escalation_value" defaultValue={rule.escalation_value ?? ""} placeholder={t("cashAdmin.escalationPlaceholder")} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100" />
                       <span className="mt-1 block text-[10px] font-medium text-slate-500">{t("cashAdmin.escalationHint")}</span>
                     </label>
                   </div>
@@ -918,7 +914,7 @@ export default async function Page({ searchParams }: Props) {
                 </details>
               ))}
             </div>
-          </section> : <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm"><h2 className="text-lg font-black">🔒 FBZG-Regeln · PRO</h2><p className="mt-1 text-sm text-slate-600">Vorlagen, Fälligkeiten und Eskalationen werden mit PRO freigeschaltet.</p></section>
+          </section>
         ) : null}
 
         {visibleTab === "settings" ? (
