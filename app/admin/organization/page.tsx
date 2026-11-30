@@ -40,7 +40,7 @@ export default async function OrganizationPage({ searchParams }: Props) {
   if (orgResult.error || clubResult.error || linkResult.error || candidatesResult.error || newInvitesResult.error || duesModeResult.error)
     throw new Error("Vereinsverwaltung konnte nicht geladen werden.");
   const org = orgResult.data as Organization | null;
-  const orgAdmin = org?.admin_user_ids?.includes(ctx.user.id) === true;
+  const orgAdmin = (org?.admin_user_ids?.includes(ctx.user.id) === true || ctx.isPowerUser) && !ctx.isSupportView;
   if (!teamAdmin && !orgAdmin) redirect("/home");
   const canEdit = org ? orgAdmin : teamAdmin;
   const ownerClubName = clubResult.data?.display_name || clubResult.data?.name || "1. FC Strikr 2026";
@@ -91,23 +91,6 @@ export default async function OrganizationPage({ searchParams }: Props) {
             ? "One organization can oversee several teams. Its administrators are assigned separately from team administrators."
             : "Ein Dachverein kann mehrere Mannschaften haben. Seine Vereinsadmins werden unabhängig von den jeweiligen Teamadmins ernannt."}</p>
         </header>
-        {org ? <section id="mitgliedsbeitraege" className="rounded-2xl border-2 border-sky-300 bg-white p-5 shadow-sm">
-          <span className="text-xs font-black uppercase tracking-widest text-sky-700">Dachverein · Mitgliedsbeiträge</span>
-          <h2 className="mt-2 text-xl font-black text-slate-950">Mitgliedsbeiträge verwalten</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">Hier legst du fest, wer für die Vereinsbeiträge verantwortlich ist. Das hat keinen Einfluss auf Bierkasse, Strafen oder andere Mannschaftskassen.</p>
-          {orgAdmin ? <form action={saveParentDuesModeAction} className="mt-4 space-y-3">
-            <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
-              <input className="mt-1" type="radio" name="management_mode" value="team" defaultChecked={duesModeResult.data?.management_mode!=="central"} />
-              <span><b className="block text-sm">Jede Mannschaft selbst</b><span className="text-xs text-slate-500">AH und WF führen getrennte Beitragslisten.</span></span>
-            </label>
-            <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
-              <input className="mt-1" type="radio" name="management_mode" value="central" defaultChecked={duesModeResult.data?.management_mode==="central"} />
-              <span><b className="block text-sm">Zentral über den Dachverein</b><span className="text-xs text-slate-500">Eine gemeinsame Beitragsliste für die Mannschaften. Mitglieder zahlen den Vereinsbeitrag nur einmal.</span></span>
-            </label>
-            <button type="submit" className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Verwaltungsart speichern</button>
-          </form> : <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Diese Einstellung kann nur ein Dachvereins-Admin ändern.</p>}
-          <Link href="/mannschaftskasse/beitraege?scope=parent" className="mt-4 inline-flex text-sm font-bold text-sky-700">Zur Beitragsliste des Dachvereins →</Link>
-        </section> : null}
         {q.saved ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{en ? "Saved." : "Änderungen gespeichert."}</div> : null}
         {q.error ? <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">{en ? "Could not save. Please check names, members and permissions." : "Speichern fehlgeschlagen. Bitte Namen, Mitglieder und Berechtigungen prüfen."}</div> : null}
 
@@ -154,6 +137,23 @@ export default async function OrganizationPage({ searchParams }: Props) {
                 <div className="rounded-xl bg-slate-100 p-3"><div className="text-2xl font-black">{teams.filter(team => team.status === "linked").length + realLinks.length}</div><div className="text-xs text-slate-600">{en ? "Linked teams" : "Verknüpfte Mannschaften"}</div></div>
                 <div className="rounded-xl bg-slate-100 p-3"><div className="text-2xl font-black">{org.admin_user_ids.length}</div><div className="text-xs text-slate-600">{en ? "Organization admins" : "Vereinsadmins"}</div></div>
               </div>
+            <section id="mitgliedsbeitraege" className="rounded-2xl border-2 border-sky-300 bg-white p-5 shadow-sm">
+          <span className="text-xs font-black uppercase tracking-widest text-sky-700">Dachverein · Mitgliedsbeiträge</span>
+          <h2 className="mt-2 text-xl font-black text-slate-950">Mitgliedsbeiträge verwalten</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-600">Hier legst du fest, wer für die Vereinsbeiträge verantwortlich ist. Das hat keinen Einfluss auf Bierkasse, Strafen oder andere Mannschaftskassen.</p>
+          {orgAdmin ? <form action={saveParentDuesModeAction} className="mt-4 space-y-3">
+            <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
+              <input className="mt-1" type="radio" name="management_mode" value="team" defaultChecked={duesModeResult.data?.management_mode!=="central"} />
+              <span><b className="block text-sm">Jede Mannschaft selbst</b><span className="text-xs text-slate-500">AH und WF führen getrennte Beitragslisten.</span></span>
+            </label>
+            <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
+              <input className="mt-1" type="radio" name="management_mode" value="central" defaultChecked={duesModeResult.data?.management_mode==="central"} />
+              <span><b className="block text-sm">Zentral über den Dachverein</b><span className="text-xs text-slate-500">Eine gemeinsame Beitragsliste für die Mannschaften. Mitglieder zahlen den Vereinsbeitrag nur einmal.</span></span>
+            </label>
+            <button type="submit" className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Verwaltungsart speichern</button>
+          </form> : <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Diese Einstellung kann nur ein Dachvereins-Admin ändern.</p>}
+          <Link href="/mannschaftskasse/beitraege?scope=parent" className="mt-4 inline-flex text-sm font-bold text-sky-700">Zur Beitragsliste des Dachvereins →</Link>
+        </section>
               {canEdit ? (
                 <form action={managePilotOrganizationAction} className="mt-4 flex flex-wrap items-end gap-2">
                   <input type="hidden" name="intent" value="rename"/>
