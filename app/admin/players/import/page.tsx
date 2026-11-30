@@ -49,7 +49,7 @@ export default async function ImportPlayersPage({ searchParams }: { searchParams
       if (!(await canAddFixedPlayer(db, clubId))) break;
       const { error: insertError } = await db.from("players").insert({
         club_id: clubId, name: item.name, email: item.email || null,
-        is_active: true, is_guest: false, strength: null,
+        is_active: true, is_guest: false, preferred_position: null, strength: null,
       });
       if (insertError) { skipped++; continue; }
       seenNames.add(nameKey);
