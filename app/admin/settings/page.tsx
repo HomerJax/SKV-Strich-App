@@ -14,7 +14,9 @@ import { translate } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/config";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { FREE_RSVP_DEADLINE_MINUTES } from "@/lib/billing/product-limits";
-import { isParentClubPilot, SKV_WF_CLUB_ID } from "@/lib/cashbox/pilot-structure";
+import { isParentClubPilot } from "@/lib/cashbox/pilot-structure";
+import { getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
+import { saveParentDuesModeAction } from "@/app/mannschaftskasse/beitraege/actions";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -290,6 +292,7 @@ export default async function AdminSettingsPage({ searchParams }: PageProps) {
     redirect("/admin");
   }
 
+  const duesOrg = await getDuesOrganizationMode();
   const supabase = await createClient();
 
   const [{ data: settingsData }, { data: categoriesData }, billingAccess, { data: protectedCandidates }] = await Promise.all([
@@ -352,28 +355,35 @@ export default async function AdminSettingsPage({ searchParams }: PageProps) {
           ) : null}
         </div>
 
-        {isParentClubPilot(clubId) ? <section className="rounded-2xl border-2 border-sky-300 bg-white p-5 shadow-sm" id="mitgliedsbeitraege">
-          <span className="text-xs font-black uppercase tracking-widest text-sky-700">Dachverein · Mitgliedsbeiträge</span>
-          <h2 className="mt-2 text-xl font-black text-slate-950">Mitgliedsbeiträge verwalten</h2>
-          <p className="mt-2 text-sm text-slate-600">Die Verwaltungsart legst du im Dachverein fest: zentral für alle Mannschaften oder getrennt pro Team.</p>
-          <Link href={clubId===SKV_WF_CLUB_ID?"/mannschaftskasse/beitraege?scope=parent":"/admin/organization#mitgliedsbeitraege"} className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Verwaltungsart festlegen →</Link>
-          <p className="mt-2 text-xs text-slate-500">Direkt auf dieser Einstellungsseite sichtbar – nicht im aufklappbaren Menü.</p>
-        </section> : null}
         <SettingsShell title={t("settings.section.club")} description={t("settings.section.clubHint")}>
           <ClubSettingsCard saved={clubSaved} error={clubError} />
         </SettingsShell>
 
-        {isParentClubPilot(clubId) ? (
+        {(isParentClubPilot(clubId) || isPowerUser || duesOrg.hasParent) ? (
           <SettingsShell title={locale === "en" ? "Parent club & teams" : "Dachverein & Mannschaften"}
             description={locale === "en"
-              ? "Manage your club organization, its teams and organization admins independently of the cashbox."
-              : "Dachverein, untergeordnete Mannschaften und eigene Vereinsadmins verwalten – unabhängig von der Mannschaftskasse."}>
-            <Link href="/admin/organization" className="inline-flex rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">
-              {locale === "en" ? "Open parent-club administration" : "Dachverein verwalten →"}
+              ? "Parent-club structure, teams and membership-fee administration."
+              : "Dachverein, Mannschaften und Mitgliedsbeiträge gemeinsam verwalten."}>
+            <Link href="/admin/organization" prefetch={false} className="inline-flex rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-900">
+              Dachverein verwalten →
             </Link>
-            <Link href="/admin/organization#mitgliedsbeitraege" className="ml-0 mt-2 inline-flex rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-black text-sky-950 sm:ml-3 sm:mt-0">
-              {locale === "en" ? "Membership fee settings →" : "Mitgliedsbeiträge: Verwaltung festlegen →"}
-            </Link>
+            {duesOrg.hasParent ? <div id="mitgliedsbeitraege" className="mt-4 rounded-2xl border-2 border-sky-300 bg-sky-50/40 p-4">
+              <h3 className="text-lg font-black text-slate-950">Mitgliedsbeiträge verwalten</h3>
+              <p className="mt-1 text-sm text-slate-600">Dachverein: <strong>{duesOrg.parentName}</strong></p>
+              <p className="mt-1 text-sm text-slate-600">Wer verwaltet die Mitgliedsbeiträge für die Mannschaften?</p>
+              {duesOrg.canConfigure ? <form action={saveParentDuesModeAction} className="mt-4 space-y-3">
+                <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                  <input type="radio" name="management_mode" value="team" defaultChecked={duesOrg.mode==="team"} className="mt-1"/>
+                  <span><b className="block text-sm text-slate-950">Jede Mannschaft selbst</b><span className="text-xs text-slate-500">AH und WF führen getrennte Beitragslisten.</span></span>
+                </label>
+                <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                  <input type="radio" name="management_mode" value="central" defaultChecked={duesOrg.mode==="central"} className="mt-1"/>
+                  <span><b className="block text-sm text-slate-950">Zentral über den Dachverein</b><span className="text-xs text-slate-500">Eine gemeinsame Beitragsverwaltung für alle verbundenen Mannschaften.</span></span>
+                </label>
+                <button type="submit" className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Verwaltungsart speichern</button>
+              </form> : <p className="mt-3 text-sm text-amber-900">Nur Dachvereins-Admins oder Power User können diese Einstellung ändern.</p>}
+              <p className="mt-3 text-[11px] text-slate-500">Ansicht: Mitgliedsbeiträge 30.11.2026 · {isPowerUser?"Power User":"Admin"}</p>
+            </div> : <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Für das ausgewählte Team ist kein Dachverein verknüpft. Wähle den Dachverein oder eine zugeordnete Mannschaft aus.</p>}
           </SettingsShell>
         ) : null}
 
