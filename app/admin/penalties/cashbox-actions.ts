@@ -395,6 +395,7 @@ export async function setCashboxManagerAction(formData: FormData) {
   const userId = String(formData.get("user_id") ?? "").trim();
   const enabled = formData.get("enabled") === "1";
   const admin = createAdminClient();
+  if (enabled && !(await getClubBillingAccess(admin, ctx.clubId)).isPro) redirect(cashUrl("settings", {error: "Zusätzliche Kassenwarte sind eine PRO-Funktion."}));
 
   if (!userId) {
     redirect(cashUrl("settings", { error: t("cashAction.memberMissing") }));
