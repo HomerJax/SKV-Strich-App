@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireClub } from "@/lib/auth/guards";
 import { canManageClub } from "@/lib/auth/access";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   EMPTY_PILOT_CASHBOX, isCashboxPilotClub, parsePilotCashboxStructure,
@@ -18,7 +19,7 @@ function errorUrl(code: string) {
 export async function saveCashboxAccountsAction(formData: FormData) {
   const ctx = await requireClub();
   if (ctx.isSupportView ||
-      !isCashboxPilotClub(ctx.clubId) ||
+
       !canManageClub({ isPowerUser: ctx.isPowerUser, role: ctx.membership.role })) {
     redirect("/mannschaftskasse");
   }
@@ -52,6 +53,7 @@ export async function saveCashboxAccountsAction(formData: FormData) {
   }
 
   const db = createAdminClient();
+  if (!(await getClubBillingAccess(db, ctx.clubId)).isPro) redirect("/mannschaftskasse");
   const { data: existing, error: readError } = await db.from("cashbox_pilot_structures")
     .select("config").eq("club_id", ctx.clubId).maybeSingle();
   if (readError) redirect(errorUrl("save"));
