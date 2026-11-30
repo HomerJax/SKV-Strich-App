@@ -364,7 +364,7 @@ export default async function AdminSettingsPage({ searchParams }: PageProps) {
             <Link href="/admin/organization" className="inline-flex rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">
               {locale === "en" ? "Open parent-club administration" : "Dachverein verwalten →"}
             </Link>
-            <Link href="/mannschaftskasse/beitraege?scope=parent" className="ml-0 mt-2 inline-flex rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-black text-sky-950 sm:ml-3 sm:mt-0">
+            <Link href="/admin/organization#mitgliedsbeitraege" className="ml-0 mt-2 inline-flex rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-black text-sky-950 sm:ml-3 sm:mt-0">
               {locale === "en" ? "Membership fee settings →" : "Mitgliedsbeiträge: Verwaltung festlegen →"}
             </Link>
           </SettingsShell>
