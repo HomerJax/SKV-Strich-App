@@ -35,6 +35,8 @@ type Props = {
 };
 
 type StepId =
+  | "welcome"
+  | "modules"
   | "accounts"
   | "payments"
   | "penalties"
@@ -148,16 +150,13 @@ export default function CashboxSetupWizard({
   const [managerIds, setManagerIds] = useState<string[]>(
     players.filter((player) => player.selected).map((player) => player.userId),
   );
-  const [stepId, setStepId] = useState<StepId>(cashboxPilot ? "accounts" : "penalties");
+  const [stepId, setStepId] = useState<StepId>("welcome");
 
   const steps = useMemo<StepId[]>(() => {
-    const result: StepId[] = cashboxPilot
-      ? ["accounts", "payments", "penalties", "contributions", "beer"]
-      : ["penalties", "contributions", "beer"];
-    if (premiumBeer && beerEnabled) {
-      result.push("beer_price", "paypal", "beer_home");
-    }
-    result.push("managers", "review");
+    const result: StepId[] = ["welcome", "modules", "managers"];
+    if (cashboxPilot) result.push("accounts", "payments");
+    if (premiumBeer && beerEnabled) result.push("beer_price", "paypal", "beer_home");
+    result.push("review");
     return result;
   }, [beerEnabled, premiumBeer, cashboxPilot]);
 
@@ -256,6 +255,33 @@ export default function CashboxSetupWizard({
             <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-800">
               {error}
             </div>
+          ) : null}
+
+          {safeStepId === "welcome" ? (
+            <section className="space-y-5">
+              <div className="text-xs font-black uppercase tracking-[.2em] text-sky-700">STRIKR · Mannschaftskasse</div>
+              <h1 className="max-w-xl text-3xl font-black tracking-tight sm:text-4xl">{isExistingSetup ? "Eure Kasse anpassen" : "Eine Kasse. Alles im Blick."}</h1>
+              <p className="max-w-xl text-base leading-7 text-slate-600">Hier richtet ihr eure Mannschaftskasse ein. Einnahmen und Ausgaben erfassen, offene Posten im Blick behalten und bei Bedarf Bierkasse oder Strafen nutzen – ohne komplizierte Buchhaltung.</p>
+              <div className="grid gap-3">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><span className="font-black">1. Bereiche auswählen</span><p className="mt-1 text-sm text-slate-500">Nur das einschalten, was ihr wirklich nutzen wollt.</p></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><span className="font-black">2. Verantwortliche und Zahlungen festlegen</span><p className="mt-1 text-sm text-slate-500">Kassenwarte bestimmen; Konten und Zahlungslinks sind optional.</p></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><span className="font-black">3. Kasse starten</span><p className="mt-1 text-sm text-slate-500">Einstellungen prüfen und danach eine kurze Einführung erhalten.</p></div>
+              </div>
+              {isExistingSetup ? <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">Eure vorhandenen Einstellungen sind bereits übernommen. Änderungen werden erst beim abschließenden Speichern aktiv.</p> : <p className="text-sm text-slate-500">Für die normale Kasse braucht ihr weder Bankdaten noch PayPal. Das könnt ihr jederzeit nachtragen.</p>}
+            </section>
+          ) : null}
+
+          {safeStepId === "modules" ? (
+            <section className="space-y-5">
+              <p className="text-xs font-black uppercase tracking-[.2em] text-sky-700">Eure Bereiche</p>
+              <h1 className="text-3xl font-black tracking-tight">Was wollt ihr nutzen?</h1>
+              <p className="text-sm leading-6 text-slate-600">Die normale Mannschaftskasse für Einnahmen und Ausgaben ist immer dabei. Alles andere ist optional und lässt sich später ändern.</p>
+              <div className="rounded-2xl border-2 border-slate-950 bg-white p-4"><span className="text-base font-black">Mannschaftskasse</span><p className="mt-1 text-sm text-slate-500">Einnahmen, Ausgaben, Buchungen und Kassenverlauf.</p><span className="mt-3 inline-block rounded-full bg-slate-950 px-3 py-1 text-xs font-bold text-white">Immer dabei</span></div>
+              <ChoiceButton active={penaltiesEnabled} onClick={() => setPenaltiesEnabled(!penaltiesEnabled)} title={penaltiesEnabled ? "✓ Strafen aktiv" : "Strafen"} text="Strafenkatalog, fällige Strafen und Zahlungsbestätigungen." />
+              <ChoiceButton active={contributionsEnabled} onClick={() => setContributionsEnabled(!contributionsEnabled)} title={contributionsEnabled ? "✓ Teambeiträge aktiv" : "Teambeiträge"} text="Zusätzliche Beiträge und Umlagen innerhalb der Mannschaft. Nicht der zentral verwaltete Dachvereinsbeitrag." />
+              <ChoiceButton active={beerEnabled} onClick={() => setBeerEnabled(!beerEnabled)} title={beerEnabled ? "✓ Bierkasse aktiv" : "Bierkasse"} text="Bierpreise, Zahlungen und Bier-Rangliste – getrennt vom restlichen Kassenbestand." />
+              <p className="text-xs text-slate-500">Auch wenn ihr keine Zusatzbereiche auswählt, könnt ihr die normale Kasse nutzen.</p>
+            </section>
           ) : null}
 
           {cashboxPilot && (safeStepId === "accounts" || safeStepId === "payments") ? (
@@ -573,7 +599,7 @@ export default function CashboxSetupWizard({
                 disabled={!canContinue}
                 className="min-h-12 flex-[1.7] rounded-2xl bg-slate-950 px-4 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {safeStepId === "accounts" && pilotStructure.accounts.length === 0
+                {safeStepId === "welcome" ? "Einrichtung starten" : safeStepId === "accounts" && pilotStructure.accounts.length === 0
                   ? (locale === "en" ? "Continue without accounts" : "Ohne Konten fortfahren")
                   : t("cashSetup.next")}
               </button>
