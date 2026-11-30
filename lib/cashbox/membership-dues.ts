@@ -17,7 +17,7 @@ export async function resolveDuesScope(requested?:string):Promise<DuesScope>{
  const {data:parent}=owned?{data:owned}:await db.from("pilot_parent_clubs").select("owner_club_id,name,admin_user_ids").eq("owner_club_id",ownerId).maybeSingle();
  if(!parent)return team;
  const {data:links}=await db.from("pilot_parent_club_team_links").select("target_club_id").eq("owner_club_id",ownerId).eq("status","linked");
- return {type:"parent",id:ownerId,name:parent.name,canManage:!ctx.isSupportView&&(parent.admin_user_ids||[]).includes(ctx.user.id),clubIds:[ownerId,...(links??[]).map(l=>l.target_club_id)],userId:ctx.user.id,playerId:ctx.player?.id??null};
+ return {type:"parent",id:ownerId,name:parent.name,canManage:!ctx.isSupportView&&(ctx.isPowerUser||(parent.admin_user_ids||[]).includes(ctx.user.id)),clubIds:[ownerId,...(links??[]).map(l=>l.target_club_id)],userId:ctx.user.id,playerId:ctx.player?.id??null};
 }
 
 export type DuesOrganizationMode={hasParent:boolean;parentId:string|null;parentName:string|null;mode:"team"|"central";canConfigure:boolean};
@@ -34,5 +34,5 @@ export async function getDuesOrganizationMode():Promise<DuesOrganizationMode>{
  if(parentError||!parent)throw new Error("Dachvereinseinstellungen konnten nicht geladen werden.");
  const {data:settings,error:settingsError}=await db.from("membership_dues_parent_modes").select("management_mode").eq("parent_club_id",parentId).maybeSingle();
  if(settingsError)throw new Error("Beitragsmodus konnte nicht geladen werden.");
- return {hasParent:true,parentId,parentName:parent.name,mode:settings?.management_mode==="central"?"central":"team",canConfigure:!ctx.isSupportView&&(parent.admin_user_ids||[]).includes(ctx.user.id)};
+ return {hasParent:true,parentId,parentName:parent.name,mode:settings?.management_mode==="central"?"central":"team",canConfigure:!ctx.isSupportView&&(ctx.isPowerUser||(parent.admin_user_ids||[]).includes(ctx.user.id))};
 }
