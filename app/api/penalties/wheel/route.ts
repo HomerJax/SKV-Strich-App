@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomInt } from "node:crypto";
 import { requireClub } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DEFAULT_WHEEL_SEGMENTS, parseWheelSegments, pickWheelSegment, type WheelSegment } from "@/lib/cashbox/wheel-config";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
+import { FREE_WHEEL_SEGMENTS, DEFAULT_WHEEL_SEGMENTS, parseWheelSegments, pickWheelSegment, type WheelSegment } from "@/lib/cashbox/wheel-config";
 import type { PublicWheelSegment } from "@/lib/cashbox/wheel-public";
 import { isPenaltyWorkflowClub } from "@/lib/cashbox/pilot-structure";
 
@@ -31,6 +32,8 @@ function mayResetTestWheel(clubId: string, penalty: {
 
 
 async function activeSegments(db: ReturnType<typeof createAdminClient>, clubId: string, penaltyId:number): Promise<WheelSegment[]> {
+  const billing = await getClubBillingAccess(db, clubId);
+  if (!billing.isPro) return FREE_WHEEL_SEGMENTS;
   if(isPenaltyWorkflowClub(clubId)){
     const {data:override,error:overrideError}=await db.from("pilot_wheel_scoped_configs")
       .select("segments").eq("club_id",clubId).eq("scope_key",`penalty:${penaltyId}`).maybeSingle();
