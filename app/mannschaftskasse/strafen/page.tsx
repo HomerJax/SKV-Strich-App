@@ -50,23 +50,23 @@ export default async function PilotPenaltyPage({searchParams}:{searchParams?:Pro
  const {data:catalog}=ctx.canManageCashbox
    ?await db.from("penalty_rules").select("rule_key,label,type,value").eq("club_id",ctx.clubId).eq("enabled",true).order("sort_order")
    :{data:[]};
- const {data:pilotPaymentConfig}=ctx.clubId!==SKV_AH_CLUB_ID
+ const {data:pilotPaymentConfig}=ctx.clubId==="12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60"
   ?await db.from("cashbox_pilot_structures")
     .select("config").eq("club_id",ctx.clubId).maybeSingle()
   :{data:null};
- const {data:skvPenaltyPayment}=ctx.clubId===SKV_AH_CLUB_ID
+ const {data:skvPenaltyPayment}=ctx.clubId!=="12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60"
   ?await db.from("penalty_payment_settings")
     .select("paypal_me_url,paypal_pool_url,sumup_url,cash_enabled")
     .eq("club_id",ctx.clubId).maybeSingle()
   :{data:null};
  // Only explicitly configured fine payment destinations are exposed to members.
  // The beer cashbox PayPal pool is never shown here unless separately saved.
- const payment=ctx.clubId===SKV_AH_CLUB_ID
+ const payment=ctx.clubId!=="12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60"
    ?{
       paypalMeUrl:skvPenaltyPayment?.paypal_me_url??"",
       paypalPoolUrl:skvPenaltyPayment?.paypal_pool_url??"",
       sumupUrl:skvPenaltyPayment?.sumup_url??"",
-      cashEnabled:skvPenaltyPayment?.cash_enabled===true,
+      cashEnabled:skvPenaltyPayment?.cash_enabled ?? ctx.clubId!==SKV_AH_CLUB_ID,
     }
    :parsePilotCashboxStructure(pilotPaymentConfig?.config).payments;
  const methods=[
