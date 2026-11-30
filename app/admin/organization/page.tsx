@@ -89,7 +89,7 @@ export default async function OrganizationPage({ searchParams }: Props) {
             ? "One organization can oversee several teams. Its administrators are assigned separately from team administrators."
             : "Ein Dachverein kann mehrere Mannschaften haben. Seine Vereinsadmins werden unabhängig von den jeweiligen Teamadmins ernannt."}</p>
         </header>
-        {orgAdmin ? <Link href="/mannschaftskasse/beitraege?scope=parent" className="flex items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-white p-5 shadow-sm transition hover:border-sky-400">
+        {org ? <Link href="/mannschaftskasse/beitraege?scope=parent" className="flex items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-white p-5 shadow-sm transition hover:border-sky-400">
           <span>
             <span className="block text-xs font-black uppercase tracking-widest text-sky-700">Dachverein · Finanzen</span>
             <span className="mt-1 block text-lg font-black text-slate-950">Mitgliedsbeiträge verwalten</span>
