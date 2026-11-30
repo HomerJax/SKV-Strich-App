@@ -4,7 +4,7 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { canManageClub } from "@/lib/auth/access";
-import { requireClub, requireUser } from "@/lib/auth/guards";
+import { requireClub } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isParentClubPilot } from "@/lib/cashbox/pilot-structure";
 
@@ -26,7 +26,7 @@ const refresh = () => {
 
 export async function managePilotOrganizationAction(form: FormData) {
   const ctx = await requireClub();
-  if (!isParentClubPilot(ctx.clubId) || ctx.isSupportView) redirect("/home");
+  if ((!isParentClubPilot(ctx.clubId) && !ctx.isPowerUser) || ctx.isSupportView) redirect("/home");
   const db = createAdminClient();
   const { data, error: loadError } = await db.from("pilot_parent_clubs")
     .select("owner_club_id,name,teams,admin_user_ids")
@@ -34,7 +34,7 @@ export async function managePilotOrganizationAction(form: FormData) {
   if (loadError) redirect(back({ error: "load" }));
   const org = data as Organization | null;
   const isTeamAdmin = canManageClub({ isPowerUser: ctx.isPowerUser, role: ctx.membership.role });
-  const isOrgAdmin = org?.admin_user_ids?.includes(ctx.user.id) === true;
+  const isOrgAdmin = ctx.isPowerUser || org?.admin_user_ids?.includes(ctx.user.id) === true;
   const action = String(form.get("intent") ?? "");
   if (!org && action !== "create") redirect(back({ error: "no_org" }));
   // After creation, club and organization administration are separate roles.
@@ -109,11 +109,11 @@ export async function managePilotOrganizationAction(form: FormData) {
  */
 export async function requestPilotTeamLinkAction(form: FormData) {
   const ctx = await requireClub();
-  if (!isParentClubPilot(ctx.clubId) || ctx.isSupportView) redirect("/home");
+  if ((!isParentClubPilot(ctx.clubId) && !ctx.isPowerUser) || ctx.isSupportView) redirect("/home");
   const db = createAdminClient();
   const { data: org, error: orgError } = await db.from("pilot_parent_clubs")
     .select("owner_club_id,admin_user_ids").eq("owner_club_id", ctx.clubId).maybeSingle();
-  if (orgError || !org?.admin_user_ids?.includes(ctx.user.id)) redirect("/home");
+  if (orgError || (!ctx.isPowerUser && !org?.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
   const targetId = String(form.get("target_club_id") ?? "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId) ||
       targetId === ctx.clubId) redirect(back({ error: "team" }));
@@ -136,7 +136,9 @@ export async function requestPilotTeamLinkAction(form: FormData) {
 export async function decidePilotTeamLinkAction(form: FormData) {
   // Importantly: no need to switch active club. Permission is checked against
   // the *target* club's administrator membership, never by a submitted role.
-  const user = await requireUser();
+  const ctx = await requireClub();
+  if (ctx.isSupportView) redirect("/home");
+  const user = ctx.user;
   const id = String(form.get("link_id") ?? "");
   const decision = String(form.get("decision") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id) || !["accept", "decline", "leave"].includes(decision))
@@ -144,10 +146,10 @@ export async function decidePilotTeamLinkAction(form: FormData) {
   const db = createAdminClient();
   const { data: link, error } = await db.from("pilot_parent_club_team_links")
     .select("id,owner_club_id,target_club_id,status").eq("id", id).maybeSingle();
-  if (error || !link || !isParentClubPilot(link.owner_club_id)) redirect("/home");
+  if (error || !link || (!isParentClubPilot(link.owner_club_id) && !ctx.isPowerUser)) redirect("/home");
   const { data: membership } = await db.from("club_memberships")
     .select("role").eq("user_id",user.id).eq("club_id",link.target_club_id).eq("role","admin").maybeSingle();
-  if (!membership) redirect("/home");
+  if (!membership && !ctx.isPowerUser) redirect("/home");
   if (decision === "leave" && link.status !== "linked")
     redirect("/admin/organization/invite/" + id + "?error=invalid");
   if (decision !== "leave" && link.status !== "pending")
@@ -171,13 +173,13 @@ export async function decidePilotTeamLinkAction(form: FormData) {
 
 export async function cancelPilotTeamLinkAction(form: FormData) {
   const ctx = await requireClub();
-  if (!isParentClubPilot(ctx.clubId) || ctx.isSupportView) redirect("/home");
+  if ((!isParentClubPilot(ctx.clubId) && !ctx.isPowerUser) || ctx.isSupportView) redirect("/home");
   const id = String(form.get("link_id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) redirect(back({ error: "team" }));
   const db = createAdminClient();
   const { data: org } = await db.from("pilot_parent_clubs")
     .select("admin_user_ids").eq("owner_club_id",ctx.clubId).maybeSingle();
-  if (!org?.admin_user_ids?.includes(ctx.user.id)) redirect("/home");
+  if ((!ctx.isPowerUser && !org?.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
   const { error } = await db.from("pilot_parent_club_team_links")
     .update({status:"revoked",decided_by:ctx.user.id,decided_at:new Date().toISOString()})
     .eq("id",id).eq("owner_club_id",ctx.clubId).in("status",["pending","linked"]);
@@ -190,11 +192,11 @@ export async function cancelPilotTeamLinkAction(form: FormData) {
  * The secret is visible only once; only its digest persists in Supabase. */
 export async function issueNewTeamInviteAction(form: FormData) {
   const ctx = await requireClub();
-  if (ctx.isSupportView || !isParentClubPilot(ctx.clubId)) redirect("/home");
+  if (ctx.isSupportView || (!isParentClubPilot(ctx.clubId) && !ctx.isPowerUser)) redirect("/home");
   const db = createAdminClient();
   const {data: org} = await db.from("pilot_parent_clubs")
     .select("admin_user_ids,teams").eq("owner_club_id",ctx.clubId).maybeSingle();
-  if (!org?.admin_user_ids?.includes(ctx.user.id)) redirect("/home");
+  if ((!ctx.isPowerUser && !org?.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
 
   const nameHint = String(form.get("name_hint") ?? "").trim().slice(0,80);
   const plannedId = String(form.get("planned_team_id") ?? "").trim();
@@ -216,11 +218,11 @@ export async function issueNewTeamInviteAction(form: FormData) {
 
 export async function revokeNewTeamInviteAction(form: FormData) {
   const ctx = await requireClub();
-  if (ctx.isSupportView || !isParentClubPilot(ctx.clubId)) redirect("/home");
+  if (ctx.isSupportView || (!isParentClubPilot(ctx.clubId) && !ctx.isPowerUser)) redirect("/home");
   const db = createAdminClient();
   const {data: org} = await db.from("pilot_parent_clubs")
     .select("admin_user_ids").eq("owner_club_id",ctx.clubId).maybeSingle();
-  if (!org?.admin_user_ids?.includes(ctx.user.id)) redirect("/home");
+  if ((!ctx.isPowerUser && !org?.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
   const id = String(form.get("id") ?? "");
   if (!/^[a-f0-9-]{36}$/i.test(id)) redirect(back({error:"invite"}));
   const {error} = await db.from("pilot_parent_new_team_invites")
