@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowRight,
@@ -16,6 +16,9 @@ import {
   Sparkles,
   Trophy,
   Users,
+  Wallet,
+  Play,
+  Square,
 } from "lucide-react";
 import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
 import LandingPageTracker from "@/components/analytics/LandingPageTracker";
@@ -31,7 +34,7 @@ import {
   type DemoPlayer,
 } from "@/lib/demo/data";
 
-type DemoView = "home" | "training" | "standings" | "stats" | "badges";
+type DemoView = "home" | "training" | "standings" | "stats" | "badges" | "cashbox";
 type TeamSide = "A" | "B";
 type TeamMap = Record<number, TeamSide>;
 
@@ -49,6 +52,7 @@ const NAV_ITEMS: Array<{
   { key: "standings", label: "Tabelle", icon: Trophy },
   { key: "stats", label: "Stats", icon: ChartColumn },
   { key: "badges", label: "Badges", icon: Award },
+  { key: "cashbox", label: "Kasse", icon: Wallet },
 ];
 
 function positionLabel(position: DemoPlayer["position"]) {
@@ -517,11 +521,40 @@ function BadgesView() {
   );
 }
 
+function CashboxDemo() {
+  const [tab,setTab]=useState<"open"|"beer"|"penalties"|"dues">("open");
+  const [payment,setPayment]=useState<"open"|"reported"|"paid">("open");
+  const [wheel,setWheel]=useState<string|null>(null);
+  const [spin,setSpin]=useState(false);
+  const [beer,setBeer]=useState(3);
+  const [duePaid,setDuePaid]=useState(false);
+  useEffect(()=>{if(!spin)return;const t=setTimeout(()=>{setWheel(["Doppelt","Halbiert","Joker","Unverändert"][Math.floor(Math.random()*4)]);setSpin(false)},850);return()=>clearTimeout(t)},[spin]);
+  const button="rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-50";
+  return <div className="space-y-4">
+    <section className="rounded-[28px] bg-slate-950 p-5 text-white"><p className="text-xs font-bold uppercase tracking-widest text-sky-300">Beispieldaten · keine echten Zahlungen</p><h1 className="mt-2 text-3xl font-black">Mannschaftskasse</h1><p className="mt-2 text-sm text-white/65">Bier, Strafen und Beiträge getrennt im Blick.</p><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-white/10 p-4"><p className="text-xs text-white/60">Kassenstand</p><p className="text-2xl font-black">{payment==="paid"?"132,00":"128,00"} €</p></div><div className="rounded-xl bg-white/10 p-4"><p className="text-xs text-white/60">Offene Posten</p><p className="text-2xl font-black">{(payment==="paid"?0:1)+(duePaid?0:1)}</p></div></div></section>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{([["open","Offene Posten"],["beer","Bierkasse"],["penalties","Strafen"],["dues","Mitgliedsbeiträge"]] as const).map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={"rounded-xl border p-3 text-xs font-bold "+(tab===id?"bg-slate-950 text-white":"bg-white text-slate-700")}>{label}</button>)}</div>
+    {tab==="open"?<section className="space-y-3 rounded-2xl bg-white p-5"><h2 className="text-xl font-black">Offene Posten</h2><div className="flex items-center justify-between rounded-xl bg-slate-100 p-3"><span><b>Max · Trainingsstrafe</b><span className="block text-xs text-slate-500">{payment==="open"?"Offen":payment==="reported"?"Zahlung gemeldet":"Bestätigt"}</span></span><b>4,00 €</b></div>{payment!=="paid"?<button className={button} onClick={()=>setPayment(payment==="open"?"reported":"paid")}>{payment==="open"?"Barzahlung melden":"Als Kassenwart bestätigen"}</button>:<p className="font-bold text-emerald-700">✓ Zahlung bestätigt und verbucht.</p>}</section>:null}
+    {tab==="beer"?<section className="space-y-4 rounded-2xl bg-white p-5"><h2 className="text-xl font-black">Bierkasse</h2><div className="rounded-2xl bg-slate-100 p-4"><p className="text-sm text-slate-500">Mein Verbrauch</p><p className="text-3xl font-black">{beer} Bier</p><p className="text-sm font-bold">{(beer*2).toFixed(2).replace(".",",")} €</p></div><button className={button} onClick={()=>setBeer(v=>v+1)}>+ Bier eintragen</button><h3 className="font-black">Bier-Rangliste</h3>{["Tobias · 12","Max · "+beer,"Marco · 2"].map(n=><div key={n} className="border-b border-slate-100 py-2 text-sm font-bold">{n}</div>)}</section>:null}
+    {tab==="penalties"?<section className="space-y-4 rounded-2xl bg-white p-5"><h2 className="text-xl font-black">Kabinenregeln & Glücksrad</h2><p className="text-sm">Elfmeter verschossen · 4,00 €</p><div className="mx-auto grid h-48 w-48 place-items-center rounded-full border-4 border-slate-950 text-center font-black text-white" style={{background:"conic-gradient(#0f172a 0 25%,#0284c7 25% 50%,#475569 50% 75%,#0369a1 75%)",transform:spin?"rotate(720deg)":"rotate(0deg)",transition:"transform 800ms ease-out"}}><span className="rounded-full bg-slate-950 px-4 py-4">{spin?"…":wheel??"Glücksrad"}</span></div><div className="grid grid-cols-2 gap-2 text-center text-xs font-bold">{["Doppelt","Halbiert","Joker","Unverändert"].map(v=><span key={v} className="rounded-lg bg-slate-100 p-2">{v} · 25 %</span>)}</div><button disabled={spin||wheel!==null} className={button} onClick={()=>setSpin(true)}>Glücksrad drehen</button>{wheel?<p className="font-bold">Ergebnis: {wheel} · {wheel==="Joker"?"0,00":wheel==="Halbiert"?"2,00":wheel==="Doppelt"?"8,00":"4,00"} €</p>:null}</section>:null}
+    {tab==="dues"?<section className="space-y-3 rounded-2xl bg-white p-5"><p className="text-xs font-bold text-sky-700">PRO</p><h2 className="text-xl font-black">Mitgliedsbeiträge</h2><p className="text-sm text-slate-500">Jahresbeitrag · 2026</p>{["Max","Tobias","Marco"].map((n,i)=><div key={n} className="flex justify-between rounded-xl bg-slate-100 p-3 text-sm font-bold"><span>{n} · 50 €</span><span className={i===0&&!duePaid?"text-amber-700":"text-emerald-700"}>{i===0&&!duePaid?"Offen":"Bezahlt"}</span></div>)}<button disabled={duePaid} className={button} onClick={()=>setDuePaid(true)}>Beispielzahlung bestätigen</button></section>:null}
+  </div>;
+}
+
 export default function DemoApp({ logoUrl }: DemoAppProps) {
   const [view, setView] = useState<DemoView>("training");
   const [presentIds, setPresentIdsState] = useState<number[]>(DEFAULT_PRESENT_IDS);
   const [teams, setTeamsState] = useState<TeamMap | null>(null);
 
+  const [tour,setTour]=useState(false);
+  useEffect(()=>{
+    if(!tour)return;
+    const steps:DemoView[]=["home","training","standings","stats","badges","cashbox"];
+    let i=0;
+    const show=()=>{setView(steps[i]);window.scrollTo({top:0,behavior:"instant"});if(steps[i]==="training")setTeamsState(buildBalancedTeams(DEMO_PLAYERS.filter(p=>DEFAULT_PRESENT_IDS.includes(p.id))));};
+    show();
+    const timer=setInterval(()=>{i++;if(i>=steps.length){setTour(false);return;}show();},5000);
+    return()=>clearInterval(timer);
+  },[tour]);
   const selectedLabel = useMemo(() => NAV_ITEMS.find((item) => item.key === view)?.label ?? "Demo", [view]);
 
   return (
@@ -538,6 +571,8 @@ export default function DemoApp({ logoUrl }: DemoAppProps) {
       </div>
 
       <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
+        <button type="button" onClick={()=>setTour(v=>!v)} className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold">{tour?<Square className="h-4 w-4"/>:<Play className="h-4 w-4"/>}{tour?"Präsentation stoppen":"30-Sekunden-Überblick starten"}</button>
+        {view === "cashbox" ? <CashboxDemo/> : null}
         {view === "home" ? <HomeView onOpenTraining={() => setView("training")} /> : null}
         {view === "training" ? <TrainingView presentIds={presentIds} setPresentIds={setPresentIdsState} teams={teams} setTeams={setTeamsState} /> : null}
         {view === "standings" ? <StandingsView /> : null}
@@ -550,7 +585,7 @@ export default function DemoApp({ logoUrl }: DemoAppProps) {
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = item.key === view;
-            return <button key={item.key} type="button" onClick={() => setView(item.key)} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 text-[10px] font-bold transition sm:text-xs ${active ? "text-black" : "text-zinc-400 hover:text-zinc-700"}`}><span className={`flex h-8 w-10 items-center justify-center rounded-xl ${active ? "bg-black text-white" : "bg-transparent"}`}><Icon className="h-4 w-4" /></span><span className="truncate">{item.label}</span></button>;
+            return <button key={item.key} type="button" onClick={() => {setTour(false);setView(item.key)}} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 text-[10px] font-bold transition sm:text-xs ${active ? "text-black" : "text-zinc-400 hover:text-zinc-700"}`}><span className={`flex h-8 w-10 items-center justify-center rounded-xl ${active ? "bg-black text-white" : "bg-transparent"}`}><Icon className="h-4 w-4" /></span><span className="truncate">{item.label}</span></button>;
           })}
         </div>
       </div>
