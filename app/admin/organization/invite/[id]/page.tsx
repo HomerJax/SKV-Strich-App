@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isCashboxPilotClub } from "@/lib/cashbox/pilot-structure";
+import { isParentClubPilot } from "@/lib/cashbox/pilot-structure";
 import { decidePilotTeamLinkAction } from "../../actions";
 import { getServerI18n } from "@/lib/i18n/server";
 
@@ -20,7 +20,7 @@ export default async function TeamInvitationPage({ params, searchParams }: Props
   const db = createAdminClient();
   const { data: invite } = await db.from("pilot_parent_club_team_links")
     .select("id,owner_club_id,target_club_id,status").eq("id",id).maybeSingle();
-  if (!invite || !isCashboxPilotClub(invite.owner_club_id)) redirect("/home");
+  if (!invite || !isParentClubPilot(invite.owner_club_id)) redirect("/home");
   // Read access is deliberately restricted to actual admins of the invited
   // team. The existence of the private invitation is not public.
   const { data: membership } = await db.from("club_memberships")
