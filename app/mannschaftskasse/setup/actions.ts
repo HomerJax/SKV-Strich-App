@@ -26,7 +26,7 @@ export async function saveCashboxSetupAction(formData: FormData) {
   const billing = await getClubBillingAccess(admin, ctx.clubId);
   // This new structure path is server-guarded by club ID and additionally
   // restricted by a database CHECK constraint. No other club is eligible.
-  if (isCashboxPilotClub(ctx.clubId)) {
+  if (billing.isPro && formData.has("pilot_structure_json")) {
     const raw = String(formData.get("pilot_structure_json") ?? "");
     if (raw.length > 16000) redirect(setupUrl({ error: "structure" }));
     let input: unknown;
