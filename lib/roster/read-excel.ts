@@ -45,10 +45,10 @@ function xmlDocument(input: Uint8Array) {
   const xml = decoder.decode(input);
   // Reject DTDs/entities rather than expanding user-supplied XML directives.
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error("Die Excel-Datei enthält nicht unterstützte XML-Inhalte.");
-  return new DOMParser({ errorHandler: { warning: () => {}, error: () => {}, fatalError: () => {} } }).parseFromString(xml, "text/xml");
+  return new DOMParser().parseFromString(xml, "text/xml");
 }
 
-function textFrom(node: Element): string {
+function textFrom(node: ReturnType<DOMParser["parseFromString"]>["documentElement"]): string {
   const parts: string[] = [];
   const texts = node.getElementsByTagName("t");
   for (let i = 0; i < texts.length; i++) parts.push(texts.item(i)?.textContent ?? "");
@@ -103,7 +103,7 @@ export function readExcelRoster(buffer: Uint8Array): ExcelRoster {
       }
       while (values.length && !values[values.length - 1]) values.pop();
       if (values.some(Boolean)) rows.push(values);
-      if (rows.length >= MAX_ROWS) { truncated = ri < nodes.length - 1; break; }
+      if (rows.length >= MAX_ROWS) { truncated = truncated || ri < nodes.length - 1; break; }
     }
     if (rows.length) sheets.push({sheet: name.split("/").pop() || name, rows});
   }
