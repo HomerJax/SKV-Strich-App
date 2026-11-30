@@ -40,6 +40,7 @@ type TeamMap = Record<number, TeamSide>;
 
 type DemoAppProps = {
   logoUrl: string;
+  recording?: boolean;
 };
 
 const NAV_ITEMS: Array<{
@@ -541,7 +542,7 @@ function CashboxDemo({scene}:{scene?:string}) {
   </div>;
 }
 
-export default function DemoApp({ logoUrl }: DemoAppProps) {
+export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
   const [view, setView] = useState<DemoView>("training");
   const [presentIds, setPresentIdsState] = useState<number[]>(DEFAULT_PRESENT_IDS);
   const [teams, setTeamsState] = useState<TeamMap | null>(null);
@@ -550,6 +551,7 @@ export default function DemoApp({ logoUrl }: DemoAppProps) {
   const [scene,setScene]=useState("");
   const [mode,setMode]=useState("all");
   const [caption,setCaption]=useState("");
+  const [finished,setFinished]=useState(false);
   useEffect(()=>{
     if(!tour)return;
     const steps:{view:DemoView;scene:string;caption:string}[]=[
@@ -572,15 +574,15 @@ export default function DemoApp({ logoUrl }: DemoAppProps) {
       if(step.scene==="attendance"){setPresentIdsState(DEFAULT_PRESENT_IDS);setTeamsState(null);}
       if(step.scene==="teams"||step.scene==="result"){setTeamsState(buildBalancedTeams(DEMO_PLAYERS.filter(p=>DEFAULT_PRESENT_IDS.includes(p.id))));scrollTimer=window.setTimeout(()=>document.getElementById(step.scene==="teams"?"demo-teams":"demo-result")?.scrollIntoView({behavior:"smooth",block:"center"}),350);}
     };
-    show();const timer=setInterval(()=>{i++;if(i>=selected.length){setTour(false);return;}show();},4500);
+    show();const timer=setInterval(()=>{i++;if(i>=selected.length){setFinished(true);setTour(false);return;}show();},4500);
     return()=>{clearInterval(timer);if(scrollTimer!==undefined)clearTimeout(scrollTimer)};
   },[tour,mode]);
   const selectedLabel = useMemo(() => NAV_ITEMS.find((item) => item.key === view)?.label ?? "Demo", [view]);
 
   return (
-    <main className="min-h-[calc(100dvh-4rem)] bg-neutral-100 pb-24 text-zinc-950">
+    <main className={recording?"mx-auto min-h-[100dvh] w-full max-w-[430px] bg-neutral-100 pb-24 text-zinc-950":"min-h-[calc(100dvh-4rem)] bg-neutral-100 pb-24 text-zinc-950"}>
       <LandingPageTracker />
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top)+3px)] z-30 border-b border-amber-200 bg-amber-50/95 backdrop-blur sm:top-[calc(4.5rem+env(safe-area-inset-top)+3px)]">
+      <div className={recording?"sticky top-0 z-30 border-b border-slate-800 bg-slate-950 text-white":"sticky top-[calc(3.5rem+env(safe-area-inset-top)+3px)] z-30 border-b border-amber-200 bg-amber-50/95 backdrop-blur sm:top-[calc(4.5rem+env(safe-area-inset-top)+3px)]"}>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <img src={logoUrl} alt="1. FC Strikr 2026" className="h-9 w-9 shrink-0 rounded-xl border border-black/10 bg-white object-contain p-1" />
@@ -591,26 +593,27 @@ export default function DemoApp({ logoUrl }: DemoAppProps) {
       </div>
 
       <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
-        <div className="mb-3 flex flex-wrap items-center gap-2"><select aria-label="Präsentation auswählen" value={mode} disabled={tour} onChange={e=>setMode(e.target.value)} className="rounded-xl border bg-white p-2 text-sm"><option value="all">Kompletter Überblick</option><option value="training">Training & Tabelle</option><option value="cashbox">Zahlungen</option><option value="beer">Bier & Glücksrad</option><option value="dues">Mitgliedsbeiträge</option></select><button type="button" onClick={()=>setTour(v=>!v)} className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold">{tour?<Square className="h-4 w-4"/>:<Play className="h-4 w-4"/>}{tour?"Präsentation stoppen":"Präsentation starten"}</button></div>{tour?<div className="sticky top-32 z-20 mb-4 rounded-xl bg-slate-950 p-3 text-center text-base font-black text-white">{caption}</div>:null}
-        {view === "cashbox" ? <CashboxDemo scene={tour?scene:undefined}/> : null}
-        {view === "home" ? <HomeView onOpenTraining={() => setView("training")} /> : null}
-        {view === "training" ? <TrainingView presentIds={presentIds} setPresentIds={setPresentIdsState} teams={teams} setTeams={setTeamsState} /> : null}
-        {view === "standings" ? <StandingsView /> : null}
-        {view === "stats" ? <StatsView /> : null}
-        {view === "badges" ? <BadgesView /> : null}
+        <div className={recording&&tour?"hidden":"mb-3 flex flex-wrap items-center gap-2"}><select aria-label="Präsentation auswählen" value={mode} disabled={tour} onChange={e=>setMode(e.target.value)} className="rounded-xl border bg-white p-2 text-sm"><option value="all">Kompletter Überblick</option><option value="training">Training & Tabelle</option><option value="cashbox">Zahlungen</option><option value="beer">Bier & Glücksrad</option><option value="dues">Mitgliedsbeiträge</option></select><button type="button" onClick={()=>{setFinished(false);setTour(v=>!v)}} className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold">{tour?<Square className="h-4 w-4"/>:<Play className="h-4 w-4"/>}{tour?"Präsentation stoppen":"Präsentation starten"}</button></div>{tour?<div className={recording?"sticky top-14 z-20 mb-4 rounded-xl bg-slate-950 p-3 text-center text-base font-black text-white":"sticky top-32 z-20 mb-4 rounded-xl bg-slate-950 p-3 text-center text-base font-black text-white"}>{caption}</div>:null}
+        {recording&&!tour&&finished?<section className="rounded-3xl bg-slate-950 p-8 text-center text-white"><p className="text-4xl font-black">strikr.</p><p className="mt-4 text-xl font-black">Euer Training. Eure Liga.</p><p className="mt-5 text-sky-300 font-bold">Kostenlos ausprobieren · strikr.team</p></section>:null}
+        {(!recording||!finished)&&view === "cashbox" ? <CashboxDemo scene={tour?scene:undefined}/> : null}
+        {(!recording||!finished)&&view === "home" ? <HomeView onOpenTraining={() => setView("training")} /> : null}
+        {(!recording||!finished)&&view === "training" ? <TrainingView presentIds={presentIds} setPresentIds={setPresentIdsState} teams={teams} setTeams={setTeamsState} /> : null}
+        {(!recording||!finished)&&view === "standings" ? <StandingsView /> : null}
+        {(!recording||!finished)&&view === "stats" ? <StatsView /> : null}
+        {(!recording||!finished)&&view === "badges" ? <BadgesView /> : null}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <div className={recording?"fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] border-t border-zinc-200 bg-white":"fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"}>
         <div className="mx-auto flex max-w-3xl items-stretch justify-around px-1 sm:px-3">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = item.key === view;
-            return <button key={item.key} type="button" onClick={() => {setTour(false);setView(item.key)}} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 text-[10px] font-bold transition sm:text-xs ${active ? "text-black" : "text-zinc-400 hover:text-zinc-700"}`}><span className={`flex h-8 w-10 items-center justify-center rounded-xl ${active ? "bg-black text-white" : "bg-transparent"}`}><Icon className="h-4 w-4" /></span><span className="truncate">{item.label}</span></button>;
+            return <button key={item.key} type="button" onClick={() => {setFinished(false);setTour(false);setView(item.key)}} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 text-[10px] font-bold transition sm:text-xs ${active ? "text-black" : "text-zinc-400 hover:text-zinc-700"}`}><span className={`flex h-8 w-10 items-center justify-center rounded-xl ${active ? "bg-black text-white" : "bg-transparent"}`}><Icon className="h-4 w-4" /></span><span className="truncate">{item.label}</span></button>;
           })}
         </div>
       </div>
 
-      <Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_mobile_click" className="fixed bottom-24 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-black px-4 py-3 text-xs font-extrabold text-white shadow-xl sm:hidden">Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>
+      {!recording?<Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_mobile_click" className="fixed bottom-24 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-black px-4 py-3 text-xs font-extrabold text-white shadow-xl sm:hidden">Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>:null}
     </main>
   );
 }
