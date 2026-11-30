@@ -60,7 +60,7 @@ export default function CashboxIntroductionWizard({canManage,hasParent,duesCentr
       eyebrow:"Das war’s schon",
       title:"Jetzt kennst du die Grundlagen.",
       description:"Du weißt, wofür die Mannschaftskasse da ist, wie offene Posten funktionieren und welche Aufgaben Kassenwarte übernehmen.",
-      insight:"Die Einführung kannst du jederzeit über „Mannschaftskasse kennenlernen“ erneut ansehen.",
+      insight:"Die Einführung kannst du jederzeit über „Einführung & Kasseneinstellungen“ erneut ansehen.",
       icon:Check,
     },
   ];
@@ -101,6 +101,8 @@ export default function CashboxIntroductionWizard({canManage,hasParent,duesCentr
             <p className="text-sm leading-6 text-slate-700">{current.insight}</p>
           </div>
         </div>
+        {canManage && step===0 ? <Link href="/mannschaftskasse/setup?module=full" className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-4 text-sm font-bold text-slate-950">Du kennst die Kasse schon? Direkt zu den Einstellungen <ChevronRight size={18}/></Link> : null}
+        {canManage && step===items.length-1 ? <Link href="/mannschaftskasse/setup?module=full" className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-4 text-sm font-bold text-slate-950">Kasseneinstellungen öffnen <ChevronRight size={18}/></Link> : null}
       </section>
     </div>
     <footer className="shrink-0 border-t border-slate-200 bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
