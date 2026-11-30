@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireClub } from "@/lib/auth/guards";
 import { canManageClub } from "@/lib/auth/access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DEFAULT_WHEEL_SEGMENTS, parseWheelSegments } from "@/lib/cashbox/wheel-config";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
+import { FREE_WHEEL_SEGMENTS, DEFAULT_WHEEL_SEGMENTS, parseWheelSegments } from "@/lib/cashbox/wheel-config";
 import { isPenaltyWorkflowClub } from "@/lib/cashbox/pilot-structure";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export async function GET() {
     return NextResponse.json({ error: "Nur Vereinsadmins dürfen das Rad konfigurieren." }, { status: 403 });
   }
   const db = createAdminClient();
+  if (!(await getClubBillingAccess(db, clubId)).isPro) return NextResponse.json({ segments: FREE_WHEEL_SEGMENTS, updatedAt: null, editable: false });
   const { data, error } = await db.from("penalty_wheel_settings")
     .select("segments,updated_at").eq("club_id", clubId).maybeSingle();
   if (error) return NextResponse.json({ error: "Einstellungen konnten nicht geladen werden." }, { status: 500 });
@@ -24,6 +26,8 @@ export async function PUT(request: NextRequest) {
   if (isSupportView || !canManageClub({ isPowerUser, role: membership.role })) {
     return NextResponse.json({ error: "Nur Vereinsadmins dürfen das Rad konfigurieren." }, { status: 403 });
   }
+  const db = createAdminClient();
+  if (!(await getClubBillingAccess(db, clubId)).isPro) return NextResponse.json({ error: "Individuelle Glücksräder sind eine PRO-Funktion." }, { status: 403 });
   const payload = await request.json().catch(() => null) as { segments?: unknown; scopeKey?: unknown } | null;
   const segments = parseWheelSegments(payload?.segments);
   if (!segments || ![4, 6, 8].includes(segments.length)) {
@@ -31,7 +35,6 @@ export async function PUT(request: NextRequest) {
       error: "Erlaubt sind genau 4, 6 oder 8 Felder mit Name, Symbol, Glück/Pech-Kategorie und 1–99 % Chance. Die Summe muss 100 % sein.",
     }, { status: 400 });
   }
-  const db = createAdminClient();
   const scopeKey=typeof payload?.scopeKey==="string"?payload.scopeKey:"";
   if(scopeKey) {
     if(!isPenaltyWorkflowClub(clubId) || !/^(penalty:[0-9]{1,18}|rule:[a-zA-Z0-9_-]{1,100})$/.test(scopeKey))
