@@ -26,5 +26,5 @@ export async function saveOpeningBalanceAction(data:FormData){
  if(error)redirect("/mannschaftskasse/anfangsbestand?error=save");
  revalidatePath("/mannschaftskasse");
  revalidatePath("/mannschaftskasse/verlauf");
- redirect("/mannschaftskasse?guide=1&opening_saved=1#kassen-einfuehrung");
+ redirect("/mannschaftskasse/kennenlernen");
 }
