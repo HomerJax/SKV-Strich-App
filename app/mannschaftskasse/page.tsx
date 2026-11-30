@@ -67,12 +67,6 @@ export default async function MannschaftskassePage() {
           <Link href="/mannschaftskasse/offen" className="rounded-xl border border-white/25 px-4 py-3 text-sm font-bold text-white">Offene Posten ansehen</Link>
         </div>
       </header>
-      {ctx.isClubAdmin && setupState?.cashbox_setup_completed!==true ? <section className="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
-        <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Erster Einstieg</p>
-        <h2 className="mt-1 text-xl font-black text-slate-950">Richtet eure Mannschaftskasse ein</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Bereiche auswählen, Kassenwarte festlegen, fertig. Konten und Zahlungsarten könnt ihr auch später ergänzen.</p>
-        <Link href="/mannschaftskasse/setup?module=full" className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Mannschaftskasse einrichten →</Link>
-      </section> : null}
       {duesOrg.hasParent ? <section className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
         <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Dachverein · {duesOrg.parentName}</p>
         <h2 className="mt-1 text-lg font-black text-slate-950">Mitgliedsbeiträge</h2>
@@ -98,9 +92,6 @@ export default async function MannschaftskassePage() {
           </Link>
           {canTakeOpeningBalance?<Link href="/mannschaftskasse/anfangsbestand" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
             <span><span className="block text-base font-black text-slate-950">Anfangsbestand übernehmen</span><span className="mt-1 block text-xs leading-5 text-slate-500">Vorhandenes Guthaben einmalig erfassen</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
-          </Link>:null}
-          {ctx.canManageCashbox?<Link href="/admin/penalties?tab=transactions" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
-            <span><span className="block text-base font-black text-slate-950">Erweiterte Kassenverwaltung</span><span className="mt-1 block text-xs leading-5 text-slate-500">Buchungen und zusätzliche Kassenfunktionen</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
           </Link>:null}
         </div>
       </section>
