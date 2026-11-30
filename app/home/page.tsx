@@ -469,7 +469,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     ? await createAdminClient().from("pilot_parent_clubs")
       .select("name,admin_user_ids").eq("owner_club_id", clubId).maybeSingle()
     : { data: null };
-  const isParentClubAdmin = pilotParentClub?.admin_user_ids?.includes(user.id) === true;
+  const isParentClubAdmin = isPowerUser || pilotParentClub?.admin_user_ids?.includes(user.id) === true;
 
   const today = getPartsInBerlin(new Date()).dateKey;
   const isHomeRsvpPilot = true;
