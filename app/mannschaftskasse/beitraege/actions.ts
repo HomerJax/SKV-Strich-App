@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveDuesScope, getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
 import { parseEuroToCents } from "@/lib/cashbox/money";
@@ -37,6 +38,7 @@ export async function saveDuesPaymentSettingsAction(data:FormData){
  await enforceDuesMode(requested);
  const scope=await resolveDuesScope(requested);
  if(!scope.canManage||scope.type!==requested)redirect(route(requested,"forbidden"));
+ if(!(await getClubBillingAccess(createAdminClient(),scope.id)).isPro)redirect(route(requested,"pro"));
  const paypal=String(data.get("paypal_url")||"").trim(),sumup=String(data.get("sumup_url")||"").trim(),iban=String(data.get("iban")||"").trim().replace(/\s/g,"").toUpperCase(),holder=String(data.get("account_holder")||"").trim();
  const paypalUrl=validUrl(paypal,"paypal"),sumupUrl=validUrl(sumup,"sumup");
  if((paypal&&!paypalUrl)||(sumup&&!sumupUrl)||(iban&&!/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(iban))||holder.length>120)redirect(route(requested,"invalid-settings"));
@@ -48,6 +50,7 @@ export async function createDuesBatchAction(data:FormData){
  await enforceDuesMode(requested);
  const scope=await resolveDuesScope(requested);
  if(!scope.canManage||scope.type!==requested)redirect(route(requested,"forbidden"));
+ if(!(await getClubBillingAccess(createAdminClient(),scope.id)).isPro)redirect(route(requested,"pro"));
  const title=String(data.get("title")||"").trim(),amount=parseEuroToCents(String(data.get("amount")||"")),due=String(data.get("due_date")||"").trim();
  if(!title||title.length>120||!amount||amount<=0||amount>100000000||(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)))redirect(route(requested,"invalid-batch"));
  const db=createAdminClient();
