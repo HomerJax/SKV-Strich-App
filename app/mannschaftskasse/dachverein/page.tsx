@@ -18,6 +18,9 @@ export default async function DachvereinCashboxPage(){
  return <main className="min-h-screen bg-[#f5f6f8] px-4 py-6 pb-28"><div className="mx-auto max-w-2xl space-y-4">
   <Link href="/mannschaftskasse" className="text-sm font-bold text-slate-500">← Mannschaftskasse</Link>
   <header className="rounded-[26px] bg-slate-950 p-5 text-white"><span className="text-xs font-black uppercase tracking-widest text-sky-300">strikr · Dachverein</span><h1 className="mt-2 text-2xl font-black">{org.name}</h1><p className="mt-2 text-sm text-slate-300">Mannschaftskassen im Dachverein – jede Mannschaft bleibt unabhängig.</p></header>
+  <Link href="/mannschaftskasse/beitraege?scope=parent" className="flex items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-white p-4">
+    <span><span className="block text-xs font-black uppercase tracking-widest text-sky-700">Dachverein · Beiträge</span><span className="mt-1 block text-lg font-black text-slate-950">Mitgliedsbeiträge</span><span className="mt-1 block text-sm text-slate-500">Zentral oder pro Team verwalten – hier festlegen</span></span><span aria-hidden="true" className="text-2xl text-slate-500">›</span>
+  </Link>
   <section className="space-y-3"><h2 className="text-lg font-black">Mannschaften <span className="text-sm font-medium text-slate-500">({sorted.length})</span></h2>
    {sorted.map(team=><article key={team.id} className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between gap-3"><div><h3 className="font-black text-slate-950">{team.display_name||team.name||"Mannschaft"}</h3><p className="mt-1 text-xs text-slate-500">{team.id===ctx.clubId?"Verwaltende Mannschaft":"Eigenständige Mannschaft"}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">Getrennte Kasse</span></div>
     <p className="mt-3 text-sm text-slate-600">Buchungen und offene Posten werden nur im jeweiligen Team angezeigt.</p>
