@@ -48,7 +48,7 @@ function xmlDocument(input: Uint8Array) {
   return new DOMParser().parseFromString(xml, "text/xml");
 }
 
-function textFrom(node: ReturnType<DOMParser["parseFromString"]>["documentElement"]): string {
+function textFrom(node: NonNullable<ReturnType<DOMParser["parseFromString"]>["documentElement"]>): string {
   const parts: string[] = [];
   const texts = node.getElementsByTagName("t");
   for (let i = 0; i < texts.length; i++) parts.push(texts.item(i)?.textContent ?? "");
