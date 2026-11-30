@@ -52,10 +52,23 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
     try {
       const data = new FormData();
       data.set("file", file);
-      const response = await fetch("/api/admin/players/scan-excel", {
-        method: "POST", body: data, cache: "no-store",
+      let response: Response | null = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          response = await fetch("/api/admin/players/scan-excel", {
+            method: "POST", body: data, cache: "no-store",
+          });
+          break;
+        } catch {
+          if (attempt === 1) {
+            throw new Error("Die Verbindung zum Excel-Import ist fehlgeschlagen. Bitte die Seite neu öffnen und den Upload erneut versuchen.");
+          }
+        }
+      }
+      if (!response) throw new Error("Der Excel-Import konnte nicht erreicht werden.");
+      const result = await response.json().catch(() => {
+        throw new Error("Der Server hat keine gültige Antwort gesendet. Bitte erneut versuchen.");
       });
-      const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Excel-Erkennung fehlgeschlagen.");
       if (!Array.isArray(result.players) || !result.players.length) {
         throw new Error("Keine Spieler in der Excel-Datei erkannt.");
