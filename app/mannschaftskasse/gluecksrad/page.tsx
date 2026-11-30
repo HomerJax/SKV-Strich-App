@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { requireClub } from "@/lib/auth/guards";
 import { canManageClub } from "@/lib/auth/access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DEFAULT_WHEEL_SEGMENTS, parseWheelSegments } from "@/lib/cashbox/wheel-config";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
+import { FREE_WHEEL_SEGMENTS, DEFAULT_WHEEL_SEGMENTS, parseWheelSegments } from "@/lib/cashbox/wheel-config";
 import WheelSettingsEditor from "./WheelSettingsEditor";
 import { isPenaltyWorkflowClub } from "@/lib/cashbox/pilot-structure";
 
@@ -13,6 +14,13 @@ export default async function WheelSettingsPage({searchParams}:{searchParams?:Pr
   const { clubId, isPowerUser, membership, isSupportView } = await requireClub();
   if (isSupportView || !canManageClub({ isPowerUser, role: membership.role })) redirect("/mannschaftskasse");
   const db=createAdminClient();
+  const billing=await getClubBillingAccess(db,clubId);
+  if(!billing.isPro) return <main className="min-h-screen bg-slate-50 px-4 py-6 pb-28"><div className="mx-auto max-w-3xl space-y-4">
+    <Link href="/mannschaftskasse" className="text-sm font-bold text-cyan-700">← Mannschaftskasse</Link>
+    <section className="rounded-2xl border border-slate-200 bg-white p-5"><h1 className="text-2xl font-black">Euer Free-Glücksrad</h1><p className="mt-2 text-sm text-slate-600">Vier feste Felder, jeweils 25 % Wahrscheinlichkeit. Individuelle Felder und Chancen gibt es mit PRO.</p>
+    <div className="mt-4 grid grid-cols-2 gap-3">{FREE_WHEEL_SEGMENTS.map(s=><div key={s.id} className="rounded-xl bg-slate-50 p-3"><span className="text-2xl">{s.icon}</span><p className="font-bold">{s.label} · 25 %</p><p className="text-xs text-slate-600">{s.description}</p></div>)}</div>
+    <Link href="/pro" className="mt-5 inline-block rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white">PRO entdecken</Link></section>
+  </div></main>;
   const q=await searchParams;
   const pilot=isPenaltyWorkflowClub(clubId);
   let scopeKey="";
