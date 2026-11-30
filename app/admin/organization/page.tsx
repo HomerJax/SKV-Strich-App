@@ -25,7 +25,7 @@ export default async function OrganizationPage({ searchParams }: Props) {
   const { locale } = await getServerI18n();
   const en = locale === "en";
   const ctx = await requireClub();
-  if (!isParentClubPilot(ctx.clubId)) redirect("/admin/settings");
+  if (!isParentClubPilot(ctx.clubId) && !ctx.isPowerUser) redirect("/admin/settings");
   const teamAdmin = canManageClub({ isPowerUser: ctx.isPowerUser, role: ctx.membership.role });
   const db = createAdminClient();
   const [orgResult, clubResult, linkResult, candidatesResult, newInvitesResult, duesModeResult] = await Promise.all([
