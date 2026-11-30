@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireCashboxAccess } from "@/lib/cashbox/access";
 import { resolveDuesScope, getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCents } from "@/lib/cashbox/money";
 import { createDuesBatchAction,reportDuesPaymentAction,reviewDuesPaymentAction,saveDuesPaymentSettingsAction, saveParentDuesModeAction } from "./actions";
@@ -12,6 +13,7 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
  const organizationMode=await getDuesOrganizationMode();
  const requested=params?.scope==="parent"||(organizationMode.hasParent&&organizationMode.mode==="central")?"parent":"team";
  const scope=await resolveDuesScope(requested);
+ const canConfigureDues=scope.canManage&&(await getClubBillingAccess(createAdminClient(),scope.id)).isPro;
  const ctx=await requireCashboxAccess();
  const db=createAdminClient();
  const [{data:settings},{data:charges,error},{data:batches},{data:owned},{data:linked}]=await Promise.all([
@@ -141,7 +143,7 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
    <h2 className="text-sm font-black text-slate-950">Beitragsjahr auswählen</h2>
    <div className="mt-3 flex flex-wrap gap-2">{(batches??[]).map(b=><Link key={b.id} href={listHref(b.id,"all")} className={`rounded-xl border px-3 py-2 text-sm font-bold ${selectedBatch?.id===b.id?"border-slate-950 bg-slate-950 text-white":"border-slate-200 bg-slate-50 text-slate-700"}`}>{b.title}</Link>)}</div>
   </section>:null}
-  {scope.canManage?<details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-base font-black">+ Jahresbeitrag festlegen</summary>
+  {canConfigureDues?<details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-base font-black">+ Jahresbeitrag festlegen</summary>
    <p className="mt-3 text-sm text-slate-600">Erstellt eine Forderung je aktivem Mitglied. Im Dachverein wird ein angemeldetes Mitglied aus mehreren Teams nur einmal erfasst. Noch nicht registrierte Spielerprofile können nicht automatisch sicher zusammengeführt werden.</p>
    <form action={createDuesBatchAction} className="mt-4 space-y-3"><input type="hidden" name="scope" value={scope.type}/>
     <label className="block text-sm font-bold">Bezeichnung<input name="title" required maxLength={120} placeholder="z. B. Mitgliedsbeitrag 2027" className="mt-1 block w-full rounded-xl border border-slate-300 p-3"/></label>
@@ -183,7 +185,7 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
    </details>)}</div>
    {yearEntries.length>100?<p className="mt-3 text-xs text-slate-500">Es werden zunächst 100 Einträge angezeigt.</p>:null}
   </section>:null}
-  {scope.canManage?<details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer font-black">Zahlungswege einrichten</summary><p className="mt-2 text-sm text-slate-500">PayPal und SumUp öffnen die Links; der Kassenwart bestätigt den Zahlungseingang. Automatische SumUp-Verifizierung ist noch nicht aktiv.</p>
+  {canConfigureDues?<details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer font-black">Zahlungswege einrichten</summary><p className="mt-2 text-sm text-slate-500">PayPal und SumUp öffnen die Links; der Kassenwart bestätigt den Zahlungseingang. Automatische SumUp-Verifizierung ist noch nicht aktiv.</p>
    <form action={saveDuesPaymentSettingsAction} className="mt-4 space-y-3"><input type="hidden" name="scope" value={scope.type}/>
     <label className="block text-sm font-bold">PayPal-Link<input type="url" name="paypal_url" defaultValue={settings?.paypal_url||""} placeholder="https://paypal.me/..." className="mt-1 block w-full rounded-xl border border-slate-300 p-3"/></label>
     <label className="block text-sm font-bold">SumUp-Zahlungslink<input type="url" name="sumup_url" defaultValue={settings?.sumup_url||""} placeholder="https://pay.sumup.com/..." className="mt-1 block w-full rounded-xl border border-slate-300 p-3"/></label>
