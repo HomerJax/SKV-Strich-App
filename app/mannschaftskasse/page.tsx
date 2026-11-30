@@ -12,7 +12,7 @@ export default async function MannschaftskassePage({searchParams}:{searchParams?
   const ctx = await requireCashboxAccess();
   const db = createAdminClient();
   const [duesOrg, outstandingMembershipDues] = await Promise.all([getDuesOrganizationMode(), getMyOutstandingMembershipDues()]);
-  const [{ data: club }, { data: transactions, error: txError }, { data: penalties, error: penaltyError }, { data: settlements }, { data: beer, error: beerError }, { data: dues }, { data: members }] = await Promise.all([
+  const [{ data: setupState }, { data: club }, { data: transactions, error: txError }, { data: penalties, error: penaltyError }, { data: settlements }, { data: beer, error: beerError }, { data: dues }, { data: members }] = await Promise.all([
     db.from("clubs").select("display_name,name").eq("id",ctx.clubId).maybeSingle(),
     db.from("cash_transactions").select("id,amount_cents,title,kind,category,occurred_on").eq("club_id",ctx.clubId).order("created_at",{ascending:false}).limit(1000),
     db.from("penalties").select("id,player_id,resolved_at,type").eq("club_id",ctx.clubId).is("resolved_at",null).order("created_at",{ascending:false}).limit(1000),
@@ -66,6 +66,12 @@ export default async function MannschaftskassePage({searchParams}:{searchParams?
           <Link href="/mannschaftskasse/offen" className="rounded-xl border border-white/25 px-4 py-3 text-sm font-bold text-white">Offene Posten ansehen</Link>
         </div>
       </header>
+      {ctx.isClubAdmin && setupState?.cashbox_setup_completed!==true ? <section className="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
+        <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Erster Einstieg</p>
+        <h2 className="mt-1 text-xl font-black text-slate-950">Richtet eure Mannschaftskasse ein</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Bereiche auswählen, Kassenwarte festlegen, fertig. Konten und Zahlungsarten könnt ihr auch später ergänzen.</p>
+        <Link href="/mannschaftskasse/setup?module=full" className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Mannschaftskasse einrichten →</Link>
+      </section> : null}
       {showGuide ? <section className="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm" id="kassen-einfuehrung">
         <div className="flex items-start justify-between gap-3">
           <div><p className="text-xs font-black uppercase tracking-widest text-sky-700">{query?.setup_saved==="1"?"Einrichtung abgeschlossen":"Kurze Einführung"}</p><h2 className="mt-1 text-xl font-black text-slate-950">So funktioniert eure Kasse</h2></div>
