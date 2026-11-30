@@ -93,11 +93,8 @@ export default async function MannschaftskassePage() {
       <section>
         <h2 className="mb-3 text-lg font-black text-slate-950">Weitere Funktionen</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          {ctx.isClubAdmin?<Link href="/mannschaftskasse/setup?module=full" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
-            <span><span className="block text-base font-black text-slate-950">Kasseneinstellungen</span><span className="mt-1 block text-xs leading-5 text-slate-500">Kassenwarte, Bereiche und Zahlungswege verwalten</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
-          </Link>:null}
           <Link href="/mannschaftskasse/kennenlernen" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
-            <span><span className="block text-base font-black text-slate-950">Mannschaftskasse kennenlernen</span><span className="mt-1 block text-xs leading-5 text-slate-500">Kurze Einführung für Spieler und Kassenwarte</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
+            <span><span className="block text-base font-black text-slate-950">{ctx.isClubAdmin?"Einführung & Kasseneinstellungen":"Mannschaftskasse kennenlernen"}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{ctx.isClubAdmin?"Kasse verstehen oder Einstellungen verwalten":"So funktionieren Kasse, Beiträge und Zahlungen"}</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
           </Link>
           {canTakeOpeningBalance?<Link href="/mannschaftskasse/anfangsbestand" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
             <span><span className="block text-base font-black text-slate-950">Anfangsbestand übernehmen</span><span className="mt-1 block text-xs leading-5 text-slate-500">Vorhandenes Guthaben einmalig erfassen</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
