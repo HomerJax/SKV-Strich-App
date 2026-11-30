@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { canManageClub } from "@/lib/auth/access";
 import { requireClub } from "@/lib/auth/guards";
 import { parseEuroToCents } from "@/lib/cashbox/money";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
 import { isCashboxPilotClub, parsePilotCashboxStructure } from "@/lib/cashbox/pilot-structure";
@@ -22,6 +23,7 @@ export async function saveCashboxSetupAction(formData: FormData) {
   }
 
   const admin = createAdminClient();
+  const billing = await getClubBillingAccess(admin, ctx.clubId);
   // This new structure path is server-guarded by club ID and additionally
   // restricted by a database CHECK constraint. No other club is eligible.
   if (isCashboxPilotClub(ctx.clubId)) {
@@ -139,6 +141,7 @@ export async function saveCashboxSetupAction(formData: FormData) {
     redirect(setupUrl({ error: "save" }));
   }
 
+  if (billing.isPro) {
   const requestedManagers = Array.from(
     new Set(
       formData
@@ -184,6 +187,8 @@ export async function saveCashboxSetupAction(formData: FormData) {
     if (managerError) {
       redirect(setupUrl({ error: "manager" }));
     }
+  }
+
   }
 
   revalidatePath("/mannschaftskasse");
