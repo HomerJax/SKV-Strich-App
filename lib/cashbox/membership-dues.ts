@@ -36,3 +36,30 @@ export async function getDuesOrganizationMode():Promise<DuesOrganizationMode>{
  if(settingsError)throw new Error("Beitragsmodus konnte nicht geladen werden.");
  return {hasParent:true,parentId,parentName:parent.name,mode:settings?.management_mode==="central"?"central":"team",canConfigure:!ctx.isSupportView&&(ctx.isPowerUser||(parent.admin_user_ids||[]).includes(ctx.user.id))};
 }
+
+/** Outstanding membership-fee charges for the authenticated player in the
+ * currently selected team, or in its linked parent club when centralized.
+ * Never return another player's charges from this helper. */
+export async function getMyOutstandingMembershipDues(){
+ const ctx=await requireCashboxAccess();
+ const organization=await getDuesOrganizationMode();
+ const centrallyManaged=organization.hasParent&&organization.mode==="central"&&!!organization.parentId;
+ const scopeType=centrallyManaged?"parent":"team";
+ const scopeId=centrallyManaged?organization.parentId!:ctx.clubId;
+ const playerId=ctx.player?.id;
+ const db=createAdminClient();
+ const identityFilter=playerId!=null?`user_id.eq.${ctx.user.id},player_id.eq.${playerId}`:`user_id.eq.${ctx.user.id}`;
+ const {data:charges,error}=await db.from("membership_dues_charges")
+  .select("id,batch_id,amount_cents,status")
+  .eq("scope_type",scopeType).eq("scope_id",scopeId)
+  .in("status",["open","reported"])
+  .or(identityFilter).order("created_at",{ascending:false}).limit(150);
+ if(error)throw new Error("Offene Mitgliedsbeiträge konnten nicht geladen werden.");
+ const batchIds=[...new Set((charges??[]).map(c=>c.batch_id))];
+ if(!batchIds.length)return {centrallyManaged,parentName:organization.parentName,charges:[] as {id:number;title:string;amount_cents:number;status:string}[]};
+ const {data:batches,error:batchError}=await db.from("membership_dues_batches")
+  .select("id,title").eq("scope_type",scopeType).eq("scope_id",scopeId).in("id",batchIds);
+ if(batchError)throw new Error("Beitragsjahre konnten nicht geladen werden.");
+ const names=new Map((batches??[]).map(b=>[b.id,b.title]));
+ return {centrallyManaged,parentName:organization.parentName,charges:(charges??[]).map(c=>({id:c.id,title:names.get(c.batch_id)||"Mitgliedsbeitrag",amount_cents:c.amount_cents,status:c.status}))};
+}
