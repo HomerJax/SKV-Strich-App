@@ -1,3 +1,6 @@
+import PersonalWinnerCard from "@/components/share/PersonalWinnerCard";
+import { getPersonalWin } from "@/lib/share/personal-win";
+import { getServerI18n } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -259,8 +262,11 @@ export default async function SessionDetailPage({ params }: PageProps) {
     (!isEvent && hasGuidedTrainingAssistant(clubId));
   const TrainingDetailComponent = useGuidedTrainingAssistant ? SessionDetailClientPilot : SessionDetailClient;
 
+  const personalWin = hasResult ? await getPersonalWin(supabase,clubId,player,sessionId) : null;
+  const {locale}=await getServerI18n();
   return (
     <HomePullToRefresh>
+      {personalWin && player ? <div className="mx-auto max-w-5xl px-4 pt-3"><PersonalWinnerCard sessionId={sessionId} playerId={player.id} locale={locale}/></div> : null}
       {(isPowerUser || isAdminRole(membership.role) || canLeadTraining) && !(useGuidedTrainingAssistant && session.type === "training") && (
         <div className="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 pt-3">
           <Link href={`/sessions/${sessionId}/attendance-review`}
