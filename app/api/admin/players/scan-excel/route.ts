@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   if (!ctx.user || !ctx.activeClubId || (!ctx.isPowerUser && membership?.role !== "admin")) {
     return fail("Nur Vereinsadministratoren können Spielerlisten importieren.",403);
   }
-  const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+  const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || request.headers.get("x-vercel-oidc-token");
   if (!token) return fail("KI-Anbindung derzeit nicht verfügbar.",503);
   let file: FormDataEntryValue | null;
   try {
