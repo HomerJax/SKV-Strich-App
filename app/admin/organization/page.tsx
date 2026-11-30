@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireClub } from "@/lib/auth/guards";
 import { canManageClub } from "@/lib/auth/access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isCashboxPilotClub } from "@/lib/cashbox/pilot-structure";
+import { isParentClubPilot } from "@/lib/cashbox/pilot-structure";
 import { getServerI18n } from "@/lib/i18n/server";
 import { managePilotOrganizationAction, requestPilotTeamLinkAction, cancelPilotTeamLinkAction, issueNewTeamInviteAction, revokeNewTeamInviteAction } from "./actions";
 
@@ -24,7 +24,7 @@ export default async function OrganizationPage({ searchParams }: Props) {
   const { locale } = await getServerI18n();
   const en = locale === "en";
   const ctx = await requireClub();
-  if (!isCashboxPilotClub(ctx.clubId)) redirect("/admin/settings");
+  if (!isParentClubPilot(ctx.clubId)) redirect("/admin/settings");
   const teamAdmin = canManageClub({ isPowerUser: ctx.isPowerUser, role: ctx.membership.role });
   const db = createAdminClient();
   const [orgResult, clubResult, linkResult, candidatesResult, newInvitesResult] = await Promise.all([
