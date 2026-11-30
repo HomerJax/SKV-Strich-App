@@ -6,7 +6,9 @@ import { getDuesOrganizationMode, getMyOutstandingMembershipDues } from "@/lib/c
 
 function money(amount: number) { return formatCents(amount); }
 
-export default async function MannschaftskassePage() {
+export default async function MannschaftskassePage({searchParams}:{searchParams?:Promise<{setup_saved?:string;guide?:string}>}) {
+  const query=await searchParams;
+  const showGuide=query?.setup_saved==="1"||query?.guide==="1";
   const ctx = await requireCashboxAccess();
   const db = createAdminClient();
   const [duesOrg, outstandingMembershipDues] = await Promise.all([getDuesOrganizationMode(), getMyOutstandingMembershipDues()]);
@@ -64,6 +66,19 @@ export default async function MannschaftskassePage() {
           <Link href="/mannschaftskasse/offen" className="rounded-xl border border-white/25 px-4 py-3 text-sm font-bold text-white">Offene Posten ansehen</Link>
         </div>
       </header>
+      {showGuide ? <section className="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm" id="kassen-einfuehrung">
+        <div className="flex items-start justify-between gap-3">
+          <div><p className="text-xs font-black uppercase tracking-widest text-sky-700">{query?.setup_saved==="1"?"Einrichtung abgeschlossen":"Kurze Einführung"}</p><h2 className="mt-1 text-xl font-black text-slate-950">So funktioniert eure Kasse</h2></div>
+          <Link href="/mannschaftskasse" className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-700" aria-label="Einführung schließen">Schließen ×</Link>
+        </div>
+        <p className="mt-2 text-sm leading-6 text-slate-600">{ctx.canManageCashbox?"Du kannst jetzt Geldbewegungen erfassen und Zahlungseingänge prüfen. Mitglieder sehen ihre eigenen offenen Posten und die freigegebenen Übersichten.":"Hier findest du deine offenen Posten, kannst Zahlungen melden und siehst den Kassenverlauf."}</p>
+        <div className="mt-4 grid gap-2">
+          {ctx.canManageCashbox?<Link href="/mannschaftskasse/buchen" className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-slate-900">1 · Erste Einnahme oder Ausgabe buchen →</Link>:null}
+          <Link href="/mannschaftskasse/offen" className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-slate-900">{ctx.canManageCashbox?"2":"1"} · Offene Posten und Zahlungen ansehen →</Link>
+          <Link href="/mannschaftskasse/verlauf" className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-slate-900">{ctx.canManageCashbox?"3":"2"} · Buchungsverlauf kennenlernen →</Link>
+        </div>
+        <p className="mt-3 text-xs leading-5 text-slate-500">Eine Zahlung ist erst bestätigt, wenn ein Verantwortlicher den tatsächlichen Geldeingang geprüft hat. Die Bierkasse bleibt getrennt.</p>
+      </section> : null}
       {duesOrg.hasParent ? <section className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
         <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Dachverein · {duesOrg.parentName}</p>
         <h2 className="mt-1 text-lg font-black text-slate-950">Mitgliedsbeiträge</h2>
@@ -81,6 +96,10 @@ export default async function MannschaftskassePage() {
         <div className="mt-3 divide-y divide-slate-100">{posted.slice(0,3).map(t=><div key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0"><span className="block truncate font-semibold">{t.title}</span><span className="text-xs text-slate-500">{t.category}</span></span><span className="shrink-0 font-black tabular-nums">{money(t.amount_cents)}</span></div>)}</div>
       </section>:null}
       {(members?.length??0)>0?<section className="rounded-2xl border border-slate-200 bg-white p-4"><h2 className="font-black">Dachverein</h2><p className="mt-1 text-sm text-slate-600">Die Mannschaften sind organisatorisch verknüpft. Ihre Kassen bleiben separat; hier wird nichts zusammengezählt.</p><Link className="mt-3 inline-block text-sm font-bold text-sky-700" href="/mannschaftskasse/dachverein">Mannschaften ansehen →</Link></section>:null}
+      <div className="flex flex-wrap gap-3 text-xs font-semibold text-slate-600">
+        <Link href="/mannschaftskasse?guide=1#kassen-einfuehrung" className="underline underline-offset-2">Mannschaftskasse kennenlernen</Link>
+        {ctx.isClubAdmin?<Link href="/mannschaftskasse/setup?module=full" className="underline underline-offset-2">Kasse einrichten / Einstellungen ändern</Link>:null}
+      </div>
       {ctx.canManageCashbox?<Link href="/admin/penalties?tab=transactions" className="block text-center text-xs font-semibold text-slate-500 underline underline-offset-2">Erweiterte Kassenverwaltung</Link>:null}
     </div>
   </main>;
