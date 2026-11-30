@@ -295,7 +295,7 @@ export function SportsEditorialLayout({
               whiteSpace: "nowrap",
             }}
           >
-            {data.tournamentWinnerName ? "CHAMPIONS." : getEditorialTitle(copy.headline, data.sessionId)}
+            {data.personalWinnerName ? (data.locale === "en" ? "I WON." : "GEWONNEN.") : data.tournamentWinnerName ? "CHAMPIONS." : getEditorialTitle(copy.headline, data.sessionId)}
           </div>
         </div>
 
@@ -436,7 +436,7 @@ export function SportsEditorialLayout({
               textShadow: `0 0 28px ${colorway.accentGlow}`,
             }}
           >
-            {data.tournamentWinnerName ?? getShortHeadline(copy.headline, data.sessionId)}
+            {data.personalWinnerName ? `${data.personalWinnerName} · ${data.locale === "en" ? "WINNER" : "SIEGER"}` : data.tournamentWinnerName ?? getShortHeadline(copy.headline, data.sessionId)}
           </div>
         </div>
       </div>
