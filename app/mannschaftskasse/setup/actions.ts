@@ -113,10 +113,12 @@ export async function saveCashboxSetupAction(formData: FormData) {
 
   if (beerEnabled) {
     settingsPayload.beerkasse_price_cents = priceCents;
-    settingsPayload.beerkasse_paypal_url = paypalUrl || null;
-    settingsPayload.beerkasse_paypal_me_url = paypalMeUrl || null;
-    settingsPayload.beerkasse_sumup_url = sumupUrl || null;
-    settingsPayload.beerkasse_cash_enabled = cashEnabled;
+    if (billing.isPro) {
+      settingsPayload.beerkasse_paypal_url = paypalUrl || null;
+      settingsPayload.beerkasse_paypal_me_url = paypalMeUrl || null;
+      settingsPayload.beerkasse_sumup_url = sumupUrl || null;
+    }
+    settingsPayload.beerkasse_cash_enabled = billing.isPro ? cashEnabled : true;
   }
 
   const { error: saveError } = await admin
