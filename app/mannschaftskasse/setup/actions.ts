@@ -193,5 +193,5 @@ export async function saveCashboxSetupAction(formData: FormData) {
   revalidatePath("/profile");
   revalidatePath("/home");
 
-  redirect("/mannschaftskasse?setup_saved=1");
+  redirect("/mannschaftskasse/kennenlernen?setup_saved=1");
 }
