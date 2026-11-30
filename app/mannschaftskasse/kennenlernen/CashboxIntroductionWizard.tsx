@@ -1,49 +1,115 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, ClipboardList, Landmark, ReceiptText, Wallet } from "lucide-react";
 
-type Props={canManage:boolean;canTakeOpeningBalance:boolean;duesCentral:boolean;parentName:string|null;setupSaved:boolean};
-export default function CashboxIntroductionWizard({canManage,canTakeOpeningBalance,duesCentral,parentName,setupSaved}:Props){
- const [step,setStep]=useState(0);
- const total=5;
- const items=[
-  {eyebrow:"Willkommen",title:setupSaved?"Eure Mannschaftskasse ist eingerichtet.":"So funktioniert eure Mannschaftskasse.",description:"Alles rund ums Mannschaftsgeld auf einen Blick. Die normale Mannschaftskasse, Bierkasse und Beiträge bleiben übersichtlich getrennt.",bullet:"Du kannst diese Einführung jederzeit erneut starten."},
-  {eyebrow:"Überblick",title:"Behalte eure Kasse im Blick.",description:canManage?"Du siehst den gebuchten Kassenstand und kannst Einnahmen oder Ausgaben erfassen. Jede Buchung erscheint im Verlauf.":"Du findest die Übersicht eurer Kasse und kannst den Buchungsverlauf nachvollziehen.",bullet:"Die Bierkasse wird nicht zum normalen Kassenstand addiert."},
-  {eyebrow:canManage?"Verantwortung":"Deine Posten",title:canManage?"So verwaltest du Zahlungen.":"Hier siehst du, was noch offen ist.",description:canManage?"Als Kassenwart kannst du Buchungen erfassen, offene Posten kontrollieren und gemeldete Zahlungen prüfen.":"Unter „Offene Posten“ findest du deine Beiträge und Strafen. Eine gemeldete Zahlung wartet auf die Bestätigung durch den Kassenwart.",bullet:"Erst nach Prüfung des Geldeingangs gilt eine Zahlung als bestätigt."},
-  {eyebrow:"Zusatzbereiche",title:"Alles dort, wo es hingehört.",description:duesCentral?`Mitgliedsbeiträge laufen zentral über ${parentName||"den Dachverein"}. Teamumlagen, Strafen und Bierkasse haben weiterhin eigene Bereiche.`:"Teambeiträge, Strafen und Bierkasse lassen sich nach Bedarf nutzen. Sie haben ihre eigenen Ansichten und Abläufe.",bullet:"Ihr müsst nicht alle Bereiche aktivieren, um die normale Mannschaftskasse zu nutzen."},
-  {eyebrow:"Los geht’s",title:"Ihr seid startklar.",description:canManage?"Starte mit eurer ersten Buchung oder übernehmt optional einen vorhandenen Anfangsbestand, solange die Kasse noch leer ist.":"Öffne deine offenen Posten oder den Kassenverlauf. Mehr musst du für den Einstieg nicht wissen.",bullet:"Die Einführung kannst du später unter „Weitere Funktionen“ wiederholen."}
- ];
- const current=items[step];
- return <main className="fixed inset-0 z-[500] flex h-[100dvh] flex-col overflow-hidden bg-[#f5f6f8] text-slate-950">
-  <header className="shrink-0 border-b border-slate-200 bg-[#f5f6f8] px-4 pb-4 pt-[max(14px,env(safe-area-inset-top))]">
-   <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-    <Link href="/mannschaftskasse" className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700">Schließen</Link>
-    <div className="text-center"><p className="text-[10px] font-black uppercase tracking-[.15em] text-slate-500">strikr · Mannschaftskasse</p><p className="mt-1 text-xs font-bold text-slate-800">Schritt {step+1} von {total}</p></div>
-    <div className="w-[86px]"/>
-   </div>
-   <div className="mx-auto mt-4 flex max-w-xl gap-1.5" aria-label="Fortschritt">{items.map((_,i)=><div key={i} className={`h-1.5 flex-1 rounded-full ${i<=step?"bg-slate-950":"bg-slate-200"}`}/>)}</div>
-  </header>
-  <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col justify-center overflow-y-auto px-6 py-6">
-   <div className="space-y-5">
-    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 text-2xl text-white" aria-hidden>{["€","✓","↗","≡","✓"][step]}</div>
-    <div>
-     <p className="text-xs font-black uppercase tracking-[.18em] text-sky-700">{current.eyebrow}</p>
-     <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight sm:text-4xl">{current.title}</h1>
-     <p className="mt-4 text-base leading-7 text-slate-600">{current.description}</p>
+type Props={
+  canManage:boolean;
+  hasParent:boolean;
+  duesCentral:boolean;
+  setupSaved:boolean;
+};
+
+export default function CashboxIntroductionWizard({canManage,hasParent,duesCentral,setupSaved}:Props){
+  const [step,setStep]=useState(0);
+  const items=[
+    {
+      eyebrow:"Willkommen",
+      title:"Die Mannschaftskasse. Einfach erklärt.",
+      description:"In strikr behaltet ihr Einnahmen, Ausgaben und offene Beträge im Blick – übersichtlich und für die Mannschaft nachvollziehbar.",
+      insight:"Diese Einführung erklärt die Funktionen. Sie nimmt keine Einstellungen vor.",
+      icon:BookOpen,
+    },
+    {
+      eyebrow:"Mannschaftskasse",
+      title:"Was kommt rein, was geht raus?",
+      description:"Einnahmen und Ausgaben werden als Buchungen festgehalten. Der Kassenverlauf zeigt, was passiert ist; der gebuchte Kassenstand ergibt sich daraus.",
+      insight:"Die Bierkasse ist ein eigener Bereich und wird nicht einfach mit der normalen Teamkasse vermischt.",
+      icon:Wallet,
+    },
+    {
+      eyebrow:"Offene Posten",
+      title:"Wer muss noch etwas bezahlen?",
+      description:"Offene Beiträge oder Strafen werden den betroffenen Mitgliedern angezeigt. So kann jeder seine eigenen ausstehenden Beträge nachvollziehen.",
+      insight:"Eine gemeldete Zahlung ist noch keine bestätigte Zahlung. Erst der geprüfte Geldeingang schließt den Vorgang ab.",
+      icon:ReceiptText,
+    },
+    {
+      eyebrow:"Verantwortung",
+      title:"Wer sieht was – und wer verwaltet?",
+      description:canManage
+        ?"Als Teamadmin oder Kassenwart kannst du Buchungen verwalten und eingegangene Zahlungen bestätigen. Spieler sehen ihre persönlichen offenen Posten und die für Mitglieder vorgesehenen Ansichten."
+        :"Du siehst deine eigenen offenen Posten und die für Mitglieder vorgesehenen Kassenansichten. Buchungen verwalten und Zahlungen bestätigen die zuständigen Teamadmins oder Kassenwarte.",
+      insight:"Das sorgt für Transparenz, ohne dass jedes Mannschaftsmitglied Buchungen bearbeiten kann.",
+      icon:ClipboardList,
+    },
+    {
+      eyebrow:hasParent?"Beiträge & Vereinsstruktur":"Weitere Bereiche",
+      title:hasParent?"Mannschaft und Dachverein sind getrennt.":"Alles hat seinen eigenen Platz.",
+      description:hasParent
+        ?duesCentral
+          ?"Wenn euer Dachverein Mitgliedsbeiträge zentral verwaltet, erscheinen sie in einer gemeinsamen Beitragsübersicht. Die normale Mannschaftskasse, Teamumlagen, Strafen und Bierkasse bleiben getrennte Bereiche."
+          :"Bei euch gibt es einen Dachverein. Mitgliedsbeiträge werden derzeit pro Mannschaft verwaltet; Teamkasse, Strafen und Bierkasse haben weiterhin ihre eigenen Bereiche."
+        :"Neben der normalen Mannschaftskasse gibt es bei Bedarf Teambeiträge, Strafen und eine Bierkasse. Jeder Bereich hat seinen eigenen Ablauf – auch ganz ohne Dachverein.",
+      insight:"Nicht jede Mannschaft nutzt alle Bereiche. Das Grundprinzip bleibt immer gleich: nachvollziehbar und getrennt.",
+      icon:Landmark,
+    },
+    {
+      eyebrow:"Das war’s schon",
+      title:"Jetzt kennst du die Grundlagen.",
+      description:"Du weißt, wofür die Mannschaftskasse da ist, wie offene Posten funktionieren und welche Aufgaben Kassenwarte übernehmen.",
+      insight:"Die Einführung kannst du jederzeit über „Mannschaftskasse kennenlernen“ erneut ansehen.",
+      icon:Check,
+    },
+  ];
+  const current=items[step];
+  const CurrentIcon=current.icon;
+  return <main className="fixed inset-0 z-[500] flex h-[100dvh] flex-col overflow-hidden bg-[#f5f6f8] text-slate-950">
+    <header className="shrink-0 border-t-[3px] border-t-slate-950 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)] shadow-sm">
+      <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4 sm:h-[72px]">
+        <div className="flex items-center gap-2">
+          <Image src="/icon-dark.png" alt="strikr" width={40} height={40} className="h-9 w-9 rounded-xl sm:h-10 sm:w-10" priority/>
+          <span className="text-[28px] font-black lowercase leading-none tracking-[-.04em] sm:text-[32px]">strikr</span>
+        </div>
+        <Link href="/mannschaftskasse" className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-700">Schließen</Link>
+      </div>
+    </header>
+    <div className="shrink-0 border-b border-slate-200/80 bg-white/70 px-5 py-3">
+      <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+        <span className="text-xs font-bold text-slate-600">Mannschaftskasse kennenlernen</span>
+        <span className="text-xs font-bold tabular-nums text-slate-500">{step+1} / {items.length}</span>
+      </div>
+      <div className="mx-auto mt-3 flex max-w-xl gap-1.5" aria-label="Fortschritt">
+        {items.map((_,i)=><span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i<=step?"bg-slate-950":"bg-slate-200"}`}/>)}
+      </div>
     </div>
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700">{current.bullet}</div>
-    {step===4?<div className="grid gap-2">
-      {canManage&&canTakeOpeningBalance?<Link href="/mannschaftskasse/anfangsbestand" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-sm font-bold">Optional: Anfangsbestand übernehmen</Link>:null}
-      <Link href={canManage?"/mannschaftskasse/buchen":"/mannschaftskasse/offen"} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-sm font-bold">{canManage?"Erste Buchung erfassen":"Meine offenen Posten ansehen"}</Link>
-    </div>:null}
-   </div>
-  </div>
-  <footer className="shrink-0 border-t border-slate-200 bg-[#f5f6f8] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
-   <div className="mx-auto flex max-w-xl gap-3">
-    <button type="button" disabled={step===0} onClick={()=>setStep(v=>Math.max(0,v-1))} className="min-h-12 flex-1 rounded-2xl border border-slate-300 bg-white px-4 text-sm font-bold disabled:opacity-30">Zurück</button>
-    {step===total-1?<Link href="/mannschaftskasse" className="flex min-h-12 flex-[1.7] items-center justify-center rounded-2xl bg-slate-950 px-4 text-center text-sm font-black text-white">Zur Mannschaftskasse</Link>:<button type="button" onClick={()=>setStep(v=>Math.min(total-1,v+1))} className="min-h-12 flex-[1.7] rounded-2xl bg-slate-950 px-4 text-sm font-black text-white">{step===0?"Einführung starten":"Weiter"}</button>}
-   </div>
-  </footer>
- </main>;
+    <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col justify-center overflow-y-auto px-6 py-6 sm:px-7">
+      <section key={step} className="space-y-5">
+        <div className="flex h-14 w-14 items-center justify-center rounded-[18px] border border-slate-200 bg-white shadow-sm">
+          <CurrentIcon size={28} strokeWidth={1.8} className="text-slate-950"/>
+        </div>
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-[.19em] text-sky-700">{current.eyebrow}</p>
+          <h1 className="mt-3 text-[29px] font-black leading-[1.13] tracking-tight sm:text-4xl">{current.title}</h1>
+          <p className="mt-4 text-[15px] leading-7 text-slate-600">{current.description}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4">
+          <div className="flex gap-3">
+            <Check className="mt-0.5 shrink-0 text-slate-700" size={18}/>
+            <p className="text-sm leading-6 text-slate-700">{current.insight}</p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer className="shrink-0 border-t border-slate-200 bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
+      <div className="mx-auto flex max-w-xl gap-3">
+        <button type="button" disabled={step===0} onClick={()=>setStep(v=>Math.max(0,v-1))} className="flex min-h-12 flex-1 items-center justify-center gap-1 rounded-2xl border border-slate-300 bg-white px-4 text-sm font-bold disabled:opacity-30"><ChevronLeft size={17}/> Zurück</button>
+        {step===items.length-1
+          ?<Link href="/mannschaftskasse" className="flex min-h-12 flex-[1.7] items-center justify-center rounded-2xl bg-slate-950 px-4 text-center text-sm font-black text-white">Einführung beenden <Check size={17} className="ml-2"/></Link>
+          :<button type="button" onClick={()=>setStep(v=>Math.min(items.length-1,v+1))} className="flex min-h-12 flex-[1.7] items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-black text-white">Weiter <ChevronRight size={17}/></button>}
+      </div>
+    </footer>
+  </main>;
 }
