@@ -133,9 +133,10 @@ export default function CashboxSetupWizard({
 
   const steps = useMemo<StepId[]>(() => {
     const result: StepId[] = withIntroduction
-      ? ["intro_overview", "intro_roles", "intro_structure", "modules", "managers"]
-      : ["welcome", "modules", "managers"];
+      ? ["intro_overview", "intro_roles", "intro_structure", "modules"]
+      : ["welcome", "modules"];
     if (manageMembershipDues) result.push("membership_dues");
+    result.push("managers");
     if (cashboxPilot) result.push("accounts", "payments");
     if (premiumBeer && beerEnabled) result.push("beer_price", "paypal");
     result.push("review");
