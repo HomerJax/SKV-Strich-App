@@ -179,7 +179,7 @@ export async function cancelPilotTeamLinkAction(form: FormData) {
   const db = createAdminClient();
   const { data: org } = await db.from("pilot_parent_clubs")
     .select("admin_user_ids").eq("owner_club_id",ctx.clubId).maybeSingle();
-  if ((!ctx.isPowerUser && !org?.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
+  if (!org || (!ctx.isPowerUser && !org.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
   const { error } = await db.from("pilot_parent_club_team_links")
     .update({status:"revoked",decided_by:ctx.user.id,decided_at:new Date().toISOString()})
     .eq("id",id).eq("owner_club_id",ctx.clubId).in("status",["pending","linked"]);
@@ -196,7 +196,7 @@ export async function issueNewTeamInviteAction(form: FormData) {
   const db = createAdminClient();
   const {data: org} = await db.from("pilot_parent_clubs")
     .select("admin_user_ids,teams").eq("owner_club_id",ctx.clubId).maybeSingle();
-  if ((!ctx.isPowerUser && !org?.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
+  if (!org || (!ctx.isPowerUser && !org.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
 
   const nameHint = String(form.get("name_hint") ?? "").trim().slice(0,80);
   const plannedId = String(form.get("planned_team_id") ?? "").trim();
@@ -222,7 +222,7 @@ export async function revokeNewTeamInviteAction(form: FormData) {
   const db = createAdminClient();
   const {data: org} = await db.from("pilot_parent_clubs")
     .select("admin_user_ids").eq("owner_club_id",ctx.clubId).maybeSingle();
-  if ((!ctx.isPowerUser && !org?.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
+  if (!org || (!ctx.isPowerUser && !org.admin_user_ids?.includes(ctx.user.id))) redirect("/home");
   const id = String(form.get("id") ?? "");
   if (!/^[a-f0-9-]{36}$/i.test(id)) redirect(back({error:"invite"}));
   const {error} = await db.from("pilot_parent_new_team_invites")
