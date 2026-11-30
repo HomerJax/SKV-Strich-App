@@ -31,9 +31,41 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
   const [players, setPlayers] = useState<Player[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [source, setSource] = useState<"image" | "text" | null>(null);
+  const [source, setSource] = useState<"image" | "text" | "excel" | null>(null);
   const [testBusy, setTestBusy] = useState(false);
   const [testStatus, setTestStatus] = useState("");
+
+  async function scanExcel(file?: File) {
+    if (!file) return;
+    setError("");
+    if (!/\.xlsx$/i.test(file.name)) {
+      setError("Bitte eine Excel-Datei im Format .xlsx auswählen.");
+      return;
+    }
+    if (!file.size || file.size > MAX_IMAGE_BYTES) {
+      setError("Excel-Datei zu groß (maximal 3 MB).");
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = new FormData();
+      data.set("file", file);
+      const response = await fetch("/api/admin/players/scan-excel", {
+        method: "POST", body: data, cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Excel-Erkennung fehlgeschlagen.");
+      if (!Array.isArray(result.players) || !result.players.length) {
+        throw new Error("Keine Spieler in der Excel-Datei erkannt.");
+      }
+      setPlayers(result.players.map((p: {name:string;email:string}) => ({
+        name: p.name || "", email: p.email || "", selected: true,
+      })));
+      setSource("excel");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Excel-Erkennung fehlgeschlagen.");
+    } finally { setBusy(false); }
+  }
 
   async function scan(file?: File) {
     if (!file) return;
@@ -149,8 +181,17 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
 
   return (
     <div className="space-y-5">
+      <section className="rounded-2xl border border-cyan-200 bg-cyan-50/40 p-4 space-y-3">
+        <h2 className="text-base font-semibold">1. Excel-Datei mit KI importieren</h2>
+        <p className="text-sm text-slate-600">Eine .xlsx-Datei auswählen. Die KI erkennt Spielernamen und vorhandene E-Mail-Adressen – auch bei verschiedenen Spaltenformaten. Du kontrollierst alles vor dem Übernehmen.</p>
+        <label htmlFor="roster-excel" className="block text-sm font-semibold text-slate-900">Excel-Datei auswählen (.xlsx)</label>
+        <input id="roster-excel" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          disabled={busy} onChange={event => { void scanExcel(event.target.files?.[0]); event.target.value = ""; }}
+          className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-xl file:border-0 file:bg-slate-950 file:px-4 file:py-3 file:font-semibold file:text-white" />
+        <p className="text-xs text-slate-500">Bis 3 MB und maximal 100 Spieler je Import. Nur relevante Tabellenzellen werden für die KI-Erkennung übertragen; die Excel-Datei wird nicht dauerhaft gespeichert.</p>
+      </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-        <h2 className="text-base font-semibold">1. Screenshot erkennen lassen</h2>
+        <h2 className="text-base font-semibold">Alternativ: Screenshot erkennen lassen</h2>
         <p className="text-sm text-slate-600">Screenshot aus Excel, einer Spieler-/Kontaktliste oder einer E-Mail-Verteilerliste hochladen. Auch E-Mail-Adressen ohne Namen werden erkannt und können danach ergänzt werden.</p>
         <div
           tabIndex={0}
@@ -222,7 +263,7 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
             <div>
               <h2 className="text-base font-semibold">2. Vorschau prüfen und korrigieren</h2>
               <p className="text-xs text-slate-500">
-                {source === "image" ? "KI-Erkennung" : "Textimport"} · {selected.length} von {players.length} ausgewählt
+                {source === "excel" ? "Excel · KI-Erkennung" : source === "image" ? "Screenshot · KI-Erkennung" : "Textimport"} · {selected.length} von {players.length} ausgewählt
               </p>
             </div>
             <div className="flex gap-2">
@@ -269,7 +310,7 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
 
           <button type="button"
             onClick={() => setPlayers(old => [...old, { name: "", email: "", selected: true }])}
-            disabled={players.length >= 25}
+            disabled={players.length >= (source === "excel" ? 100 : 25)}
             className="rounded-lg border border-slate-300 px-4 py-2 text-sm disabled:opacity-40">
             + Spieler ergänzen
           </button>
