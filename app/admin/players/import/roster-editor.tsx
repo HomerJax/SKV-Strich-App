@@ -30,6 +30,7 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
   const [raw, setRaw] = useState("");
   const [players, setPlayers] = useState<Player[]>([]);
   const [busy, setBusy] = useState(false);
+  const [activeInput, setActiveInput] = useState<"excel" | "image" | "text" | null>(null);
   const [error, setError] = useState("");
   const [source, setSource] = useState<"image" | "text" | "excel" | null>(null);
   const [testBusy, setTestBusy] = useState(false);
@@ -37,6 +38,7 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
 
   async function scanExcel(file?: File) {
     if (!file) return;
+    setActiveInput("excel");
     setError("");
     if (!/\.xlsx$/i.test(file.name)) {
       setError("Bitte eine Excel-Datei im Format .xlsx auswählen.");
@@ -69,6 +71,7 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
 
   async function scan(file?: File) {
     if (!file) return;
+    setActiveInput("image");
     setError("");
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
       setError("Bitte einen PNG-, JPG- oder WebP-Screenshot verwenden.");
@@ -146,6 +149,7 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
   }
 
   function previewText() {
+    setActiveInput("text");
     const entries = parseList(raw);
     if (entries.length > 25) {
       setError("Bitte maximal 25 Spieler auf einmal importieren.");
@@ -188,6 +192,8 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
         <input id="roster-excel" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           disabled={busy} onChange={event => { void scanExcel(event.target.files?.[0]); event.target.value = ""; }}
           className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-xl file:border-0 file:bg-slate-950 file:px-4 file:py-3 file:font-semibold file:text-white" />
+        {busy && activeInput === "excel" && <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-sky-700/25 border-t-sky-700" />Excel wird analysiert – KI erkennt Spielernamen und E-Mail-Adressen …</div>}
+        {error && activeInput === "excel" && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
         <p className="text-xs text-slate-500">Bis 3 MB und maximal 100 Spieler je Import. Nur relevante Tabellenzellen werden für die KI-Erkennung übertragen; die Excel-Datei wird nicht dauerhaft gespeichert.</p>
       </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
@@ -219,6 +225,8 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
           />
           <p className="mt-2 text-xs text-slate-500">Tipp: Zum Einfügen eines kopierten Screenshots hier klicken und Strg+V drücken.</p>
         </div>
+        {busy && activeInput === "image" && <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-sky-700/25 border-t-sky-700" />Screenshot wird analysiert – KI erkennt Namen und E-Mail-Adressen …</div>}
+        {error && activeInput === "image" && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => void testAiConnection()} disabled={busy || testBusy}
             className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium disabled:opacity-40">
@@ -252,10 +260,9 @@ export default function RosterEditor({ action }: { action: (data: FormData) => P
         >
           Liste prüfen
         </button>
+        {error && activeInput === "text" && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       </section>
 
-      {busy && <p role="status" className="rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900">KI erkennt Namen und E-Mail-Adressen …</p>}
-      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
 
       {players.length > 0 && (
         <form action={action} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
