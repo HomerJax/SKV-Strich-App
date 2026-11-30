@@ -80,6 +80,15 @@ function ChoiceButton({
   );
 }
 
+function ToggleQuestion({ value, onChange, yesTitle, noTitle }: {
+  value:boolean; onChange:(value:boolean)=>void; yesTitle?:string; noTitle?:string;
+}) {
+  return <div className="grid gap-2 sm:grid-cols-2">
+    <ChoiceButton active={value} title={yesTitle??"Ja"} text="Aktivieren" onClick={()=>onChange(true)}/>
+    <ChoiceButton active={!value} title={noTitle??"Nein"} text="Deaktivieren" onClick={()=>onChange(false)}/>
+  </div>;
+}
+
 export default function CashboxSetupWizard({
   premiumBeer,
   cashboxPilot,
