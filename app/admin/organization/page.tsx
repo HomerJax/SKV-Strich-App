@@ -18,7 +18,7 @@ type Organization = {
 type Member = { userId: string; label: string; roles: string[] };
 type LinkRow = { id: string; target_club_id: string; status: "pending" | "linked" | "declined" | "revoked" };
 type ClubOption = { id: string; name: string | null; display_name: string | null };
-type Props = { searchParams: Promise<{ saved?: string; error?: string; new_team_invite?: string }> };
+type Props = { searchParams: Promise<{ saved?: string; error?: string; new_team_invite?: string; dues_notice?: string }> };
 
 export default async function OrganizationPage({ searchParams }: Props) {
   const q = await searchParams;
@@ -91,6 +91,7 @@ export default async function OrganizationPage({ searchParams }: Props) {
             ? "One organization can oversee several teams. Its administrators are assigned separately from team administrators."
             : "Ein Dachverein kann mehrere Mannschaften haben. Seine Vereinsadmins werden unabhängig von den jeweiligen Teamadmins ernannt."}</p>
         </header>
+        {q.dues_notice ? <p role="status" className={`rounded-xl border p-3 text-sm font-bold ${q.dues_notice==="saved"?"border-emerald-200 bg-emerald-50 text-emerald-900":"border-amber-200 bg-amber-50 text-amber-900"}`}>{q.dues_notice==="saved"?"Mitgliedsbeitrags-Verwaltung gespeichert.":q.dues_notice==="existing"?"Wechsel nicht möglich: Es existieren bereits Beitragsforderungen.":"Die Änderung konnte nicht gespeichert werden. Bitte Berechtigung und Daten prüfen."}</p> : null}
         {q.saved ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{en ? "Saved." : "Änderungen gespeichert."}</div> : null}
         {q.error ? <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">{en ? "Could not save. Please check names, members and permissions." : "Speichern fehlgeschlagen. Bitte Namen, Mitglieder und Berechtigungen prüfen."}</div> : null}
 
