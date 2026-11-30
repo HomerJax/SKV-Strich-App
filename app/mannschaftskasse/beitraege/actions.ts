@@ -14,23 +14,23 @@ async function enforceDuesMode(requested:string){
 }
 export async function saveParentDuesModeAction(data:FormData){
  const mode=await getDuesOrganizationMode(),next=String(data.get("management_mode")||"");
- if(!mode.hasParent||!mode.parentId||!mode.canConfigure||!["team","central"].includes(next))redirect(route("parent","forbidden"));
- if(mode.mode===next)redirect(route("parent","mode-saved"));
+ if(!mode.hasParent||!mode.parentId||!mode.canConfigure||!["team","central"].includes(next))redirect("/admin/organization?dues_notice=forbidden#mitgliedsbeitraege");
+ if(mode.mode===next)redirect("/admin/organization?dues_notice=saved#mitgliedsbeitraege");
  const db=createAdminClient();
  const {data:links,error:linkError}=await db.from("pilot_parent_club_team_links").select("target_club_id").eq("owner_club_id",mode.parentId).eq("status","linked");
- if(linkError)redirect(route("parent","error"));
+ if(linkError)redirect("/admin/organization?dues_notice=error#mitgliedsbeitraege");
  const teamIds=[mode.parentId,...(links??[]).map(l=>l.target_club_id)];
  // Switching modes must never hide or silently duplicate outstanding charges.
  const [parentCheck,teamCheck]=await Promise.all([
    db.from("membership_dues_charges").select("id",{count:"exact",head:true}).eq("scope_type","parent").eq("scope_id",mode.parentId),
    db.from("membership_dues_charges").select("id",{count:"exact",head:true}).eq("scope_type","team").in("scope_id",teamIds),
  ]);
- if(parentCheck.error||teamCheck.error)redirect(route("parent","error"));
- if((parentCheck.count??0)>0||(teamCheck.count??0)>0)redirect(route("parent","mode-existing"));
+ if(parentCheck.error||teamCheck.error)redirect("/admin/organization?dues_notice=error#mitgliedsbeitraege");
+ if((parentCheck.count??0)>0||(teamCheck.count??0)>0)redirect("/admin/organization?dues_notice=existing#mitgliedsbeitraege");
  const {error}=await db.from("membership_dues_parent_modes").upsert({parent_club_id:mode.parentId,management_mode:next,updated_by:(await resolveDuesScope()).userId,updated_at:new Date().toISOString()},{onConflict:"parent_club_id"});
- if(error)redirect(route("parent","error"));
+ if(error)redirect("/admin/organization?dues_notice=error#mitgliedsbeitraege");
  refresh();
- redirect(route("parent","mode-saved"));
+ redirect("/admin/organization?dues_notice=saved#mitgliedsbeitraege");
 }
 export async function saveDuesPaymentSettingsAction(data:FormData){
  const requested=String(data.get("scope")||"team");
