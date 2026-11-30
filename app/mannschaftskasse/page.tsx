@@ -117,7 +117,7 @@ export default async function MannschaftskassePage({
           <span><span className="block text-base font-black text-slate-950">{tile.title}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{tile.detail}</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
         </Link>)}</div>
       </section>
-      {ctx.canManageCashbox&&posted.length>0?<section className="rounded-2xl border border-slate-200 bg-white p-4">
+      {viewCanManage&&posted.length>0?<section className="rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex items-center justify-between"><h2 className="text-base font-black">Letzte Buchungen</h2>{!isPreview ? <Link href="/mannschaftskasse/verlauf" className="text-xs font-bold text-sky-700">Alle ansehen</Link> : null}</div>
         <div className="mt-3 divide-y divide-slate-100">{posted.slice(0,3).map(t=><div key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0"><span className="block truncate font-semibold">{t.title}</span><span className="text-xs text-slate-500">{t.category}</span></span><span className="shrink-0 font-black tabular-nums">{money(t.amount_cents)}</span></div>)}</div>
       </section>:null}
