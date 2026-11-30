@@ -6,9 +6,8 @@ import { getDuesOrganizationMode, getMyOutstandingMembershipDues } from "@/lib/c
 
 function money(amount: number) { return formatCents(amount); }
 
-export default async function MannschaftskassePage({searchParams}:{searchParams?:Promise<{setup_saved?:string;guide?:string}>}) {
-  const query=await searchParams;
-  const showGuide=query?.setup_saved==="1"||query?.guide==="1";
+export default async function MannschaftskassePage() {
+
   const ctx = await requireCashboxAccess();
   const db = createAdminClient();
   const [duesOrg, outstandingMembershipDues] = await Promise.all([getDuesOrganizationMode(), getMyOutstandingMembershipDues()]);
@@ -74,23 +73,6 @@ export default async function MannschaftskassePage({searchParams}:{searchParams?
         <p className="mt-2 text-sm leading-6 text-slate-600">Bereiche auswählen, Kassenwarte festlegen, fertig. Konten und Zahlungsarten könnt ihr auch später ergänzen.</p>
         <Link href="/mannschaftskasse/setup?module=full" className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Mannschaftskasse einrichten →</Link>
       </section> : null}
-      {showGuide ? <section className="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm" id="kassen-einfuehrung">
-        <div className="flex items-start justify-between gap-3">
-          <div><p className="text-xs font-black uppercase tracking-widest text-sky-700">{query?.setup_saved==="1"?"Einrichtung abgeschlossen":"Kurze Einführung"}</p><h2 className="mt-1 text-xl font-black text-slate-950">So funktioniert eure Kasse</h2></div>
-          <Link href="/mannschaftskasse" className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-700" aria-label="Einführung schließen">Schließen ×</Link>
-        </div>
-        <p className="mt-2 text-sm leading-6 text-slate-600">{ctx.canManageCashbox?"Du kannst jetzt Geldbewegungen erfassen und Zahlungseingänge prüfen. Mitglieder sehen ihre eigenen offenen Posten und die freigegebenen Übersichten.":"Hier findest du deine offenen Posten, kannst Zahlungen melden und siehst den Kassenverlauf."}</p>
-        <div className="mt-4 grid gap-2">
-          {canTakeOpeningBalance?<Link href="/mannschaftskasse/anfangsbestand" className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm font-bold text-slate-900">Optional · Vorhandenen Anfangsbestand übernehmen →<span className="mt-1 block text-xs font-normal text-slate-600">Nur falls ihr bereits Geld in der normalen Mannschaftskasse habt. Einmalig, vor der ersten Buchung.</span></Link>:null}
-          {ctx.canManageCashbox?<Link href="/mannschaftskasse/buchen" className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-slate-900">1 · Erste Einnahme oder Ausgabe buchen →</Link>:null}
-          <Link href="/mannschaftskasse/offen" className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-slate-900">{ctx.canManageCashbox?"2":"1"} · Offene Posten und Zahlungen ansehen →</Link>
-          <Link href="/mannschaftskasse/verlauf" className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-slate-900">{ctx.canManageCashbox?"3":"2"} · Buchungsverlauf kennenlernen →</Link>
-        </div>
-        <div className="mt-4 rounded-xl bg-slate-50 p-3">
-          <p className="text-sm font-bold text-slate-900">Das sollten alle in der Mannschaft wissen</p>
-          <p className="mt-1 text-xs leading-5 text-slate-600">Spieler finden offene Posten unter „Offene Posten“ und melden dort Zahlungen. Kassenwarte prüfen den echten Geldeingang und bestätigen ihn anschließend. Die Bierkasse bleibt getrennt.</p>
-        </div>
-      </section> : null}
       {duesOrg.hasParent ? <section className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
         <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Dachverein · {duesOrg.parentName}</p>
         <h2 className="mt-1 text-lg font-black text-slate-950">Mitgliedsbeiträge</h2>
@@ -114,7 +96,7 @@ export default async function MannschaftskassePage({searchParams}:{searchParams?
           {ctx.isClubAdmin?<Link href="/mannschaftskasse/setup?module=full" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
             <span><span className="block text-base font-black text-slate-950">Kasseneinstellungen</span><span className="mt-1 block text-xs leading-5 text-slate-500">Kassenwarte, Bereiche und Zahlungswege verwalten</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
           </Link>:null}
-          <Link href="/mannschaftskasse?guide=1#kassen-einfuehrung" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
+          <Link href="/mannschaftskasse/kennenlernen" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
             <span><span className="block text-base font-black text-slate-950">Mannschaftskasse kennenlernen</span><span className="mt-1 block text-xs leading-5 text-slate-500">Kurze Einführung für Spieler und Kassenwarte</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
           </Link>
           {canTakeOpeningBalance?<Link href="/mannschaftskasse/anfangsbestand" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
