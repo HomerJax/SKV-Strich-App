@@ -112,8 +112,10 @@ export default async function AdminSetupPage({searchParams}:{searchParams?:Promi
   const seen=new Set((existing??[]).map(x=>x.date));
   const firstNew=firstDates.filter(date=>!seen.has(date));
   const secondNew=secondDates.filter(date=>!seen.has(date));
+  // Re-submitting an already created weekly series is a successful no-op.
+  // The setup wizard should advance instead of reporting an error.
   if(!firstNew.length&&!secondNew.length)
-    redirect("/admin/setup?step=training&error=existing");
+    redirect("/admin/setup?step=training&saved=1");
   const firstSeriesId=randomUUID();
   const secondSeriesId=secondNew.length?randomUUID():null;
   const newSessions=[
