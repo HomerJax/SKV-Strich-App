@@ -2,14 +2,40 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { resolveDuesScope } from "@/lib/cashbox/membership-dues";
+import { resolveDuesScope, getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
 import { parseEuroToCents } from "@/lib/cashbox/money";
 
 function route(scope:string,notice:string){return "/mannschaftskasse/beitraege?"+new URLSearchParams({...(scope==="parent"?{scope:"parent"}:{}),notice}).toString();}
 function validUrl(value:string,provider:"paypal"|"sumup"){if(!value)return null;try{const u=new URL(value);if(u.protocol!=="https:")return null;const host=u.hostname.toLowerCase();if(provider==="paypal"?!["paypal.com","www.paypal.com","paypal.me","www.paypal.me"].includes(host):!["sumup.com","www.sumup.com","pay.sumup.com"].includes(host))return null;return u.toString();}catch{return null;}}
-function refresh(){revalidatePath("/mannschaftskasse/beitraege");revalidatePath("/mannschaftskasse");}
+function refresh(){revalidatePath("/mannschaftskasse/beitraege");revalidatePath("/mannschaftskasse");revalidatePath("/mannschaftskasse/dachverein");}
+async function enforceDuesMode(requested:string){
+ const mode=await getDuesOrganizationMode();
+ if(mode.hasParent&&((requested==="team"&&mode.mode==="central")||(requested==="parent"&&mode.mode==="team")))redirect(route(requested,"mode-blocked"));
+}
+export async function saveParentDuesModeAction(data:FormData){
+ const mode=await getDuesOrganizationMode(),next=String(data.get("management_mode")||"");
+ if(!mode.hasParent||!mode.parentId||!mode.canConfigure||!["team","central"].includes(next))redirect(route("parent","forbidden"));
+ if(mode.mode===next)redirect(route("parent","mode-saved"));
+ const db=createAdminClient();
+ const {data:links,error:linkError}=await db.from("pilot_parent_club_team_links").select("target_club_id").eq("owner_club_id",mode.parentId).eq("status","linked");
+ if(linkError)redirect(route("parent","error"));
+ const teamIds=[mode.parentId,...(links??[]).map(l=>l.target_club_id)];
+ // Switching modes must never hide or silently duplicate outstanding charges.
+ const [parentCheck,teamCheck]=await Promise.all([
+   db.from("membership_dues_charges").select("id",{count:"exact",head:true}).eq("scope_type","parent").eq("scope_id",mode.parentId),
+   db.from("membership_dues_charges").select("id",{count:"exact",head:true}).eq("scope_type","team").in("scope_id",teamIds),
+ ]);
+ if(parentCheck.error||teamCheck.error)redirect(route("parent","error"));
+ if((parentCheck.count??0)>0||(teamCheck.count??0)>0)redirect(route("parent","mode-existing"));
+ const {error}=await db.from("membership_dues_parent_modes").upsert({parent_club_id:mode.parentId,management_mode:next,updated_by:(await resolveDuesScope()).userId,updated_at:new Date().toISOString()},{onConflict:"parent_club_id"});
+ if(error)redirect(route("parent","error"));
+ refresh();
+ redirect(route("parent","mode-saved"));
+}
 export async function saveDuesPaymentSettingsAction(data:FormData){
- const requested=String(data.get("scope")||"team"),scope=await resolveDuesScope(requested);
+ const requested=String(data.get("scope")||"team");
+ await enforceDuesMode(requested);
+ const scope=await resolveDuesScope(requested);
  if(!scope.canManage||scope.type!==requested)redirect(route(requested,"forbidden"));
  const paypal=String(data.get("paypal_url")||"").trim(),sumup=String(data.get("sumup_url")||"").trim(),iban=String(data.get("iban")||"").trim().replace(/\s/g,"").toUpperCase(),holder=String(data.get("account_holder")||"").trim();
  const paypalUrl=validUrl(paypal,"paypal"),sumupUrl=validUrl(sumup,"sumup");
@@ -18,7 +44,9 @@ export async function saveDuesPaymentSettingsAction(data:FormData){
  if(error)redirect(route(requested,"error"));refresh();redirect(route(requested,"settings-saved"));
 }
 export async function createDuesBatchAction(data:FormData){
- const requested=String(data.get("scope")||"team"),scope=await resolveDuesScope(requested);
+ const requested=String(data.get("scope")||"team");
+ await enforceDuesMode(requested);
+ const scope=await resolveDuesScope(requested);
  if(!scope.canManage||scope.type!==requested)redirect(route(requested,"forbidden"));
  const title=String(data.get("title")||"").trim(),amount=parseEuroToCents(String(data.get("amount")||"")),due=String(data.get("due_date")||"").trim();
  if(!title||title.length>120||!amount||amount<=0||amount>100000000||(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)))redirect(route(requested,"invalid-batch"));
@@ -35,7 +63,9 @@ export async function createDuesBatchAction(data:FormData){
  refresh();redirect("/mannschaftskasse/beitraege?"+new URLSearchParams({...(requested==="parent"?{scope:"parent"}:{}),batch:String(batch.id),notice:"created"}).toString());
 }
 export async function reportDuesPaymentAction(data:FormData){
- const requested=String(data.get("scope")||"team"),scope=await resolveDuesScope(requested);
+ const requested=String(data.get("scope")||"team");
+ await enforceDuesMode(requested);
+ const scope=await resolveDuesScope(requested);
  if(scope.type!==requested)redirect(route(requested,"forbidden"));
  const id=Number(data.get("charge_id")),method=String(data.get("method")||"");
  if(!Number.isSafeInteger(id)||!["paypal","bank","sumup","cash"].includes(method))redirect(route(requested,"invalid"));
@@ -49,7 +79,9 @@ export async function reportDuesPaymentAction(data:FormData){
  refresh();redirect(route(requested,"reported"));
 }
 export async function reviewDuesPaymentAction(data:FormData){
- const requested=String(data.get("scope")||"team"),scope=await resolveDuesScope(requested);
+ const requested=String(data.get("scope")||"team");
+ await enforceDuesMode(requested);
+ const scope=await resolveDuesScope(requested);
  if(!scope.canManage||scope.type!==requested)redirect(route(requested,"forbidden"));
  const id=Number(data.get("charge_id")),decision=String(data.get("decision")||"");
  if(!Number.isSafeInteger(id)||!["paid","open","exempt"].includes(decision))redirect(route(requested,"invalid"));
