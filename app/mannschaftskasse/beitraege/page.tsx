@@ -25,6 +25,14 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
  const batchesMap=new Map((batches??[]).map(b=>[b.id,b]));
  const selectedBatch=(batches??[]).find(b=>String(b.id)===params?.batch)??batches?.[0]??null;
  const yearEntries=selectedBatch?entries.filter(c=>c.batch_id===selectedBatch.id):[];
+ const overviewEntries=selectedBatch?(charges??[]).filter(c=>c.batch_id===selectedBatch.id):[];
+ const overviewPaid=overviewEntries.filter(c=>c.status==="paid").length;
+ const overviewOpen=overviewEntries.filter(c=>c.status==="open").length;
+ const overviewReported=overviewEntries.filter(c=>c.status==="reported").length;
+ const overviewExempt=overviewEntries.filter(c=>c.status==="exempt").length;
+ const isActiveTeamOrParent=scope.type==="parent"?organizationMode.hasParent:requested==="team";
+ const showTeamOverview=!scope.canManage&&isActiveTeamOrParent;
+
  const open=yearEntries.filter(c=>c.status==="open"),reported=yearEntries.filter(c=>c.status==="reported"),paid=yearEntries.filter(c=>c.status==="paid"),exempt=yearEntries.filter(c=>c.status==="exempt");
  const filter=["all","open","reported","paid","exempt"].includes(params?.filter??"")?params?.filter??"all":"all";
  const visibleEntries=filter==="all"?yearEntries:yearEntries.filter(c=>c.status===filter);
@@ -75,10 +83,31 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
   {(owned||linked)&&scope.type==="team"?<Link className="block rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900" href="/mannschaftskasse/beitraege?scope=parent">Zum Dachvereinsbeitrag wechseln ›</Link>:null}
   {scope.type==="parent"?<Link className="block rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold" href="/mannschaftskasse/beitraege">Zur Team-Beitragsverwaltung ›</Link>:null}
   {params?.notice?<p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold">{notices[params.notice]||"Aktion abgeschlossen."}</p>:null}
+  {showTeamOverview&&selectedBatch?<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+   <div className="p-4">
+    <h2 className="text-lg font-black text-slate-950">Beitragsübersicht der Mannschaft</h2>
+    <p className="mt-1 text-sm text-slate-600">{selectedBatch.title} · Nur für angemeldete Mitglieder {scope.type==="parent"?"des Dachvereins und seiner Mannschaften":"dieser Mannschaft"}.</p>
+    <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+     <div className="rounded-xl bg-slate-50 p-3"><strong className="block text-lg text-slate-950">{overviewPaid}</strong><span className="text-xs text-slate-600">Bezahlt</span></div>
+     <div className="rounded-xl bg-slate-50 p-3"><strong className="block text-lg text-slate-950">{overviewOpen}</strong><span className="text-xs text-slate-600">Offen</span></div>
+     <div className="rounded-xl bg-slate-50 p-3"><strong className="block text-lg text-slate-950">{overviewReported}</strong><span className="text-xs text-slate-600">In Prüfung</span></div>
+    </div>
+    {overviewExempt>0?<p className="mt-2 text-xs text-slate-500">{overviewExempt} ohne Beitragspflicht</p>:null}
+    <p className="mt-3 text-xs text-slate-500">Sichtbar sind nur Name und Beitragsstatus. Zahlungsart, Kontodaten und Verwendungszweck bleiben privat. Eine gemeldete Zahlung gilt erst nach Bestätigung als bezahlt.</p>
+   </div>
+   <div className="divide-y divide-slate-100">{overviewEntries.map(c=><div key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
+    <span className="min-w-0 truncate text-sm font-bold text-slate-950">{c.display_name}</span>
+    <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${c.status==="paid"?"bg-emerald-50 text-emerald-800":c.status==="reported"?"bg-amber-50 text-amber-900":c.status==="exempt"?"bg-slate-100 text-slate-600":"bg-rose-50 text-rose-800"}`}>{c.status==="exempt"?"Nicht beitragspflichtig":statusLabel(c.status)}</span>
+   </div>)}</div>
+  </section>:null}
   {scope.canManage&&reported.length>0?<section className="rounded-2xl border border-amber-200 bg-white p-4">
    <div className="flex items-center justify-between"><h2 className="text-lg font-black">Zahlungen prüfen</h2><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{reported.length}</span></div>
    <p className="mt-1 text-sm text-slate-500">Diese Mitglieder haben ihre Zahlung gemeldet. Bitte erst nach tatsächlichem Geldeingang bestätigen.</p>
    <div className="mt-3 space-y-2">{reported.map(c=><div key={c.id} className="rounded-xl bg-slate-50 p-3"><div className="flex justify-between gap-2"><span className="text-sm font-bold">{c.display_name}</span><span className="text-sm font-black">{formatCents(c.amount_cents)}</span></div><p className="mt-1 text-xs text-slate-500">{c.payment_method==="bank"?"Überweisung":c.payment_method==="paypal"?"PayPal":c.payment_method==="sumup"?"SumUp":"Bar"}</p><div className="mt-3 flex flex-wrap gap-2"><form action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value="paid" className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-black text-white">Eingang bestätigen</button></form><form action={reviewDuesPaymentAction}><input type="hidden" name="scope" value={scope.type}/><input type="hidden" name="charge_id" value={c.id}/><button name="decision" value="open" className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold">Zurückweisen</button></form></div></div>)}</div>
+  </section>:null}
+  {!scope.canManage&&(batches??[]).length>0?<section className="rounded-2xl border border-slate-200 bg-white p-4">
+   <h2 className="text-sm font-black text-slate-950">Beitragsjahr</h2>
+   <div className="mt-3 flex flex-wrap gap-2">{(batches??[]).map(b=><Link key={b.id} href={listHref(b.id,"all")} className={`rounded-xl border px-3 py-2 text-sm font-bold ${selectedBatch?.id===b.id?"border-slate-950 bg-slate-950 text-white":"border-slate-200 bg-slate-50 text-slate-700"}`}>{b.title}</Link>)}</div>
   </section>:null}
   {scope.canManage&&(batches??[]).length>0?<section className="rounded-2xl border border-slate-200 bg-white p-4">
    <h2 className="text-sm font-black text-slate-950">Beitragsjahr auswählen</h2>
