@@ -29,6 +29,13 @@ export const DEFAULT_WHEEL_SEGMENTS: WheelSegment[] = [
   { id: "challenge", icon: "🔥", label: "Challenge", description: "Du übernimmst das Aufwärmen", weight: 5, category: "challenge" },
 ];
 
+export const FREE_WHEEL_SEGMENTS: WheelSegment[] = [
+  { id: "free_double", icon: "🔥", label: "Doppelt", description: "Die Strafe verdoppelt sich.", weight: 25, category: "challenge", effect: "double" },
+  { id: "free_half", icon: "✂️", label: "Halbiert", description: "Die Geldstrafe halbiert sich.", weight: 25, category: "luck", effect: "halve" },
+  { id: "free_joker", icon: "🍀", label: "Joker", description: "Die Strafe entfällt.", weight: 25, category: "luck", effect: "waive" },
+  { id: "free_keep", icon: "😎", label: "Unverändert", description: "Die Strafe bleibt wie sie ist.", weight: 25, category: "challenge", effect: "keep" },
+];
+
 export const WHEEL_SUGGESTIONS: WheelSegment[] = [
   ...DEFAULT_WHEEL_SEGMENTS,
   { id: "song", icon: "🎵", label: "Musikchef", description: "Du bestimmst den nächsten Kabinen-Song", weight: 10, category: "luck" },
