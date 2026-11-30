@@ -207,7 +207,7 @@ export default function CashboxSetupWizard({
                 {t("cashSetup.title")}
               </div>
               <div className="text-xs font-black text-slate-700">
-                {t("cashSetup.step", { current: safeStepIndex + 1, total: steps.length })}
+                {t("cashSetup.step", { current: safeStepIndex + 1, total: steps.length })} · {stepName}
               </div>
             </div>
             <div className="w-[82px]" />
@@ -360,18 +360,18 @@ export default function CashboxSetupWizard({
 
           {safeStepId === "managers" ? (
             <section>
-              <div className="text-5xl">🔑</div>
+              <div className="text-xs font-black uppercase tracking-widest text-sky-700">Verantwortung</div>
               <div className="mt-6 text-xs font-black uppercase tracking-[.2em] text-slate-400">
                 {t("cashSetup.treasurer")}
               </div>
               <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
-                {t("cashSetup.treasurerTitle")}
+                Wer kümmert sich um die Kasse?
               </h1>
               <p className="mt-3 max-w-xl text-base font-medium leading-7 text-slate-500">
-                {t("cashSetup.treasurerHint")}<br/><span className="text-sm text-slate-400">Mehrere Kassenwarte sind möglich. Sie verwalten Beiträge, FBZG und – falls aktiviert – auch die Bierkasse.</span>
+                Admins können die Kasse weiterhin verwalten. Wähle hier optional weitere Kassenwarte aus der Mannschaft aus.
               </p>
 
-              <div className="mt-8 max-h-[42vh] space-y-2 overflow-y-auto pr-1">
+              <div className="mt-5 max-h-[42vh] space-y-2 overflow-y-auto pr-1">
                 {players.map((player) => {
                   const selected = managerIds.includes(player.userId);
                   return (
@@ -397,24 +397,28 @@ export default function CashboxSetupWizard({
                   </div>
                 ) : null}
               </div>
+              <p className="mt-3 text-xs leading-5 text-slate-500">Niemand ausgewählt? Kein Problem: Teamadmins behalten den Zugriff. Du kannst Kassenwarte später ergänzen.</p>
             </section>
           ) : null}
 
           {safeStepId === "review" ? (
             <section>
-              <div className="text-5xl">✅</div>
+              <div className="text-xs font-black uppercase tracking-widest text-sky-700">Letzter Schritt</div>
               <div className="mt-6 text-xs font-black uppercase tracking-[.2em] text-emerald-600">
                 {t("cashSetup.done")}
               </div>
               <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
-                {t("cashSetup.reviewTitle")}
+                So startet eure Kasse
               </h1>
               <p className="mt-3 max-w-xl text-base font-medium leading-7 text-slate-500">
-                {t("cashSetup.reviewHint")}
+                Prüfe eure Auswahl. Erst mit dem folgenden Button wird gespeichert. Es werden dabei keine Zahlungen oder Buchungen erzeugt.
               </p>
 
-              <div className="mt-8 space-y-2">
-                {cashboxPilot ? (
+              <div className="mt-6 space-y-2">
+                <div className="flex items-center justify-between rounded-2xl bg-slate-950 px-4 py-4 text-white">
+                  <span className="font-bold">Normale Mannschaftskasse</span><b>Bereit</b>
+                </div>
+                {cashboxPilot && showAdvanced ? (
                   <>
                     <div className="rounded-2xl bg-teal-50 px-4 py-3 ring-1 ring-teal-200">
                       <div className="text-xs font-black text-teal-700">{locale === "en" ? "Club structure" : "Vereinsstruktur"}</div>
@@ -443,7 +447,7 @@ export default function CashboxSetupWizard({
                   </>
                 ) : null}
                 <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-200">
-                  <span className="font-bold">FBZG</span>
+                  <span className="font-bold">Strafen</span>
                   <b>{penaltiesEnabled ? t("cashSetup.on") : t("cashSetup.off")}</b>
                 </div>
                 <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-200">
@@ -474,6 +478,7 @@ export default function CashboxSetupWizard({
                   <span className="font-bold">Kassenwarte</span>
                   <b>{managerIds.length}</b>
                 </div>
+                <p className="pt-2 text-xs leading-5 text-slate-500">Nach dem Speichern zeigen wir dir, wie du die erste Buchung erfasst, offene Posten prüfst und die Kasse der Mannschaft erklärst.</p>
               </div>
             </section>
           ) : null}
