@@ -398,13 +398,13 @@ function TrainingView({
       ) : null}
 
       {teams ? (
-        <TeamBalanceReveal
+        <div id="demo-teams"><TeamBalanceReveal
           teamA={teamA}
           teamB={teamB}
           scoreA={scoreA}
           scoreB={scoreB}
           runId={generationRun}
-        />
+        /></div>
       ) : null}
 
       {teams ? (
@@ -425,7 +425,7 @@ function TrainingView({
       ) : null}
 
       {teams ? (
-        <section className="rounded-[24px] border border-black/10 bg-white p-5 shadow-sm">
+        <section id="demo-result" className="rounded-[24px] border border-black/10 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2"><Trophy className="h-5 w-5" /><h2 className="text-xl font-black text-zinc-950">Ergebnis ausprobieren</h2></div>
           <p className="mt-1 text-sm text-zinc-600">Auch das bleibt nur in deiner Demo.</p>
           <div className="mt-4 flex flex-wrap items-end gap-3">
@@ -521,7 +521,7 @@ function BadgesView() {
   );
 }
 
-function CashboxDemo() {
+function CashboxDemo({scene}:{scene?:string}) {
   const [tab,setTab]=useState<"open"|"beer"|"penalties"|"dues">("open");
   const [payment,setPayment]=useState<"open"|"reported"|"paid">("open");
   const [wheel,setWheel]=useState<string|null>(null);
@@ -529,6 +529,7 @@ function CashboxDemo() {
   const [beer,setBeer]=useState(3);
   const [duePaid,setDuePaid]=useState(false);
   useEffect(()=>{if(!spin)return;const t=setTimeout(()=>{setWheel(["Doppelt","Halbiert","Joker","Unverändert"][Math.floor(Math.random()*4)]);setSpin(false)},850);return()=>clearTimeout(t)},[spin]);
+  useEffect(()=>{if(scene==="cash-pay"){setTab("open");setPayment("reported")}else if(scene==="cash-confirm"){setTab("open");setPayment("paid")}else if(scene==="beer"){setTab("beer");setBeer(4)}else if(scene==="wheel"){setTab("penalties");setSpin(true)}else if(scene==="dues"){setTab("dues");setDuePaid(true)}},[scene]);
   const button="rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-50";
   return <div className="space-y-4">
     <section className="rounded-[28px] bg-slate-950 p-5 text-white"><p className="text-xs font-bold uppercase tracking-widest text-sky-300">Beispieldaten · keine echten Zahlungen</p><h1 className="mt-2 text-3xl font-black">Mannschaftskasse</h1><p className="mt-2 text-sm text-white/65">Bier, Strafen und Beiträge getrennt im Blick.</p><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-white/10 p-4"><p className="text-xs text-white/60">Kassenstand</p><p className="text-2xl font-black">{payment==="paid"?"132,00":"128,00"} €</p></div><div className="rounded-xl bg-white/10 p-4"><p className="text-xs text-white/60">Offene Posten</p><p className="text-2xl font-black">{(payment==="paid"?0:1)+(duePaid?0:1)}</p></div></div></section>
@@ -546,15 +547,34 @@ export default function DemoApp({ logoUrl }: DemoAppProps) {
   const [teams, setTeamsState] = useState<TeamMap | null>(null);
 
   const [tour,setTour]=useState(false);
+  const [scene,setScene]=useState("");
+  const [mode,setMode]=useState("all");
+  const [caption,setCaption]=useState("");
   useEffect(()=>{
     if(!tour)return;
-    const steps:DemoView[]=["home","training","standings","stats","badges","cashbox"];
+    const steps:{view:DemoView;scene:string;caption:string}[]=[
+      {view:"home",scene:"home",caption:"Euer Training. Eure Liga."},
+      {view:"training",scene:"attendance",caption:"Wer ist heute dabei?"},
+      {view:"training",scene:"teams",caption:"Faire Teams auf Knopfdruck."},
+      {view:"training",scene:"result",caption:"Ergebnis erfassen."},
+      {view:"standings",scene:"table",caption:"Jedes Trainingsspiel zählt."},
+      {view:"stats",scene:"stats",caption:"Deine persönliche Saison."},
+      {view:"cashbox",scene:"cash-pay",caption:"Zahlung einfach melden."},
+      {view:"cashbox",scene:"cash-confirm",caption:"Kassenwart bestätigt."},
+      {view:"cashbox",scene:"beer",caption:"Bierkasse im Blick."},
+      {view:"cashbox",scene:"wheel",caption:"Das Glücksrad entscheidet."},
+      {view:"cashbox",scene:"dues",caption:"Mitgliedsbeiträge im Überblick."},
+    ];
+    const selected=mode==="all"?steps:mode==="training"?steps.slice(1,6):mode==="cashbox"?steps.slice(6,8):mode==="beer"?steps.slice(8,10):steps.slice(10);
     let i=0;
-    const show=()=>{setView(steps[i]);window.scrollTo({top:0,behavior:"instant"});if(steps[i]==="training")setTeamsState(buildBalancedTeams(DEMO_PLAYERS.filter(p=>DEFAULT_PRESENT_IDS.includes(p.id))));};
-    show();
-    const timer=setInterval(()=>{i++;if(i>=steps.length){setTour(false);return;}show();},5000);
-    return()=>clearInterval(timer);
-  },[tour]);
+    let scrollTimer:number|undefined;
+    const show=()=>{const step=selected[i];setView(step.view);setScene(step.scene);setCaption(step.caption);window.scrollTo({top:0,behavior:"instant"});
+      if(step.scene==="attendance"){setPresentIdsState(DEFAULT_PRESENT_IDS);setTeamsState(null);}
+      if(step.scene==="teams"||step.scene==="result"){setTeamsState(buildBalancedTeams(DEMO_PLAYERS.filter(p=>DEFAULT_PRESENT_IDS.includes(p.id))));scrollTimer=window.setTimeout(()=>document.getElementById(step.scene==="teams"?"demo-teams":"demo-result")?.scrollIntoView({behavior:"smooth",block:"center"}),350);}
+    };
+    show();const timer=setInterval(()=>{i++;if(i>=selected.length){setTour(false);return;}show();},4500);
+    return()=>{clearInterval(timer);if(scrollTimer!==undefined)clearTimeout(scrollTimer)};
+  },[tour,mode]);
   const selectedLabel = useMemo(() => NAV_ITEMS.find((item) => item.key === view)?.label ?? "Demo", [view]);
 
   return (
@@ -571,8 +591,8 @@ export default function DemoApp({ logoUrl }: DemoAppProps) {
       </div>
 
       <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
-        <button type="button" onClick={()=>setTour(v=>!v)} className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold">{tour?<Square className="h-4 w-4"/>:<Play className="h-4 w-4"/>}{tour?"Präsentation stoppen":"30-Sekunden-Überblick starten"}</button>
-        {view === "cashbox" ? <CashboxDemo/> : null}
+        <div className="mb-3 flex flex-wrap items-center gap-2"><select aria-label="Präsentation auswählen" value={mode} disabled={tour} onChange={e=>setMode(e.target.value)} className="rounded-xl border bg-white p-2 text-sm"><option value="all">Kompletter Überblick</option><option value="training">Training & Tabelle</option><option value="cashbox">Zahlungen</option><option value="beer">Bier & Glücksrad</option><option value="dues">Mitgliedsbeiträge</option></select><button type="button" onClick={()=>setTour(v=>!v)} className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold">{tour?<Square className="h-4 w-4"/>:<Play className="h-4 w-4"/>}{tour?"Präsentation stoppen":"Präsentation starten"}</button></div>{tour?<div className="sticky top-32 z-20 mb-4 rounded-xl bg-slate-950 p-3 text-center text-base font-black text-white">{caption}</div>:null}
+        {view === "cashbox" ? <CashboxDemo scene={tour?scene:undefined}/> : null}
         {view === "home" ? <HomeView onOpenTraining={() => setView("training")} /> : null}
         {view === "training" ? <TrainingView presentIds={presentIds} setPresentIds={setPresentIdsState} teams={teams} setTeams={setTeamsState} /> : null}
         {view === "standings" ? <StandingsView /> : null}
