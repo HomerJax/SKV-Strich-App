@@ -5,7 +5,7 @@ import BeerWorkflowHelp from "@/components/cashbox/BeerWorkflowHelp";
 import Link from "next/link";
 import Image from "next/image";
 import { ClipboardList, Landmark, Wallet } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { saveCashboxSetupAction } from "./actions";
 import CashboxPilotStructureSteps from "@/components/cashbox/CashboxPilotStructureSteps";
 import type { PilotCashboxStructure } from "@/lib/cashbox/pilot-structure";
@@ -130,6 +130,8 @@ export default function CashboxSetupWizard({
   );
   const [stepId, setStepId] = useState<StepId>(withIntroduction ? "intro_overview" : "welcome");
   const [manageMembershipDues, setManageMembershipDues] = useState(false);
+  // Advancing to the review step must never trigger the form action.
+  const saveClickArmed = useRef(false);
 
   const steps = useMemo<StepId[]>(() => {
     const result: StepId[] = withIntroduction
@@ -150,12 +152,14 @@ export default function CashboxSetupWizard({
   const stepName=stepNames[safeStepId];
 
   function goNext() {
+    saveClickArmed.current = false;
     const currentIndex = steps.indexOf(safeStepId);
     const next = steps[Math.min(currentIndex + 1, steps.length - 1)];
     setStepId(next);
   }
 
   function goBack() {
+    saveClickArmed.current = false;
     const currentIndex = steps.indexOf(safeStepId);
     const previous = steps[Math.max(currentIndex - 1, 0)];
     setStepId(previous);
@@ -178,7 +182,7 @@ export default function CashboxSetupWizard({
 
   return (
     <main className="fixed inset-0 z-[500] h-[100dvh] overflow-hidden bg-[#f5f6f8] text-slate-950">
-      <form action={saveCashboxSetupAction} onSubmit={event => { if (safeStepId !== "review") event.preventDefault(); }} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }} className="flex h-full min-h-0 flex-col">
+      <form action={saveCashboxSetupAction} onSubmit={event => { if (safeStepId !== "review" || !saveClickArmed.current) { event.preventDefault(); return; } saveClickArmed.current = false; }} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }} className="flex h-full min-h-0 flex-col">
         {penaltiesEnabled ? (
           <input type="hidden" name="penalties_enabled" value="on" />
         ) : null}
@@ -530,13 +534,16 @@ export default function CashboxSetupWizard({
 
             {safeStepId === "review" ? (
               <button
+                key="explicit-cashbox-save"
                 type="submit"
+                onClick={() => { saveClickArmed.current = true; }}
                 className="min-h-12 flex-[1.7] rounded-2xl bg-emerald-500 px-4 text-sm font-black text-white shadow-lg shadow-emerald-500/20"
               >
                 {isExistingSetup ? "Änderungen speichern" : "Einstellungen speichern"}
               </button>
             ) : (
               <button
+                key="advance-cashbox-wizard"
                 type="button"
                 onClick={goNext}
                 disabled={!canContinue}
