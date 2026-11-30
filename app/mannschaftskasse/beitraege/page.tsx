@@ -21,6 +21,12 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
   db.from("pilot_parent_club_team_links").select("owner_club_id").eq("target_club_id",ctx.clubId).eq("status","linked").maybeSingle()
  ]);
  if(error)throw new Error("Mitgliedsbeiträge konnten nicht geladen werden.");
+ const {data:parentTeamRows,error:parentTeamError}=scope.type==="parent"
+  ?await db.from("clubs").select("id,display_name,name").in("id",scope.clubIds).is("deleted_at",null)
+  :{data:[],error:null};
+ if(parentTeamError)throw new Error("Dachvereins-Mannschaften konnten nicht geladen werden.");
+ const parentTeamNames=(parentTeamRows??[]).map(t=>t.display_name||t.name||"Mannschaft");
+ const isCentralDues=scope.type==="parent"&&organizationMode.mode==="central";
  const entries=scope.canManage?(charges??[]):(charges??[]).filter(c=>c.user_id===scope.userId||(!c.user_id&&scope.type==="team"&&c.player_id===scope.playerId));
  const batchesMap=new Map((batches??[]).map(b=>[b.id,b]));
  const selectedBatch=(batches??[]).find(b=>String(b.id)===params?.batch)??batches?.[0]??null;
@@ -71,22 +77,27 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
  const notices:Record<string,string>={created:"Beiträge wurden erstellt.",reported:"Zahlung gemeldet. Die Bestätigung durch den Kassenwart steht noch aus.",confirmed:"Zahlung bestätigt.",rejected:"Zahlungsmeldung zurückgewiesen.",exempt:"Mitglied vom Beitrag befreit.","settings-saved":"Zahlungswege gespeichert.",forbidden:"Keine Berechtigung für diese Aktion.",invalid:"Aktion nicht möglich.","invalid-batch":"Bitte Titel, Betrag und Datum prüfen.","invalid-settings":"Bitte Zahlungslinks und IBAN prüfen.","no-players":"Keine aktiven Mitglieder gefunden.",error:"Speichern fehlgeschlagen. Bitte erneut versuchen.","mode-saved":"Verwaltungsart gespeichert.","mode-existing":"Verwaltungsart kann nicht geändert werden: Es existieren bereits Beitragsforderungen.","mode-blocked":"Die Beitragsverwaltung liegt auf der anderen Ebene."};
  return <main className="min-h-screen bg-[#f5f6f8] px-4 py-6 pb-28"><div className="mx-auto max-w-3xl space-y-4">
   <Link href="/mannschaftskasse" className="text-sm font-bold text-slate-500">← Mannschaftskasse</Link>
-  <header className="rounded-[26px] bg-slate-950 p-5 text-white"><span className="text-[11px] font-black uppercase tracking-widest text-sky-300">strikr · {scope.type==="parent"?"Dachverein":"Team"}</span><h1 className="mt-2 text-2xl font-black">Mitgliedsbeiträge</h1><p className="mt-2 text-sm text-slate-300">{scope.name} · {batchName}</p>
+  <header className="rounded-[26px] bg-slate-950 p-5 text-white"><span className="text-[11px] font-black uppercase tracking-widest text-sky-300">strikr · {scope.type==="parent"?"Dachverein":"Team"}</span><h1 className="mt-2 text-2xl font-black">{scope.type==="parent"?`Dachverein ${scope.name}`:"Mitgliedsbeiträge"}</h1><p className="mt-2 text-sm text-slate-300">{scope.type==="parent"?"Zentrale Mitgliedsbeiträge · "+batchName:scope.name+" · "+batchName}</p>{scope.type==="parent"?<p className="mt-2 text-xs leading-5 text-white/75">Gemeinsam für {parentTeamNames.join(" · ") || "die verknüpften Mannschaften"} · Ein Beitrag pro Mitglied, auch bei mehreren Teams.</p>:null}
    <div className="mt-4 grid grid-cols-3 gap-2">
-    <div className="rounded-2xl bg-white/10 p-3"><p className="text-[11px] text-white/65">Bezahlt</p><p className="mt-1 text-2xl font-black">{paid.length}</p></div>
-    <div className="rounded-2xl bg-white/10 p-3"><p className="text-[11px] text-white/65">Offen</p><p className="mt-1 text-2xl font-black">{open.length}</p></div>
-    <div className="rounded-2xl bg-amber-400/15 p-3"><p className="text-[11px] text-amber-200">Prüfen</p><p className="mt-1 text-2xl font-black">{reported.length}</p></div>
+    <div className="rounded-2xl bg-white/10 p-3"><p className="text-[11px] text-white/65">Bezahlt</p><p className="mt-1 text-2xl font-black">{scope.canManage?paid.length:overviewPaid}</p></div>
+    <div className="rounded-2xl bg-white/10 p-3"><p className="text-[11px] text-white/65">Offen</p><p className="mt-1 text-2xl font-black">{scope.canManage?open.length:overviewOpen}</p></div>
+    <div className="rounded-2xl bg-amber-400/15 p-3"><p className="text-[11px] text-amber-200">Prüfen</p><p className="mt-1 text-2xl font-black">{scope.canManage?reported.length:overviewReported}</p></div>
    </div>
    {selectedBatch?<p className="mt-3 text-xs text-white/70">Beitrag pro Mitglied: <b className="text-white">{formatCents(yearEntries[0]?.amount_cents??0)}</b> · {yearEntries.length} Mitglieder · {exempt.length} befreit</p>:null}
   </header>
+  {isCentralDues?<section className="rounded-2xl border border-sky-200 bg-white p-4">
+    <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Gemeinsame Beitragsverwaltung</p>
+    <h2 className="mt-1 text-lg font-black text-slate-950">Mitgliedsbeiträge im Dachverein</h2>
+    <p className="mt-1 text-sm leading-6 text-slate-600">Die Beitragsliste umfasst alle erfassten Mitglieder aus {parentTeamNames.join(" und ")||"den verknüpften Mannschaften"}. Jeder im Dachverein kann die Namen und Beitragsstände einsehen. Beiträge bearbeiten und Zahlungen bestätigen dürfen nur Berechtigte.</p>
+  </section>:null}
   {requested==="parent"?managementPanel:null}
   {(owned||linked)&&scope.type==="team"?<Link className="block rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900" href="/mannschaftskasse/beitraege?scope=parent">Zum Dachvereinsbeitrag wechseln ›</Link>:null}
   {scope.type==="parent"?<Link className="block rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold" href="/mannschaftskasse/beitraege">Zur Team-Beitragsverwaltung ›</Link>:null}
   {params?.notice?<p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold">{notices[params.notice]||"Aktion abgeschlossen."}</p>:null}
   {showTeamOverview&&selectedBatch?<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
    <div className="p-4">
-    <h2 className="text-lg font-black text-slate-950">Beitragsübersicht der Mannschaft</h2>
-    <p className="mt-1 text-sm text-slate-600">{selectedBatch.title} · Nur für angemeldete Mitglieder {scope.type==="parent"?"des Dachvereins und seiner Mannschaften":"dieser Mannschaft"}.</p>
+    <h2 className="text-lg font-black text-slate-950">{scope.type==="parent"?"Alle Mitglieder im Dachverein":"Beitragsübersicht der Mannschaft"}</h2>
+    <p className="mt-1 text-sm text-slate-600">{selectedBatch.title} · {scope.type==="parent"?"Gemeinsame Liste für "+(parentTeamNames.join(" und ")||"die verknüpften Mannschaften"):"Für Mitglieder dieser Mannschaft"}.</p>
     <div className="mt-4 grid grid-cols-3 gap-2 text-center">
      <div className="rounded-xl bg-slate-50 p-3"><strong className="block text-lg text-slate-950">{overviewPaid}</strong><span className="text-xs text-slate-600">Bezahlt</span></div>
      <div className="rounded-xl bg-slate-50 p-3"><strong className="block text-lg text-slate-950">{overviewOpen}</strong><span className="text-xs text-slate-600">Offen</span></div>
@@ -123,7 +134,7 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
    </form>
   </details>:null}
   {scope.canManage?<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-    <div className="p-4"><h2 className="text-lg font-black">Mitgliederliste</h2>
+    <div className="p-4"><h2 className="text-lg font-black">{scope.type==="parent"?"Alle Mitglieder im Dachverein":"Mitgliederliste"}</h2>
       <p className="mt-1 text-sm text-slate-500">{selectedBatch?selectedBatch.title+" · "+yearEntries.length+" Mitglieder":"Lege oben einen Jahresbeitrag fest. Danach erscheint hier die vollständige Mitgliederliste."}</p>
       {selectedBatch?<nav aria-label="Mitgliederstatus" className="mt-4 flex flex-wrap gap-2">
         {([{key:"all",label:"Alle",count:yearEntries.length},{key:"open",label:"Offen",count:open.length},{key:"reported",label:"Prüfen",count:reported.length},{key:"paid",label:"Bezahlt",count:paid.length},{key:"exempt",label:"Befreit",count:exempt.length}] as const).map(x=><Link key={x.key} href={listHref(selectedBatch.id,x.key)} className={`rounded-full border px-3 py-2 text-xs font-bold ${filter===x.key?"border-slate-950 bg-slate-950 text-white":"border-slate-200 bg-white text-slate-600"}`}>{x.label} {x.count}</Link>)}
