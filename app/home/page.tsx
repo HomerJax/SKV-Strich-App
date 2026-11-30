@@ -1010,7 +1010,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     <HomePullToRefresh>
       <main className="min-h-screen bg-slate-50 pb-24">
       <WhatsNewModal version="v0.2" />
-      {!isSupportView ? <CommunityAnnouncements clubId={clubId} /> : null}
+      {!isSupportView ? <CommunityAnnouncements clubId={clubId} userId={user.id} isAdmin={isAdmin} /> : null}
       {isAdmin && !isSupportView ? <TeamFairnessAdminLaunchModal /> : null}
       {clubId==="6944e5d9-9375-40f0-82d1-4992a55cefd4" && featureFlags.hall_of_fame_badges ? <GebersheimHallOfFameAnnouncement clubId={clubId} /> : null}
       <InsideStrikrChannelModal />
