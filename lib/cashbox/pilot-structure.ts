@@ -3,8 +3,8 @@ export const CASHBOX_PILOT_CLUB_ID = "12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60";
 export const isCashboxPilotClub = (clubId: string) => clubId === CASHBOX_PILOT_CLUB_ID;
 // Parent-club pilot uses its own allowlist; it must not unlock cashbox features.
 export const SKV_WF_CLUB_ID = "03906302-9696-44f3-876a-2efe03388064";
-export const isParentClubPilot = (clubId: string) =>
-  isCashboxPilotClub(clubId) || clubId === SKV_WF_CLUB_ID || clubId === SKV_AH_CLUB_ID;
+// Organization linking is available to every club; authorization remains role-based.
+export const isParentClubPilot = (clubId: string) => Boolean(clubId);
 // The SKV penalty flow is enabled separately: do not enable the other pilot
 // features (umbrella structure, accounts etc.) for SKV.
 export const SKV_AH_CLUB_ID = "108590d9-0877-4787-90a5-4679615b3b76";
