@@ -8,8 +8,7 @@ export const isParentClubPilot = (clubId: string) => Boolean(clubId);
 // The SKV penalty flow is enabled separately: do not enable the other pilot
 // features (umbrella structure, accounts etc.) for SKV.
 export const SKV_AH_CLUB_ID = "108590d9-0877-4787-90a5-4679615b3b76";
-export const isPenaltyWorkflowClub = (clubId: string) =>
-  isCashboxPilotClub(clubId) || clubId === SKV_AH_CLUB_ID;
+export const isPenaltyWorkflowClub = (clubId: string) => Boolean(clubId);
 
 export type PilotAccountKind = "bank" | "bank_subaccount" | "cash" | "paypal" | "sumup";
 
