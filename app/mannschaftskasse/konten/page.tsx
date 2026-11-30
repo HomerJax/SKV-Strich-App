@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireClub } from "@/lib/auth/guards";
 import { canManageClub } from "@/lib/auth/access";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getServerI18n } from "@/lib/i18n/server";
 import {
@@ -13,7 +14,7 @@ type Props = { searchParams?: Promise<{ saved?: string; error?: string }> };
 
 export default async function CashboxAccountsPage({ searchParams }: Props) {
   const ctx = await requireClub();
-  if (ctx.isSupportView || !isCashboxPilotClub(ctx.clubId) ||
+  if (ctx.isSupportView ||
       !canManageClub({ isPowerUser: ctx.isPowerUser, role: ctx.membership.role })) {
     redirect("/mannschaftskasse");
   }
@@ -21,6 +22,7 @@ export default async function CashboxAccountsPage({ searchParams }: Props) {
   const en = locale === "en";
   const q = await searchParams;
   const db = createAdminClient();
+  if (!(await getClubBillingAccess(db, ctx.clubId)).isPro) redirect("/mannschaftskasse");
   const { data, error } = await db.from("cashbox_pilot_structures")
     .select("config").eq("club_id", ctx.clubId).maybeSingle();
   if (error) throw new Error("Konteneinstellungen konnten nicht geladen werden.");
