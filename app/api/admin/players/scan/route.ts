@@ -52,7 +52,7 @@ export async function POST(request: Request) {
 
   // Vercel injects its rotating project OIDC token into deployed functions:
   // no OpenAI API key is necessary. Local/non-Vercel development can use AI_GATEWAY_API_KEY.
-  const gatewayToken = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+  const gatewayToken = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || request.headers.get("x-vercel-oidc-token");
   if (!gatewayToken) {
     return jsonError("KI-Anbindung derzeit nicht verfügbar. Bitte AI Gateway für dieses Vercel-Projekt aktivieren.", 503);
   }
