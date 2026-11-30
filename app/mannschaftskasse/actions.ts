@@ -492,7 +492,7 @@ export async function reportPenaltyAction(formData: FormData) {
   if (!target) redirect(url({ error: t("cashAction.playerNotFound") }));
 
   const billingAccess = await getClubBillingAccess(supabase, clubId);
-  const presetKey = billingAccess.isPro ? String(formData.get("preset") ?? "").trim() : "";
+  const presetKey = String(formData.get("preset") ?? "").trim();
   const { data: preset } = presetKey
     ? await supabase
         .from("penalty_rules")
