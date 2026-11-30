@@ -21,6 +21,8 @@ export async function pilotPenaltyAction(form:FormData) {
   if(action==="report"&&!access.player?.id) redirect(target+"?error=player");
 
   const db=createAdminClient();
+  const {data:penalty,error:lookupError}=await db.from("penalties").select("id").eq("club_id",access.clubId).eq("id",id).maybeSingle();
+  if(lookupError||!penalty) redirect(target+"?error=invalid");
   // Role + player ownership are rechecked in the same atomic DB transaction
   // before any cash ledger changes.
   const {error}=await db.rpc("pilot_penalty_transition",{
