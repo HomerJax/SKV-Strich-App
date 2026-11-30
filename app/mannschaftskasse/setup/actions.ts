@@ -6,6 +6,7 @@ import { canManageClub } from "@/lib/auth/access";
 import { requireClub } from "@/lib/auth/guards";
 import { parseEuroToCents } from "@/lib/cashbox/money";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
 import { isCashboxPilotClub, parsePilotCashboxStructure } from "@/lib/cashbox/pilot-structure";
 
 function setupUrl(params: Record<string, string> = {}) {
@@ -193,5 +194,9 @@ export async function saveCashboxSetupAction(formData: FormData) {
   revalidatePath("/profile");
   revalidatePath("/home");
 
+  if (formData.get("continue_to_dues") === "on") {
+    const mode = await getDuesOrganizationMode();
+    redirect(mode.hasParent && mode.mode === "central" ? "/mannschaftskasse/beitraege?scope=parent" : "/mannschaftskasse/beitraege");
+  }
   redirect("/mannschaftskasse");
 }
