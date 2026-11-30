@@ -1,31 +1,78 @@
 import Link from "next/link";
 import { requireCashboxAccess } from "@/lib/cashbox/access";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { formatCents } from "@/lib/cashbox/money";
+
+function money(amount: number) { return formatCents(amount); }
 
 export default async function MannschaftskassePage() {
-  const { canManageCashbox, canManageBeer, isClubAdmin } = await requireCashboxAccess();
-  const sections = [
-    { title: "Alle offenen Posten", description: "Offene Strafen und Bestätigungen", href: canManageCashbox ? "/admin/penalties?tab=penalties" : "/mannschaftskasse/strafen" },
-    { title: "Strafen-Rangliste", description: "Saisonwertung und ewige Tabelle", href: "/mannschaftskasse/strafen-statistik" },
-    { title: "Kabinenregeln", description: "Strafen und Glücksrad", href: canManageCashbox || isClubAdmin ? "/mannschaftskasse/kabinenregeln" : "/mannschaftskasse/strafen" },
-    { title: "Bierkasse", description: "Bier-Rangliste und Gönner", href: "/mannschaftskasse/bier-rangliste" },
-    ...(canManageBeer ? [{ title: "Bierzahlungen prüfen", description: "Buchungen und Zahlungseingänge", href: "/mannschaftskasse/bier" }] : []),
-    ...(canManageCashbox ? [
-      { title: "Beiträge & Kassenbuch", description: "Beiträge, Einnahmen und Ausgaben", href: "/admin/penalties?tab=contributions" },
-      { title: "Zahlungen & Konten", description: "Zahlungsübersicht und Konten", href: "/mannschaftskasse/zahlungen" },
-    ] : []),
+  const ctx = await requireCashboxAccess();
+  const db = createAdminClient();
+  const [{ data: club }, { data: transactions, error: txError }, { data: penalties, error: penaltyError }, { data: settlements }, { data: beer, error: beerError }, { data: dues }, { data: members }] = await Promise.all([
+    db.from("clubs").select("display_name,name").eq("id",ctx.clubId).maybeSingle(),
+    db.from("cash_transactions").select("id,amount_cents,title,kind,category,occurred_on").eq("club_id",ctx.clubId).order("created_at",{ascending:false}).limit(1000),
+    db.from("penalties").select("id,player_id,resolved_at,type").eq("club_id",ctx.clubId).is("resolved_at",null).order("created_at",{ascending:false}).limit(1000),
+    db.from("pilot_penalty_settlements").select("penalty_id,state").eq("club_id",ctx.clubId).limit(1000),
+    db.from("beer_consumptions").select("id,player_id,payment_status").eq("club_id",ctx.clubId).eq("payment_status","pending").limit(1000),
+    db.from("cash_contribution_members").select("player_id,status,amount_cents").eq("club_id",ctx.clubId).eq("status","open").limit(1000),
+    db.from("pilot_parent_club_team_links").select("owner_club_id,target_club_id,status").eq("owner_club_id",ctx.clubId).eq("status","linked").limit(25),
+  ]);
+  if (txError || penaltyError || beerError) console.error("Cashbox dashboard data error", txError?.message, penaltyError?.message, beerError?.message);
+  const review = new Map((settlements??[]).map(x=>[x.penalty_id,x.state]));
+  const openPenalties=(penalties??[]).filter(p=>!["confirmed","cancelled"].includes(review.get(p.id)??"open"));
+  const myPenaltyCount=openPenalties.filter(p=>p.player_id===ctx.player?.id).length;
+  const myBeerCount=(beer??[]).filter(p=>p.player_id===ctx.player?.id).length;
+  const myDues=(dues??[]).filter(p=>p.player_id===ctx.player?.id);
+  const ownOpen=myPenaltyCount+myBeerCount+myDues.length;
+  const posted=transactions??[];
+  const postedBalance=posted.reduce((sum,t)=>sum+t.amount_cents,0);
+  const hasFullLedger=posted.length<1000;
+  const needReview=openPenalties.filter(p=>review.get(p.id)==="reported").length+(beer??[]).length;
+  const clubName=club?.display_name||club?.name||"Dein Team";
+  const tiles=[
+    {title:"Offene Posten",detail:ctx.canManageCashbox?"Strafen und ausstehende Zahlungen prüfen":"Meine offenen Beträge und Aufgaben",href:"/mannschaftskasse/offen",accent:true},
+    {title:"Verlauf",detail:"Buchungen und Zahlungen nachvollziehen",href:"/mannschaftskasse/verlauf"},
+    {title:"Bierkasse",detail:"Rangliste, Gönner und Zahlungen",href:"/mannschaftskasse/bier-rangliste"},
+    {title:"Strafen",detail:"Kabinenregeln, Glücksrad und offene Strafen",href:"/mannschaftskasse/strafen"},
+    ...(ctx.canManageCashbox?[{title:"Beiträge",detail:"Umlagen und Beiträge verwalten",href:"/admin/penalties?tab=contributions"}]:[]),
+    ...(ctx.canManageBeer?[{title:"Bierzahlungen",detail:"Zahlungen kontrollieren und bestätigen",href:"/mannschaftskasse/bier"}]:[]),
   ];
-  return <main className="min-h-screen bg-[#f6f7f9] px-4 py-5 pb-28">
-    <div className="mx-auto max-w-2xl">
-      <Link href="/home" className="text-sm font-medium text-slate-500">← Home</Link>
-      <h1 className="mt-5 mb-5 text-2xl font-black tracking-tight text-slate-950">Mannschaftskasse</h1>
-      <nav aria-label="Mannschaftskasse" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        {sections.map((section,index)=><Link key={section.title} href={section.href}
-          className={`flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-slate-50 ${index?"border-t border-slate-100":""}`}>
-          <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold text-slate-950">{section.title}</span>
-            <span className="mt-0.5 block text-xs text-slate-500">{section.description}</span></span>
-          <span aria-hidden="true" className="text-xl font-light text-slate-400">›</span>
-        </Link>)}
-      </nav>
+  return <main className="min-h-screen bg-[#f5f6f8] px-4 py-6 pb-28">
+    <div className="mx-auto max-w-3xl space-y-5">
+      <Link href="/home" className="text-sm font-bold text-slate-500">← Home</Link>
+      <header className="rounded-[28px] bg-slate-950 px-5 py-6 text-white shadow-xl shadow-slate-900/10">
+        <p className="text-[11px] font-black uppercase tracking-[0.18em] text-sky-300">strikr · {clubName}</p>
+        <h1 className="mt-2 text-3xl font-black tracking-tight">Mannschaftskasse</h1>
+        <p className="mt-2 max-w-md text-sm text-slate-300">Alles Wichtige auf einen Blick. Bier, Strafen und Teamkasse bleiben getrennt.</p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-white/10 p-4">
+            <p className="text-xs text-white/65">{ctx.canManageCashbox?"Gebuchter Kassenstand":"Meine offenen Vorgänge"}</p>
+            <p className="mt-1 text-2xl font-black">{ctx.canManageCashbox?(hasFullLedger?money(postedBalance):"Im Verlauf"):ownOpen}</p>
+            {ctx.canManageCashbox?<p className="mt-1 text-[11px] text-white/60">{hasFullLedger?"Nur gebuchte Einnahmen und Ausgaben":"Mehr als 1.000 Buchungen – vollständigen Verlauf öffnen"}</p>:null}
+          </div>
+          <div className="rounded-2xl bg-white/10 p-4">
+            <p className="text-xs text-white/65">{ctx.canManageCashbox?"Zu prüfen":"Meine offenen Strafen"}</p>
+            <p className="mt-1 text-2xl font-black">{ctx.canManageCashbox?needReview:myPenaltyCount}</p>
+            <p className="mt-1 text-[11px] text-white/60">Details unter Offene Posten</p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {ctx.canManageCashbox?<Link href="/mannschaftskasse/buchen" className="rounded-xl bg-white px-4 py-3 text-sm font-black text-slate-950">+ Buchung erfassen</Link>:null}
+          <Link href="/mannschaftskasse/offen" className="rounded-xl border border-white/25 px-4 py-3 text-sm font-bold text-white">Offene Posten ansehen</Link>
+        </div>
+      </header>
+      <section>
+        <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-950">Deine Bereiche</h2><span className="text-xs text-slate-500">Tippen zum Öffnen</span></div>
+        <div className="grid gap-3 sm:grid-cols-2">{tiles.map(tile=><Link key={tile.title} href={tile.href} className="group flex min-h-28 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
+          <span><span className="block text-base font-black text-slate-950">{tile.title}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{tile.detail}</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
+        </Link>)}</div>
+      </section>
+      {ctx.canManageCashbox&&posted.length>0?<section className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="flex items-center justify-between"><h2 className="text-base font-black">Letzte Buchungen</h2><Link href="/mannschaftskasse/verlauf" className="text-xs font-bold text-sky-700">Alle ansehen</Link></div>
+        <div className="mt-3 divide-y divide-slate-100">{posted.slice(0,3).map(t=><div key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0"><span className="block truncate font-semibold">{t.title}</span><span className="text-xs text-slate-500">{t.category}</span></span><span className="shrink-0 font-black tabular-nums">{money(t.amount_cents)}</span></div>)}</div>
+      </section>:null}
+      {(members?.length??0)>0?<section className="rounded-2xl border border-slate-200 bg-white p-4"><h2 className="font-black">Dachverein</h2><p className="mt-1 text-sm text-slate-600">Die Mannschaften sind organisatorisch verknüpft. Ihre Kassen bleiben separat; hier wird nichts zusammengezählt.</p><Link className="mt-3 inline-block text-sm font-bold text-sky-700" href="/admin/organization">Mannschaften ansehen →</Link></section>:null}
+      {ctx.canManageCashbox?<Link href="/admin/penalties?tab=transactions" className="block text-center text-xs font-semibold text-slate-500 underline underline-offset-2">Erweiterte Kassenverwaltung</Link>:null}
     </div>
   </main>;
 }
