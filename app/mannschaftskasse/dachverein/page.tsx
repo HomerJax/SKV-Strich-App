@@ -8,7 +8,7 @@ export default async function DachvereinCashboxPage(){
  if(ctx.isSupportView) redirect("/mannschaftskasse");
  const db=createAdminClient();
  const {data:org,error:orgError}=await db.from("pilot_parent_clubs").select("name,admin_user_ids").eq("owner_club_id",ctx.clubId).maybeSingle();
- if(orgError||(!ctx.isPowerUser&&!org?.admin_user_ids?.includes(ctx.user.id))) redirect("/mannschaftskasse");
+ if(orgError||!org||(!ctx.isPowerUser&&!org.admin_user_ids?.includes(ctx.user.id))) redirect("/mannschaftskasse");
  const {data:links,error:linkError}=await db.from("pilot_parent_club_team_links").select("target_club_id,status").eq("owner_club_id",ctx.clubId).eq("status","linked");
  if(linkError)throw new Error("Dachvereins-Mannschaften konnten nicht geladen werden.");
  const clubIds=[ctx.clubId,...(links??[]).map(l=>l.target_club_id)];
