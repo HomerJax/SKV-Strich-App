@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { canManageClub } from "@/lib/auth/access";
 import { requireClub } from "@/lib/auth/guards";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import CashboxSetupWizard from "./CashboxSetupWizard";
 import { getDuesOrganizationMode } from "@/lib/cashbox/membership-dues";
@@ -59,7 +60,7 @@ export default async function Page({ searchParams }: Props) {
 
   const admin = createAdminClient();
   const duesMode = q?.intro === "1" ? await getDuesOrganizationMode() : null;
-  const cashboxPilot = isCashboxPilotClub(ctx.clubId);
+  const cashboxPilot = (await getClubBillingAccess(admin, ctx.clubId)).isPro;
   const [{ data: settings }, { data: playersData }, { data: managersData }, { data: pilotData }] =
     await Promise.all([
       admin
