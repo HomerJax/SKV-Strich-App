@@ -68,7 +68,7 @@ export default async function MannschaftskassePage() {
         <p className="text-[11px] font-black uppercase tracking-widest text-sky-700">Dachverein · {duesOrg.parentName}</p>
         <h2 className="mt-1 text-lg font-black text-slate-950">Mitgliedsbeiträge</h2>
         <p className="mt-1 text-sm text-slate-600">{duesOrg.mode==="central"?"Die Beiträge werden zentral im Dachverein verwaltet.":"Aktuell verwaltet jede Mannschaft ihre Beiträge selbst."}</p>
-        <Link href="/mannschaftskasse/beitraege?scope=parent" className="mt-3 inline-flex rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">{duesOrg.canConfigure?"Verwaltungsart festlegen →":"Dachverein-Beiträge ansehen →"}</Link>
+        <Link href={duesOrg.canConfigure?"/admin/organization#mitgliedsbeitraege":"/mannschaftskasse/beitraege?scope=parent"} className="mt-3 inline-flex rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">{duesOrg.canConfigure?"Verwaltungsart festlegen →":"Dachverein-Beiträge ansehen →"}</Link>
       </section> : null}
       <section>
         <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-950">Deine Bereiche</h2><span className="text-xs text-slate-500">Tippen zum Öffnen</span></div>
