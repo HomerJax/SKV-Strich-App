@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireClub } from "@/lib/auth/guards";
 import { canManageClub } from "@/lib/auth/access";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPenaltyWorkflowClub, isCashboxPilotClub, parsePilotCashboxStructure } from "@/lib/cashbox/pilot-structure";
 
@@ -39,6 +40,8 @@ export async function savePilotPenaltyPaymentsAction(form:FormData){
     !validUrl(payments.sumupUrl,["pay.sumup.com","checkout.sumup.com"],"/"))
    redirect(back+"?error=invalid");
  const db=createAdminClient();
+ const billing=await getClubBillingAccess(db,ctx.clubId);
+ if(!billing.isPro) redirect(back+"?error=pro");
  if(!isCashboxPilotClub(ctx.clubId)){
    // Crucial: fine-only config. Never read, copy, or write the Bierkasse fields.
    const {error}=await db.from("penalty_payment_settings").upsert({
