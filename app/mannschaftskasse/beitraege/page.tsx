@@ -49,7 +49,6 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
    <section className="rounded-2xl border border-sky-200 bg-white p-5"><h2 className="text-lg font-black">Mitgliedsbeiträge werden im Dachverein verwaltet</h2><p className="mt-2 text-sm leading-6 text-slate-600">{organizationMode.parentName} organisiert die Vereinsbeiträge zentral. Hier gibt es deshalb keine eigene Beitragsliste und keine Beitragseinstellungen. Bier-, Straf- und Mannschaftskasse bleiben weiterhin bei deinem Team.</p>
     <Link href="/mannschaftskasse/beitraege?scope=parent" className="mt-4 inline-block rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white">Zu den Mitgliedsbeiträgen im Dachverein</Link>
    </section>
-   {managementPanel}
   </div></main>;
  }
  if(organizationMode.hasParent&&requested==="parent"&&organizationMode.mode==="team"){
@@ -72,7 +71,7 @@ export default async function MemberDuesPage({searchParams}:{searchParams?:Promi
    </div>
    {selectedBatch?<p className="mt-3 text-xs text-white/70">Beitrag pro Mitglied: <b className="text-white">{formatCents(yearEntries[0]?.amount_cents??0)}</b> · {yearEntries.length} Mitglieder · {exempt.length} befreit</p>:null}
   </header>
-  {managementPanel}
+  {requested==="parent"?managementPanel:null}
   {(owned||linked)&&scope.type==="team"?<Link className="block rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900" href="/mannschaftskasse/beitraege?scope=parent">Zum Dachvereinsbeitrag wechseln ›</Link>:null}
   {scope.type==="parent"?<Link className="block rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold" href="/mannschaftskasse/beitraege">Zur Team-Beitragsverwaltung ›</Link>:null}
   {params?.notice?<p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold">{notices[params.notice]||"Aktion abgeschlossen."}</p>:null}
