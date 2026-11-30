@@ -108,12 +108,23 @@ export default async function MannschaftskassePage({searchParams}:{searchParams?
         <div className="mt-3 divide-y divide-slate-100">{posted.slice(0,3).map(t=><div key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0"><span className="block truncate font-semibold">{t.title}</span><span className="text-xs text-slate-500">{t.category}</span></span><span className="shrink-0 font-black tabular-nums">{money(t.amount_cents)}</span></div>)}</div>
       </section>:null}
       {(members?.length??0)>0?<section className="rounded-2xl border border-slate-200 bg-white p-4"><h2 className="font-black">Dachverein</h2><p className="mt-1 text-sm text-slate-600">Die Mannschaften sind organisatorisch verknüpft. Ihre Kassen bleiben separat; hier wird nichts zusammengezählt.</p><Link className="mt-3 inline-block text-sm font-bold text-sky-700" href="/mannschaftskasse/dachverein">Mannschaften ansehen →</Link></section>:null}
-      <div className="flex flex-wrap gap-3 text-xs font-semibold text-slate-600">
-        <Link href="/mannschaftskasse?guide=1#kassen-einfuehrung" className="underline underline-offset-2">Mannschaftskasse kennenlernen</Link>
-        {ctx.isClubAdmin?<Link href="/mannschaftskasse/setup?module=full" className="underline underline-offset-2">Kasseneinstellungen ändern</Link>:null}
-        {canTakeOpeningBalance?<Link href="/mannschaftskasse/anfangsbestand" className="underline underline-offset-2">Anfangsbestand übernehmen</Link>:null}
-      </div>
-      {ctx.canManageCashbox?<Link href="/admin/penalties?tab=transactions" className="block text-center text-xs font-semibold text-slate-500 underline underline-offset-2">Erweiterte Kassenverwaltung</Link>:null}
+      <section>
+        <h2 className="mb-3 text-lg font-black text-slate-950">Weitere Funktionen</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {ctx.isClubAdmin?<Link href="/mannschaftskasse/setup?module=full" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
+            <span><span className="block text-base font-black text-slate-950">Kasseneinstellungen</span><span className="mt-1 block text-xs leading-5 text-slate-500">Kassenwarte, Bereiche und Zahlungswege verwalten</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
+          </Link>:null}
+          <Link href="/mannschaftskasse?guide=1#kassen-einfuehrung" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
+            <span><span className="block text-base font-black text-slate-950">Mannschaftskasse kennenlernen</span><span className="mt-1 block text-xs leading-5 text-slate-500">Kurze Einführung für Spieler und Kassenwarte</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
+          </Link>
+          {canTakeOpeningBalance?<Link href="/mannschaftskasse/anfangsbestand" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
+            <span><span className="block text-base font-black text-slate-950">Anfangsbestand übernehmen</span><span className="mt-1 block text-xs leading-5 text-slate-500">Vorhandenes Guthaben einmalig erfassen</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
+          </Link>:null}
+          {ctx.canManageCashbox?<Link href="/admin/penalties?tab=transactions" className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-400">
+            <span><span className="block text-base font-black text-slate-950">Erweiterte Kassenverwaltung</span><span className="mt-1 block text-xs leading-5 text-slate-500">Buchungen und zusätzliche Kassenfunktionen</span></span><span aria-hidden className="text-2xl text-slate-400">›</span>
+          </Link>:null}
+        </div>
+      </section>
     </div>
   </main>;
 }
