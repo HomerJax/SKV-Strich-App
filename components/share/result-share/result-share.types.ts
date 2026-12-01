@@ -7,6 +7,9 @@ export type ExtendedResultShareData = ResultShareData & {
   locale?: AppLocale;
   sessionId: number;
   personalWinnerName?: string;
+  personalPhotoUrl?: string | null;
+  personalTeamName?: string;
+  personalGameCount?: number;
   tournamentWinnerName?: string;
   clubLogoUrl?: string | null;
   clubName?: string | null;
