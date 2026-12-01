@@ -10,6 +10,7 @@ export type ExtendedResultShareData = ResultShareData & {
   personalPhotoUrl?: string | null;
   personalTeamName?: string;
   personalGameCount?: number;
+  personalHighlight?: { kind: 'streak' | 'milestone' | 'first' | 'rate'; value: number };
   tournamentWinnerName?: string;
   clubLogoUrl?: string | null;
   clubName?: string | null;
