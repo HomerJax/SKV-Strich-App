@@ -25,5 +25,10 @@ export async function getPersonalWin(supabase: Client, clubId: string, player: A
   const members=await supabase.from("team_players").select("team_id").eq("player_id",player.id).in("team_id",[a,b]);
   if(members.error || members.data?.length!==1 || members.data[0].team_id!==(winsA>winsB?a:b))return null;
   const name=trimName(player.nickname?.trim() || player.first_name?.trim() || "strikr",24);
-  return {sessionId,name,goalsA:String(rows.length===1?first.goals_team_a:winsA),goalsB:String(rows.length===1?first.goals_team_b:winsB)};
+  const [profile, winnerTeam] = await Promise.all([
+    supabase.from("players").select("photo_path").eq("club_id",clubId).eq("id",player.id).maybeSingle(),
+    supabase.from("teams").select("name").eq("club_id",clubId).eq("session_id",sessionId).eq("id",winsA>winsB?a:b).maybeSingle(),
+  ]);
+  const photoUrl = profile.data?.photo_path ? supabase.storage.from("player-photos").getPublicUrl(profile.data.photo_path).data.publicUrl : null;
+  return {sessionId,name,photoUrl,teamName:winnerTeam.data?.name ?? undefined,gameCount:rows.length,goalsA:String(rows.length===1?first.goals_team_a:winsA),goalsB:String(rows.length===1?first.goals_team_b:winsB)};
 }
