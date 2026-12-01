@@ -121,11 +121,6 @@ function renderStrikrTopBadge({
         >
           strikr.team
         </div>
-        {data.personalWinnerName ? <div style={{display:"flex",position:"absolute",left:48,right:48,bottom:22,height:114,alignItems:"center",gap:22,borderTop:"1px solid rgba(255,255,255,0.22)",paddingTop:14,zIndex:25}}>
-          <div style={{display:"flex",width:92,height:92,borderRadius:46,overflow:"hidden",background:"#1e293b",border:"3px solid "+colorway.accent,alignItems:"center",justifyContent:"center",flexShrink:0}}>{data.personalPhotoUrl ? <img src={data.personalPhotoUrl} width={86} height={86} style={{width:86,height:86,objectFit:"cover"}} alt=""/> : <span style={{fontSize:38,fontWeight:900}}>{data.personalWinnerName.slice(0,2).toUpperCase()}</span>}</div>
-          <div style={{display:"flex",flexDirection:"column",flex:1,minWidth:0,gap:5}}><span style={{fontSize:42,fontWeight:900,letterSpacing:-1}}>{data.personalWinnerName}</span><span style={{fontSize:21,color:"rgba(255,255,255,0.72)",fontWeight:600}}>{data.locale==="en"?"TRAINING WIN":"TRAININGSSIEG"} · {data.date}</span></div>
-          {data.personalGameCount && data.personalGameCount>1 ? <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",fontSize:22,color:colorway.accent,fontWeight:800}}><span>{data.personalGameCount}</span><span>{data.locale==="en"?"GAMES":"SPIELE"}</span></div> : null}
-        </div> : null}
       </div>
     </div>
   );
@@ -311,7 +306,7 @@ export function SportsEditorialLayout({
             left: 0,
             right: 0,
             top: 330,
-            bottom: data.personalWinnerName ? 300 : 150,
+            bottom: 150,
             overflow: "hidden",
             background:
               "radial-gradient(circle at 50% 30%, rgba(30,41,59,0.78), #0F172A 72%)",
@@ -389,7 +384,7 @@ export function SportsEditorialLayout({
             position: "absolute",
             left: 58,
             right: 58,
-            bottom: data.personalWinnerName ? 155 : 22,
+            bottom: 22,
             justifyContent: "space-between",
             alignItems: "flex-end",
             gap: 28,
@@ -428,8 +423,8 @@ export function SportsEditorialLayout({
           <div
             style={{
               display: "flex",
-              width: data.personalWinnerName ? 490 : 560,
-              maxWidth: data.personalWinnerName ? 490 : 560,
+              width: 560,
+              maxWidth: 560,
               textAlign: "right",
               justifyContent: "flex-end",
               fontSize: 42,
@@ -441,7 +436,7 @@ export function SportsEditorialLayout({
               textShadow: `0 0 28px ${colorway.accentGlow}`,
             }}
           >
-            {data.personalWinnerName ? (data.personalTeamName || (data.locale === "en" ? "WINNER" : "SIEGER")) : data.tournamentWinnerName ?? getShortHeadline(copy.headline, data.sessionId)}
+            {data.personalWinnerName ? `${data.personalWinnerName} · ${data.locale === "en" ? "WINNER" : "SIEGER"}` : data.tournamentWinnerName ?? getShortHeadline(copy.headline, data.sessionId)}
           </div>
         </div>
       </div>
