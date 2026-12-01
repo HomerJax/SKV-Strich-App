@@ -428,8 +428,8 @@ export function SportsEditorialLayout({
           <div
             style={{
               display: "flex",
-              width: 490,
-              maxWidth: 490,
+              width: data.personalWinnerName ? 490 : 560,
+              maxWidth: data.personalWinnerName ? 490 : 560,
               textAlign: "right",
               justifyContent: "flex-end",
               fontSize: 42,
