@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import ResultShareCard from "./ResultShareCard";
+import PersonalWinnerCard from "./PersonalWinnerCard";
 import type { ExtendedResultShareData } from "./result-share.types";
 
 const PILOT_ID = "12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60";
@@ -39,6 +40,7 @@ export function StorySizeCanvas({
 }
 
 export function ResultStoryShareCard({ data }: { data: ExtendedResultShareData }) {
+  if (data.personalWinnerName) return <PersonalWinnerCard data={data} story/>;
   return (
     <StorySizeCanvas background="#020617">
       <ResultShareCard data={data} />
