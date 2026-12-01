@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { createClient } from "@/lib/supabase/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { getBaseShareBranding } from "@/lib/share/brand";
 import ResultShareCard from "@/components/share/result-share/ResultShareCard";
@@ -20,6 +21,14 @@ export async function GET(request:Request){
   let photo:string|null=null;
   try{photo="data:image/png;base64,"+(await fs.readFile(path.join(process.cwd(),"public/dev/mock-winner-story.png"))).toString("base64")}catch{}
   const data:ExtendedResultShareData={sessionId:1001,title:"Ergebnis",subtitle:"Trainingsabend",date:"26.11.2026",goalsA:"8",goalsB:"5",teamAName:"Team Blau",teamBName:"Team Weiß",winnerLabel:"Team Blau gewinnt",winnerPhotoUrl:photo,branding,clubName:branding.clubName,strikrLogoUrl:branding.appLogoUrl,clubPrimaryColor:"#2563eb",locale:"de",personalWinnerName:kind.startsWith("personal")?"Max":undefined,personalTeamName:"Team Blau",personalGameCount:1,tournamentWinnerName:kind==="tournament"?"Team Blau":undefined};
+  if(kind.startsWith("personal") && ctx.player && ctx.activeClubId && ctx.player.club_id===ctx.activeClubId && ctx.player.user_id===ctx.user.id){
+    const db=await createClient();
+    const {data:profile}=await db.from("players").select("photo_path,first_name,nickname").eq("id",ctx.player.id).eq("club_id",ctx.activeClubId).maybeSingle();
+    if(profile){
+      data.personalWinnerName=(profile.nickname?.trim() || profile.first_name?.trim() || "Max").slice(0,24);
+      data.personalPhotoUrl=profile.photo_path ? db.storage.from("player-photos").getPublicUrl(profile.photo_path).data.publicUrl : null;
+    }
+  }
   const headers={"Cache-Control":"private, no-store"};
   if(kind==="lineup"){
     const players=(names:string[])=>names.map((name,i)=>({id:String(i),name}));
