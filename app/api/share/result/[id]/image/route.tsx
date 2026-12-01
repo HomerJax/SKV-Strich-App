@@ -1,5 +1,7 @@
 import { getAuthContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
+import { getPersonalHighlight } from "@/lib/share/personal-highlight";
+import type { ExtendedResultShareData } from "@/components/share/result-share/result-share.types";
 import { getPersonalWin } from "@/lib/share/personal-win";
 import { ImageResponse } from "next/og";
 import { cachedShareImage, shareImageKey, shareImageSourceKey } from "@/lib/share/image-render-cache";
@@ -23,6 +25,7 @@ export async function GET(
       localeFromAcceptLanguage(request.headers.get("accept-language"));
     const personal = url.searchParams.get("personal") === "1";
     let personalWinnerName: string | undefined;
+    let personalHighlight: ExtendedResultShareData['personalHighlight'];
     let personalScore: {goalsA:string;goalsB:string;photoUrl?:string|null;teamName?:string;gameCount?:number} | undefined;
     if (personal) {
       const ctx = await getAuthContext();
@@ -30,10 +33,11 @@ export async function GET(
       const win = await getPersonalWin(await createClient(),ctx.activeClubId,ctx.player,Number(id));
       if (!win) return new Response("Forbidden", {status:403,headers:{"Cache-Control":"no-store"}});
       personalWinnerName=win.name; personalScore=win;
+      if(win.seasonId && win.date && win.completedAt) personalHighlight=await getPersonalHighlight(await createClient(),ctx.activeClubId,ctx.player.id,win.seasonId,win.date,Number(id)).catch(()=>undefined);
     }
     const baseData = await getResultShareData(id, locale);
     if(personalScore && (personalScore.goalsA!==baseData.goalsA || personalScore.goalsB!==baseData.goalsB)) return new Response("Result changed", {status:409,headers:{"Cache-Control":"no-store"}});
-    const data = {...baseData,personalWinnerName,personalPhotoUrl:personalScore?.photoUrl,personalTeamName:personalScore?.teamName,personalGameCount:personalScore?.gameCount};
+    const data = {...baseData,personalWinnerName,personalPhotoUrl:personalScore?.photoUrl,personalTeamName:personalScore?.teamName,personalGameCount:personalScore?.gameCount,personalHighlight};
 
     const story = url.searchParams.get("format") === "story";
     if (story && !personal && !isStorySharePilotClub(data.clubId)) {
