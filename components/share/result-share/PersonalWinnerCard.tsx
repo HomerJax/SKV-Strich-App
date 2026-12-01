@@ -1,32 +1,35 @@
 /* eslint-disable @next/next/no-img-element */
 import type { ExtendedResultShareData } from "./result-share.types";
+import { pickResultShareColorway } from "./result-share.colorways";
 
 export default function PersonalWinnerCard({data,story=false}:{data:ExtendedResultShareData;story?:boolean}) {
   const name=data.personalWinnerName || "strikr";
   const en=data.locale==="en";
   const logo=data.strikrLogoUrl || data.branding.appLogoUrl;
   const club=data.clubName || data.branding.clubName;
-  const accent="#baf36a";
+  const color=pickResultShareColorway(data.sessionId);
   const team=data.personalTeamName || (en?"Winning team":"Siegerteam");
-  const focusX=Math.max(0,Math.min(1,data.winnerPhotoFocusX??0.5));
-  const focusY=Math.max(0,Math.min(1,data.winnerPhotoFocusY??0.5));
-  const zoom=Math.max(0.75,Math.min(2.5,data.winnerPhotoZoom??1))*100;
-  return <div style={{display:"flex",flexDirection:"column",width:1080,height:story?1920:1350,background:"#101511",color:"#f8faf5",padding:story?"285px 54px 285px":"48px 54px",overflow:"hidden"}}>
-    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:30}}>
-      <div style={{display:"flex",flexDirection:"column",gap:6}}><span style={{fontSize:24,letterSpacing:3,fontWeight:800,color:accent}}>{en?"MY TRAINING WIN":"MEIN TRAININGSSIEG"}</span><span style={{fontSize:24,color:"#b7c0b7"}}>{club}</span></div>
-      <div style={{display:"flex",alignItems:"center",gap:10}}>{logo?<img src={logo} width={52} height={52} style={{borderRadius:12}} alt="strikr"/>:null}<span style={{fontSize:34,fontWeight:900}}>strikr</span></div>
-    </div>
-    <div style={{display:"flex",alignItems:"center",gap:28,marginBottom:34}}>
-      <div style={{display:"flex",width:174,height:174,borderRadius:87,border:"3px solid "+accent,background:"#29372b",overflow:"hidden",alignItems:"center",justifyContent:"center",flexShrink:0}}>{data.personalPhotoUrl?<img src={data.personalPhotoUrl} width={168} height={168} style={{width:168,height:168,objectFit:"cover"}} alt={name}/>:<span style={{fontSize:62,fontWeight:900,color:accent}}>{name.slice(0,2).toUpperCase()}</span>}</div>
-      <div style={{display:"flex",flexDirection:"column",flex:1,minWidth:0,gap:12}}>
-        <span style={{fontSize:name.length>20?46:name.length>14?56:72,fontWeight:900,letterSpacing:-2,lineHeight:1.04}}>{name}</span>
-        <div style={{display:"flex",alignItems:"center",gap:16,fontSize:30,fontWeight:700,color:"#c4cdc3"}}><span>{team}</span><span style={{color:accent,fontSize:40,fontWeight:900}}>{data.goalsA}:{data.goalsB}</span></div>
-        <span style={{fontSize:23,color:"#a6b0a7"}}>{data.date}</span>
+  return <div style={{display:"flex",width:1080,height:story?1920:1350,background:"#020617",position:"relative",color:"white"}}>
+    <div style={{display:"flex",position:"absolute",left:20,top:story?305:20,width:1040,height:1310,overflow:"hidden",borderRadius:32,background:"#020617"}}>
+      <div style={{display:"flex",position:"absolute",top:0,left:0,width:1040,height:310,background:color.topBackground}}/>
+      <div style={{display:"flex",position:"absolute",left:40,right:40,top:26,height:70,alignItems:"center",justifyContent:"space-between"}}>
+        <div style={{display:"flex",flexDirection:"column",gap:4}}><span style={{fontSize:21,fontWeight:700,letterSpacing:2}}>{en?"MY TRAINING WIN":"MEIN TRAININGSSIEG"}</span><span style={{fontSize:23}}>{club}</span></div>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>{logo?<img src={logo} width={48} height={48} style={{borderRadius:10}} alt="strikr"/>:null}<span style={{fontSize:32,fontWeight:900}}>strikr</span></div>
       </div>
+      <div style={{display:"flex",position:"absolute",left:40,right:40,top:116,height:160,alignItems:"center",gap:25}}>
+        <div style={{display:"flex",width:150,height:150,borderRadius:18,background:"#172033",alignItems:"center",justifyContent:"center",flexShrink:0,overflow:"hidden"}}>
+          {data.personalPhotoUrl?<img src={data.personalPhotoUrl} width={150} height={150} style={{width:150,height:150,objectFit:"cover",borderRadius:18}} alt={name}/>:<span style={{fontSize:58,fontWeight:900}}>{name.slice(0,2).toUpperCase()}</span>}
+        </div>
+        <div style={{display:"flex",flexDirection:"column",flex:1,minWidth:0,gap:10}}><span style={{fontSize:name.length>20?46:name.length>14?58:86,fontWeight:900,letterSpacing:-2,lineHeight:1}}>{name}</span><span style={{fontSize:27,fontWeight:700}}>{team} · {data.date}</span></div>
+      </div>
+      <div style={{display:"flex",position:"absolute",left:0,top:310,width:1040,height:790,background:"#101827",alignItems:"center",justifyContent:"center"}}>
+        {data.winnerPhotoUrl?<img src={data.winnerPhotoUrl} width={1040} height={790} style={{width:1040,height:790,objectFit:"contain"}} alt={en?"Winning team":"Siegerteam"}/>:<span style={{fontSize:32,color:"#94a3b8"}}>{en?"No team photo available":"Kein Siegerfoto vorhanden"}</span>}
+      </div>
+      <div style={{display:"flex",position:"absolute",left:38,right:38,top:1110,height:132,alignItems:"center",justifyContent:"space-between"}}>
+        <span style={{fontSize:130,fontWeight:900,lineHeight:1,letterSpacing:-5,color:color.accent}}>{data.goalsA}:{data.goalsB}</span>
+        <span style={{fontSize:38,fontWeight:900,color:color.accent}}>{en?"WON.":"GEWONNEN."}</span>
+      </div>
+      <div style={{display:"flex",position:"absolute",left:42,right:42,bottom:22,justifyContent:"space-between",fontSize:22,color:"#cbd5e1"}}><span>@getstrikr</span><span style={{color:color.accent,fontWeight:800}}>strikr.team</span></div>
     </div>
-    <div style={{display:"flex",position:"relative",flex:1,minHeight:0,overflow:"hidden",borderRadius:24,background:"#1b231d",alignItems:"center",justifyContent:"center"}}>
-      {data.winnerPhotoUrl?<img src={data.winnerPhotoUrl} width={972} height={800} style={{position:"absolute",left:((100-zoom)*focusX)+"%",top:((100-zoom)*focusY)+"%",width:zoom+"%",height:zoom+"%",objectFit:"contain"}} alt={en?"Winning team":"Siegerteam"}/>:<span style={{fontSize:32,color:"#a6b0a7"}}>{en?"Winning team":"Siegerfoto"}</span>}
-    </div>
-    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",paddingTop:22,fontSize:22,color:"#a6b0a7"}}><span>@getstrikr</span><span style={{color:accent,fontWeight:800}}>strikr.team</span></div>
   </div>;
 }
