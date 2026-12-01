@@ -23,7 +23,7 @@ export async function GET(
       localeFromAcceptLanguage(request.headers.get("accept-language"));
     const personal = url.searchParams.get("personal") === "1";
     let personalWinnerName: string | undefined;
-    let personalScore: {goalsA:string;goalsB:string} | undefined;
+    let personalScore: {goalsA:string;goalsB:string;photoUrl?:string|null;teamName?:string;gameCount?:number} | undefined;
     if (personal) {
       const ctx = await getAuthContext();
       if (!ctx.user || !ctx.activeClubId || !ctx.player || !ctx.memberships.some(m=>m.club_id===ctx.activeClubId && m.user_id===ctx.user?.id && m.id!=="__power_user__")) return new Response("Forbidden", {status:403,headers:{"Cache-Control":"no-store"}});
@@ -33,7 +33,7 @@ export async function GET(
     }
     const baseData = await getResultShareData(id, locale);
     if(personalScore && (personalScore.goalsA!==baseData.goalsA || personalScore.goalsB!==baseData.goalsB)) return new Response("Result changed", {status:409,headers:{"Cache-Control":"no-store"}});
-    const data = {...baseData,personalWinnerName};
+    const data = {...baseData,personalWinnerName,personalPhotoUrl:personalScore?.photoUrl,personalTeamName:personalScore?.teamName,personalGameCount:personalScore?.gameCount};
 
     const story = url.searchParams.get("format") === "story";
     if (story && !personal && !isStorySharePilotClub(data.clubId)) {
