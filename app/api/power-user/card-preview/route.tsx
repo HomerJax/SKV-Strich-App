@@ -19,7 +19,7 @@ export async function GET(request:Request){
   const branding={...await getBaseShareBranding(),clubName:"1. FC Beispiel"};
   let photo:string|null=null;
   try{photo="data:image/png;base64,"+(await fs.readFile(path.join(process.cwd(),"public/dev/mock-winner-story.png"))).toString("base64")}catch{}
-  const data:ExtendedResultShareData={sessionId:1001,title:"Ergebnis",subtitle:"Trainingsabend",date:"26.11.2026",goalsA:"8",goalsB:"5",teamAName:"Team Blau",teamBName:"Team Weiß",winnerLabel:"Team Blau gewinnt",winnerPhotoUrl:photo,branding,clubName:branding.clubName,strikrLogoUrl:branding.appLogoUrl,clubPrimaryColor:"#2563eb",locale:"de",personalWinnerName:kind.startsWith("personal")?"Max":undefined,tournamentWinnerName:kind==="tournament"?"Team Blau":undefined};
+  const data:ExtendedResultShareData={sessionId:1001,title:"Ergebnis",subtitle:"Trainingsabend",date:"26.11.2026",goalsA:"8",goalsB:"5",teamAName:"Team Blau",teamBName:"Team Weiß",winnerLabel:"Team Blau gewinnt",winnerPhotoUrl:photo,branding,clubName:branding.clubName,strikrLogoUrl:branding.appLogoUrl,clubPrimaryColor:"#2563eb",locale:"de",personalWinnerName:kind.startsWith("personal")?"Max":undefined,personalTeamName:"Team Blau",personalGameCount:1,tournamentWinnerName:kind==="tournament"?"Team Blau":undefined};
   const headers={"Cache-Control":"private, no-store"};
   if(kind==="lineup"){
     const players=(names:string[])=>names.map((name,i)=>({id:String(i),name}));
