@@ -9,6 +9,8 @@ export default function PersonalWinnerCard({data,story=false}:{data:ExtendedResu
   const club=data.clubName || data.branding.clubName;
   const color=pickResultShareColorway(data.sessionId);
   const team=data.personalTeamName || (en?"Winning team":"Siegerteam");
+  const h=data.personalHighlight;
+  const highlight=h?.kind==="streak"?(en?`${h.value} WINS IN A ROW`:`${h.value}. SIEG IN FOLGE`):h?.kind==="milestone"?(en?`${h.value} SEASON WINS`:`${h.value}. SAISONSIEG`):h?.kind==="first"?(en?"FIRST SEASON WIN.":"ERSTER SAISONSIEG."):h?.kind==="rate"?(en?`${h.value}% WIN RATE`:`${h.value} % SIEGQUOTE`):null;
   return <div style={{display:"flex",width:1080,height:story?1920:1350,background:"#020617",position:"relative",color:"white"}}>
     <div style={{display:"flex",position:"absolute",left:20,top:story?305:20,width:1040,height:1310,overflow:"hidden",borderRadius:32,background:"#020617"}}>
       <div style={{display:"flex",position:"absolute",top:0,left:0,width:1040,height:310,background:color.topBackground}}/>
@@ -27,7 +29,7 @@ export default function PersonalWinnerCard({data,story=false}:{data:ExtendedResu
       </div>
       <div style={{display:"flex",position:"absolute",left:38,right:38,top:1110,height:132,alignItems:"center",justifyContent:"space-between"}}>
         <span style={{fontSize:156,fontWeight:900,lineHeight:1,letterSpacing:-5,color:color.accent}}>{data.goalsA}:{data.goalsB}</span>
-        <span style={{fontSize:48,fontWeight:900,color:color.accent,letterSpacing:-1}}>{en?"MY NIGHT.":"MEIN ABEND."}</span>
+        <span style={{fontSize:highlight?40:48,fontWeight:900,color:color.accent,letterSpacing:-1}}>{highlight || (en?"MY NIGHT.":"MEIN ABEND.")}</span>
       </div>
       <div style={{display:"flex",position:"absolute",left:42,right:42,bottom:22,justifyContent:"space-between",fontSize:22,color:"#cbd5e1"}}><span>@getstrikr</span><span style={{color:color.accent,fontWeight:800}}>strikr.team</span></div>
     </div>
