@@ -8,7 +8,7 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 export async function getPersonalWin(supabase: Client, clubId: string, player: AuthPlayer | null, sessionId: number) {
   if (!player || player.club_id !== clubId || !player.user_id || !Number.isSafeInteger(sessionId) || sessionId <= 0) return null;
   const [session, attendance, results] = await Promise.all([
-    supabase.from("sessions").select("id,type,session_mode").eq("id",sessionId).eq("club_id",clubId).maybeSingle(),
+    supabase.from("sessions").select("id,type,session_mode,season_id,date,completed_at").eq("id",sessionId).eq("club_id",clubId).maybeSingle(),
     supabase.from("session_players").select("player_id").eq("session_id",sessionId).eq("player_id",player.id).maybeSingle(),
     supabase.from("results").select("team_a_id,team_b_id,goals_team_a,goals_team_b").eq("session_id",sessionId).order("game_no",{ascending:true}),
   ]);
@@ -30,5 +30,5 @@ export async function getPersonalWin(supabase: Client, clubId: string, player: A
     supabase.from("teams").select("name").eq("club_id",clubId).eq("session_id",sessionId).eq("id",winsA>winsB?a:b).maybeSingle(),
   ]);
   const photoUrl = profile.data?.photo_path ? supabase.storage.from("player-photos").getPublicUrl(profile.data.photo_path).data.publicUrl : null;
-  return {sessionId,name,photoUrl,teamName:winnerTeam.data?.name ?? undefined,gameCount:rows.length,goalsA:String(rows.length===1?first.goals_team_a:winsA),goalsB:String(rows.length===1?first.goals_team_b:winsB)};
+  return {sessionId,name,photoUrl,teamName:winnerTeam.data?.name ?? undefined,gameCount:rows.length,seasonId:session.data.season_id,date:session.data.date,completedAt:session.data.completed_at,goalsA:String(rows.length===1?first.goals_team_a:winsA),goalsB:String(rows.length===1?first.goals_team_b:winsB)};
 }
