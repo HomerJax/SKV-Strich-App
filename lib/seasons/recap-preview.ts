@@ -93,12 +93,35 @@ export async function loadSeasonRecap(){
  const ownStats=tally.get(me.id)||{...zero(),sessions:0};
  const formatPairs=(m:Map<number,RecordStats>)=>[...m].map(([id,r])=>({name:display(map.get(id)!),...r,games:games(r),rate:pct(r)})).sort((a,b)=>b.wins-a.wins||b.games-a.games);
  const duo=formatPairs(pairs),duels=formatPairs(opponents);
- const eligible=rows.filter(r=>games(tally.get(r.player_id)!)>=5);
+ const eligible=rows.filter(r=>games(tally.get(r.player_id)!)>=10);
  const bestRate=Math.max(0,...eligible.map(r=>pct(tally.get(r.player_id)!)));
  const leaders=rows.filter(r=>r.rank===1).map(r=>r.player_id);
  const award=(title:string,ids:number[],value:string)=>({title,names:ids.map(id=>display(map.get(id)!)),value,personal:ids.includes(me.id)});
  const topWins=Math.max(0,...rows.map(r=>r.wins)),topAttendance=Math.max(0,...rows.map(r=>r.sessions));
- const awards=[...(topWins?[award("Meiste Siege",rows.filter(r=>r.wins===topWins).map(r=>r.player_id),topWins+" Siege")]:[]),...(topAttendance?[award("Meiste Einsätze",rows.filter(r=>r.sessions===topAttendance).map(r=>r.player_id),topAttendance+" Trainings")]:[]),...(eligible.length?[award("Beste Siegquote (mind. 5 Spiele)",eligible.filter(r=>pct(tally.get(r.player_id)!)===bestRate).map(r=>r.player_id),bestRate.toFixed(1).replace(".",",")+" %")]:[])];
+ const awards=[...(topWins?[award("Meiste Siege",rows.filter(r=>r.wins===topWins).map(r=>r.player_id),topWins+" Siege")]:[]),...(topAttendance?[award("Meiste Einsätze",rows.filter(r=>r.sessions===topAttendance).map(r=>r.player_id),topAttendance+" Trainings")]:[]),...(eligible.length?[award("Beste Siegquote (mind. 10 Spiele)",eligible.filter(r=>pct(tally.get(r.player_id)!)===bestRate).map(r=>r.player_id),bestRate.toFixed(1).replace(".",",")+" %")]:[])];
+ // Optional fun award based on confirmed beer bookings, not open or cancelled payments.
+ const beerSettings=await db.from("club_settings").select("beerkasse_enabled").eq("club_id",club.id).maybeSingle();
+ if(beerSettings.error)console.error("Season recap beer settings unavailable",beerSettings.error.message);
+ if(beerSettings.data?.beerkasse_enabled&&season.start_date&&season.end_date){
+  try{
+   const counts=new Map<number,number>();
+   const dateFormatter=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
+   const earliest=new Date(Date.parse(season.start_date+"T00:00:00Z")-86400000).toISOString();
+   const cutoff=today<season.end_date?today:season.end_date;
+   const latest=new Date(Date.parse(cutoff+"T00:00:00Z")+2*86400000).toISOString();
+   for(let page=0;;page++){
+    const beers=check(await db.from("beer_consumptions").select("player_id,quantity,created_at").eq("club_id",club.id).eq("payment_status","paid").is("cancelled_at",null).gte("created_at",earliest).lt("created_at",latest).lte("created_at",new Date().toISOString()).order("id").range(page*500,page*500+499));
+    for(const entry of beers){
+     const day=dateFormatter.format(new Date(entry.created_at));
+     if(day<season.start_date||day>cutoff||!map.has(entry.player_id)||map.get(entry.player_id)?.is_guest===true)continue;
+     counts.set(entry.player_id,(counts.get(entry.player_id)||0)+Number(entry.quantity||0));
+    }
+    if(beers.length<500)break;
+   }
+   const max=Math.max(0,...counts.values());
+   if(max>0)awards.push(award("🍺 Bierbauch des Jahres",[...counts].filter(([,n])=>n===max).map(([id])=>id),max+" bestätigte Biere"));
+  }catch(error){console.error("Season recap beer award unavailable",error);}
+ }
  const prior=seasons.find(s=>s.id!==season.id&&s.start_date&&season.start_date&&s.start_date<season.start_date);
  const compare=(id:number)=>{const ss=sessions.filter(s=>s.season_id===id);const st=zero();for(const s of ss)for(const r of bySession.get(s.id)||[]){const a=members.get(r.team_a_id!)?.has(me.id)||false,b=members.get(r.team_b_id!)?.has(me.id)||false;if(a===b)continue;const d=(r.goals_team_a!-r.goals_team_b!)*(a?1:-1);st[d>0?"wins":d<0?"losses":"draws"]++;}return {...st,sessions:ss.filter(s=>attendance.get(s.id)?.has(me.id)).length};};
  const career=sessions.reduce((sum,s)=>sum+(attendance.get(s.id)?.has(me.id)?1:0),0);
