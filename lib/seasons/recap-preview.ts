@@ -100,7 +100,7 @@ export async function loadSeasonRecap(){
  const topWins=Math.max(0,...rows.map(r=>r.wins)),topAttendance=Math.max(0,...rows.map(r=>r.sessions));
  const awards=[...(topWins?[award("Meiste Siege",rows.filter(r=>r.wins===topWins).map(r=>r.player_id),topWins+" Siege")]:[]),...(topAttendance?[award("Meiste Einsätze",rows.filter(r=>r.sessions===topAttendance).map(r=>r.player_id),topAttendance+" Trainings")]:[]),...(eligible.length?[award("Beste Siegquote (mind. 10 Spiele)",eligible.filter(r=>pct(tally.get(r.player_id)!)===bestRate).map(r=>r.player_id),bestRate.toFixed(1).replace(".",",")+" %")]:[])];
  // Optional fun award based on confirmed beer bookings, not open or cancelled payments.
- let beer:{own:number;rank:number|null;total:number;participants:number;leaders:string[];leaderCount:number}|null=null;
+ let beer:{own:number;rank:number|null;total:number;participants:number;leaders:string[];leaderCount:number;leaderProfiles:{name:string;photo:string|null;personal:boolean}[]}|null=null;
  const beerSettings=await db.from("club_settings").select("beerkasse_enabled").eq("club_id",club.id).maybeSingle();
  if(beerSettings.error)console.error("Season recap beer settings unavailable",beerSettings.error.message);
  if(beerSettings.data?.beerkasse_enabled&&season.start_date&&season.end_date){
@@ -122,7 +122,7 @@ export async function loadSeasonRecap(){
    const max=Math.max(0,...counts.values());
    const ownCount=counts.get(me.id)||0;
    const leaderIds=[...counts].filter(([,n])=>n===max&&max>0).map(([id])=>id);
-   beer={own:ownCount,rank:ownCount>0?1+[...counts.values()].filter(n=>n>ownCount).length:null,total:[...counts.values()].reduce((a,b)=>a+b,0),participants:counts.size,leaders:leaderIds.map(id=>display(map.get(id)!)),leaderCount:max};
+   beer={own:ownCount,rank:ownCount>0?1+[...counts.values()].filter(n=>n>ownCount).length:null,total:[...counts.values()].reduce((a,b)=>a+b,0),participants:counts.size,leaders:leaderIds.map(id=>display(map.get(id)!)),leaderCount:max,leaderProfiles:leaderIds.map(id=>{const p=map.get(id)!;return {name:display(p),photo:p.photo_path?db.storage.from("player-photos").getPublicUrl(p.photo_path).data.publicUrl:null,personal:id===me.id};})};
    if(max>0)awards.push(award("🍺 Bierbauch des Jahres",leaderIds,max+" bestätigte Biere"));
   }catch(error){console.error("Season recap beer award unavailable",error);}
  }
