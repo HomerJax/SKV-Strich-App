@@ -24,7 +24,7 @@ export async function loadSeasonRecap(){
  const ownClubIds=own.map(p=>p.club_id).filter(Boolean);
  if(!ownClubIds.length)return null;
  const clubs=check(await db.from("clubs").select("id,name,display_name").in("id",ownClubIds).is("deleted_at",null));
- const club=clubs.find(c=>c.id===ctx.activeClubId)||clubs.find(c=>/SKV Rutesheim/i.test(c.display_name||c.name||""))||clubs[0];
+ const club=clubs.find(c=>/SKV Rutesheim.*(Ü32|AH)/i.test(c.display_name||c.name||""))||clubs.find(c=>c.id===ctx.activeClubId)||clubs[0];
  if(!club)return null;
  const me=own.find(p=>p.club_id===club.id)!;
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -67,7 +67,7 @@ export async function loadSeasonRecap(){
  const matches:{date:string;for:number;against:number;outcome:"wins"|"draws"|"losses"}[]=[];
  let attendanceRun=0,maxAttendance=0,winRun=0,maxWins=0,lossRun=0,maxLosses=0;
  const row=(id:number)=>{if(!tally.has(id))tally.set(id,{...zero(),sessions:0});return tally.get(id)!};
- const rankRows=()=>addRanks([...tally].filter(([id])=>map.get(id)?.is_guest!==true).map(([id,r])=>({player_id:id,name:display(map.get(id)!),first_name:map.get(id)?.first_name,last_name:map.get(id)?.last_name,nickname:map.get(id)?.nickname,wins:r.wins,sessions:r.sessions,mvps:0,currentWinStreak:0,currentLossStreak:0,currentAttendanceStreak:0})));
+ const rankRows=()=>addRanks([...tally].filter(([id,r])=>map.get(id)?.is_guest!==true&&(r.sessions>0||r.wins>0)).map(([id,r])=>({player_id:id,name:display(map.get(id)!),first_name:map.get(id)?.first_name,last_name:map.get(id)?.last_name,nickname:map.get(id)?.nickname,wins:r.wins,sessions:r.sessions,mvps:0,currentWinStreak:0,currentLossStreak:0,currentAttendanceStreak:0})));
  const pair=(m:Map<number,RecordStats>,id:number,outcome:keyof RecordStats)=>{if(id===me.id||map.get(id)?.is_guest===true)return;const x=m.get(id)||zero();x[outcome]++;m.set(id,x);};
  for(const s of scoped){
   const present=attendance.get(s.id)||new Set<number>();
