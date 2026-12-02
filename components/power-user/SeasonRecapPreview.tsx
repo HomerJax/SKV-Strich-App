@@ -2,11 +2,12 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, X, Share2, Trophy, Crown, RotateCcw, Flame, Swords, CalendarDays } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Share2, Trophy, RotateCcw, Flame, Swords, CalendarDays } from "lucide-react";
 import { toBlob } from "html-to-image";
 import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
 import { getBadgeDefinition } from "@/lib/badges/catalog";
 import type { RecapData } from "@/lib/seasons/recap-preview";
+import SeasonChampionTrophy from "@/components/awards/SeasonChampionTrophy";
 
 const baseTitles = ["Saisonabschluss","Saisonmeister","Eure Besten","Deine Anwesenheit","Deine Bilanz","Deine Form","Dein Tabellenverlauf","Dein bestes Duo","Deine Mitspieler","Deine Gegner","Deine Rekorde","Dein Saisonmoment","Saison-Badges","Karriere-Badges","Deine Entwicklung","Deine Saisonkarte"];
 const panel = "rounded-2xl border border-white/10 bg-white/[0.045] p-4";
@@ -41,6 +42,7 @@ export default function SeasonRecapPreview({data=null}:{data?:RecapData|null}){
  if(data?.beer)slides.push({title:"Deine Bierbilanz",index:16});
  const titles=slides.map(s=>s.title);
  const [step,setStep]=useState(0);
+ const [testChampion,setTestChampion]=useState(false);
  const [opened,setOpened]=useState(true);
  const [badge,setBadge]=useState<string|null>(null);
  const [busy,setBusy]=useState(false);
@@ -90,11 +92,19 @@ export default function SeasonRecapPreview({data=null}:{data?:RecapData|null}){
  const currentForm=d.trend.slice(-5),recentWins=currentForm.filter(x=>x===1).length;
  const firstRank=d.ranks[0]??null,lastRank=d.rank;
  const personal=d.leaders.some(x=>x.personal);
+ const showChampionMoment=personal||testChampion;
  const ownAvatar=d.photo?<img src={d.photo} alt={name} className="h-16 w-16 rounded-full object-cover border border-white/15"/>:<Avatar name={name}/>;
  const activeSlide=slides[step];
  switch(activeSlide?.index){
  case 0:return <><div className={eyebrow}>{d.season} · {d.club}</div><Trophy className="h-20 w-20 text-amber-300"/><h1 className="text-5xl font-black leading-none tracking-[-.055em]">Das war eure Saison.</h1><p className="text-slate-300">Vorschau auf Basis der abgeschlossenen Trainings bis {d.today.split("-").reverse().join(".")}. Die Saison läuft noch.</p><StatRows rows={[["Trainings",num(d.trainings)],["Gewertete Spiele",num(d.teamGames)],["Spieler in der Tabelle",num(d.players)]]}/></>;
- case 1:return <><div className={eyebrow}>Vorläufige Tabellenführung</div><Crown className="h-20 w-20 text-amber-300"/><h1 className={heading}>{personal?"Yes. Du führst.":"Ganz oben."}</h1>{d.leaders.length?d.leaders.map((l,i)=><div key={i} className={panel+" flex items-center gap-3"}>{l.personal?ownAvatar:<Avatar name={l.name}/>}<div><div className="text-xl font-black">{l.name}</div><div className="text-amber-300 text-sm">Platz 1 · {l.wins} Siege · {l.sessions} Einsätze</div></div></div>):<p>Noch keine Tabelle vorhanden.</p>}<p className="text-sm text-slate-400">Der endgültige Titel wird erst beim offiziellen Saisonabschluss vergeben.</p></>;
+ case 1:return <><div className={eyebrow}>Saison {year} · {d.club} · Vorschau</div>{d.leaders.length?<>
+ <h1 className="text-center text-4xl font-black leading-none tracking-tight text-amber-300">{showChampionMoment?"YES. SAISONSIEG.":"Unser Saisonmeister."}</h1>
+ <SeasonChampionTrophy year={d.year}/>
+ {d.leaders.map((l,i)=><div key={i} className={panel+" flex items-center gap-3"}>{l.personal?ownAvatar:l.photo?<img src={l.photo} alt={l.name} className="h-14 w-14 rounded-full object-cover"/>:<Avatar name={l.name}/>}<div><div className="text-xl font-black">{l.name}</div><div className="text-amber-300 text-sm">Platz 1 · {l.wins} Siege · {l.sessions} Einsätze</div></div></div>)}
+ {showChampionMoment&&<div className="text-center text-sm font-bold text-amber-200">Dein Titel. Dein Pokal. Dein Moment.</div>}
+ {!personal&&<button data-no-export="true" className="rounded-xl border border-amber-300/30 p-3 text-sm font-bold text-amber-100" onClick={()=>setTestChampion(v=>!v)}>{testChampion?"Zur gemeinsamen Ansicht":"Persönlichen Sieger-Moment testen"}</button>}
+ </>:<p>Noch keine Tabelle vorhanden.</p>}<p className="text-center text-xs text-slate-400">Vorläufig · Der Titel wird erst beim offiziellen Saisonabschluss vergeben.</p></>;
+
  case 2:return <><div className={eyebrow}>Zwischenstand Saison-Awards</div><h1 className={heading}>Eure Besten.</h1>{d.awards.filter(a=>!a.title.includes("Bierbauch")).map(a=><div key={a.title} className={panel}><div className="text-xs uppercase tracking-wide text-amber-300">{a.title}</div><div className="font-black">{a.names.join(" · ")}</div><div className="text-sm text-slate-300">{a.value}{a.personal?" · Du bist dabei!":""}</div></div>)}{!d.awards.length&&<p>Noch keine Auswertung möglich.</p>}</>;
  case 3:return <><div className={eyebrow}>{name} · Deine Anwesenheit</div><h1 className={heading}>Du warst dabei.</h1><Big value={num(o.sessions)} label={"von "+d.trainings+" abgeschlossenen Trainings"}/><div className="h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-cyan-300" style={{width:(d.trainings?100*o.sessions/d.trainings:0)+"%"}}/></div><StatRows rows={[["Teilnahmequote",rate(o.sessions,d.trainings)],["Nicht teilgenommen",num(Math.max(0,d.trainings-o.sessions))],["Längste Serie",d.maxAttendance+" Trainings"]]}/></>;
  case 4:return <><div className={eyebrow}>Deine Ergebnisse</div><h1 className={heading}>Deine Bilanz.</h1><Big value={rate(o.wins,n)} label="Siegquote"/><div className="flex h-3 overflow-hidden rounded-full bg-white/10">{[["bg-emerald-400",o.wins],["bg-slate-400",o.draws],["bg-rose-400",o.losses]].map(([c,v])=><div key={c} className={String(c)} style={{width:(n?100*Number(v)/n:0)+"%"}}/>)}</div><div className="grid grid-cols-3 gap-2 text-center">{[[o.wins,"Siege"],[o.draws,"Remis"],[o.losses,"Niederlagen"]].map(([v,l])=><div key={l} className={panel+" !p-2"}><div className="text-2xl font-black">{v}</div><div className="text-xs text-slate-300">{l}</div></div>)}</div><StatRows rows={[["Gewertete Spiele",num(n)],["Tabellenplatz",num(d.rank)]]}/></>;
