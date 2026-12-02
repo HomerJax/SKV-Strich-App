@@ -8,7 +8,7 @@ import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
 import { getBadgeDefinition } from "@/lib/badges/catalog";
 import type { RecapData } from "@/lib/seasons/recap-preview";
 
-const titles = ["Saisonabschluss","Saisonmeister","Eure Besten","Deine Anwesenheit","Deine Bilanz","Deine Form","Dein Tabellenverlauf","Dein bestes Duo","Deine Mitspieler","Deine Gegner","Deine Rekorde","Dein Saisonmoment","Saison-Badges","Karriere-Badges","Deine Entwicklung","Deine Saisonkarte"];
+const baseTitles = ["Saisonabschluss","Saisonmeister","Eure Besten","Deine Anwesenheit","Deine Bilanz","Deine Form","Dein Tabellenverlauf","Dein bestes Duo","Deine Mitspieler","Deine Gegner","Deine Rekorde","Dein Saisonmoment","Saison-Badges","Karriere-Badges","Deine Entwicklung","Deine Saisonkarte"];
 const panel = "rounded-2xl border border-white/10 bg-white/[0.045] p-4";
 const eyebrow = "text-xs font-bold uppercase tracking-[.2em] text-slate-400";
 const heading = "text-3xl sm:text-4xl font-black tracking-tight leading-[1.05]";
@@ -30,6 +30,7 @@ function Trend({values,rank=false}:{values:number[];rank?:boolean}) {
  </svg>;
 }
 export default function SeasonRecapPreview({data=null}:{data?:RecapData|null}){
+ const titles=data?.beer?[...baseTitles,"Deine Bierbilanz"]:baseTitles;
  const [step,setStep]=useState(0);
  const [opened,setOpened]=useState(true);
  const [badge,setBadge]=useState<string|null>(null);
@@ -39,7 +40,7 @@ export default function SeasonRecapPreview({data=null}:{data?:RecapData|null}){
  const card=useRef<HTMLDivElement>(null);
  const next=()=>{setBadge(null);setNotice("");setStep(s=>Math.min(titles.length-1,s+1));};
  const prev=()=>{setBadge(null);setNotice("");setStep(s=>Math.max(0,s-1));};
- useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==="ArrowRight")setStep(s=>Math.min(titles.length-1,s+1));if(e.key==="ArrowLeft")setStep(s=>Math.max(0,s-1));if(e.key==="Escape"){setBadge(null);setOpened(false);}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[]);
+ useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==="ArrowRight")setStep(s=>Math.min(titles.length-1,s+1));if(e.key==="ArrowLeft")setStep(s=>Math.max(0,s-1));if(e.key==="Escape"){setBadge(null);setOpened(false);}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[titles.length]);
  const name=data?.name||"Spieler";
  const year=data?.year||data?.season||"";
  const fmt=(n:number)=>n.toLocaleString("de-DE",{maximumFractionDigits:1});
@@ -81,6 +82,7 @@ export default function SeasonRecapPreview({data=null}:{data?:RecapData|null}){
  case 12:return <><div className={eyebrow}>Deine Sammlung · {year}</div><h1 className={heading}>{d.seasonBadges.length} Saison-Badges.</h1><p className="text-sm text-slate-300">Tatsächlich vergebene Badges. Tippe auf ein Badge für seine Karte.</p>{d.seasonBadges.length?badges(d.seasonBadges):<p>Für diese Saison sind noch keine Badges freigeschaltet.</p>}</>;
  case 13:return <><div className={eyebrow}>Saisonübergreifend</div><h1 className={heading}>Deine Karriere.</h1><Big value={num(d.career)} label="Trainingsteilnahmen insgesamt" accent/><p className="text-sm text-slate-300">{d.newCareerBadges.length} in dieser Saison gespeicherte neue Karriere-Badges</p>{d.careerBadges.length?badges(d.careerBadges,true):<p>Noch keine Karriere-Badges gespeichert.</p>}<StatRows rows={[["Gewonnene Einzelspiele (Karriere)",num(d.careerWins)]]}/></>;
  case 14:return <><div className={eyebrow}>Saisonübergreifender Vergleich</div><h1 className={heading}>Deine Entwicklung.</h1>{d.prior?<><StatRows rows={[[d.prior.name,d.prior.sessions+" Einsätze"],[d.season,o.sessions+" Einsätze"]]}/><div className={panel+" flex h-36 items-end justify-around gap-6"}>{[[d.prior.name,d.prior.sessions],[d.season,o.sessions]].map(([yr,v],i)=><div key={i} className="flex h-full flex-1 flex-col justify-end text-center"><strong>{v}</strong><div className="mx-auto w-12 rounded-t-lg bg-cyan-300/80" style={{height:Math.max(0,80*Number(v)/Math.max(1,o.sessions,d.prior!.sessions))+"%"}}/><span className="text-xs text-slate-300">{yr}</span></div>)}</div><StatRows rows={[[d.prior.name+" · Siegquote",rate(d.prior.wins,d.prior.wins+d.prior.draws+d.prior.losses)],[d.season+" · Siegquote",rate(o.wins,n)]]}/><p className="text-xs text-slate-400">Absolute Werte; unterschiedliche Saisonlängen möglich.</p></>:<p>Noch keine frühere Saison zum Vergleich vorhanden.</p>}</>;
+ case 16:return <><div className={eyebrow}>Die dritte Halbzeit · {year}</div><div className="text-6xl" aria-hidden="true">🍺</div><h1 className={heading}>Deine Bierbilanz.</h1>{d.beer?<><Big value={num(d.beer.own)} label="Bestätigte Bierbuchungen" accent/><StatRows rows={[["Dein Platz in der Bier-Rangliste",num(d.beer.rank)],["Spieler mit bestätigten Buchungen",num(d.beer.participants)],["Buchungen in der Mannschaft (Biere)",num(d.beer.total)]]}/>{d.beer.leaders.length>0&&<div className={panel}><div className={eyebrow}>Bierbauch des Jahres · Zwischenstand</div><div className="mt-2 text-xl font-black text-amber-300">{d.beer.leaders.join(" · ")}</div><p className="text-sm text-slate-300">{d.beer.leaderCount} bestätigte Biere</p></div>}<p className="text-xs text-slate-400">Basis: bestätigte Buchungen der Saison, keine Aussage über tatsächlich konsumierte Getränke.</p></>:<p>Keine Bierstatistik verfügbar.</p>}</>;
  default:return <><div className={eyebrow}>Meine Saison · {year}</div><div className="flex items-center gap-3">{ownAvatar}<div><h1 className={heading}>{name}.</h1><p className="text-sm text-slate-300">{d.club}</p></div></div><Big value={num(o.sessions)} label="Einsätze"/><StatRows rows={[["Siege",num(o.wins)],["Siegquote",rate(o.wins,n)],["Tabellenplatz",num(d.rank)],["Saison-Badges",num(d.seasonBadges.length)],["Neue Karriere-Badges",num(d.newCareerBadges.length)]]}/><p className="text-lg font-black text-cyan-300">Auf die nächste Saison.</p></>;
  }
  }
