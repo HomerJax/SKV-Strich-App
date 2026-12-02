@@ -5,11 +5,12 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page() {
+export default async function Page({searchParams}:{searchParams?:Promise<{view?:string}>}) {
   await requirePowerUser();
   try {
     const data = await loadSeasonRecap();
-    if(data) return <SeasonRecapPreview data={data}/>;
+    const params=await searchParams;
+    if(data) return <SeasonRecapPreview data={data} startAtChampion={params?.view==="champion"}/>;
     return <main className="p-6"><Link href="/power-user">← Power User</Link><p className="mt-4">Für dein eigenes Spielerprofil wurde keine Saison gefunden.</p></main>;
   } catch(error) {
     console.error("Season recap preview failed",error);
