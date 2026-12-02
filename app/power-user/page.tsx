@@ -271,6 +271,7 @@ export default async function PowerUserPage({ searchParams }: { searchParams: Pr
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <KpiCard href="/power-user/season-recap" label="Deine Saison." value="Vorschau" description="Interaktiver Saisonrückblick mit Sieger-Moment, persönlichen Statistiken, Original-Badges und Sharecards." icon={<Sparkles className="h-6 w-6"/>} detailsLabel={detailsLabel}/>
           <KpiCard href="/power-user/share-cards" label="Karten-Galerie" value="Vorschau" description="Siegercards, persönliche Siegercards, MVP, Teamaufstellung, Tabellen und weitere Designs ansehen." icon={<Award className="h-6 w-6"/>} detailsLabel={detailsLabel}/>
           <KpiCard href="/power-user/permissions" label="Berechtigungen" value="Rollenmatrix" description="Pro Verein prüfen, wer Admin, Trainingsleiter oder Spieler ist und welche Aktionen erlaubt sind." icon={<Shield className="h-6 w-6" />} detailsLabel={detailsLabel} />
           <KpiCard
