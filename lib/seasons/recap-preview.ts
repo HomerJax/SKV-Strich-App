@@ -100,6 +100,7 @@ export async function loadSeasonRecap(){
  const topWins=Math.max(0,...rows.map(r=>r.wins)),topAttendance=Math.max(0,...rows.map(r=>r.sessions));
  const awards=[...(topWins?[award("Meiste Siege",rows.filter(r=>r.wins===topWins).map(r=>r.player_id),topWins+" Siege")]:[]),...(topAttendance?[award("Meiste Einsätze",rows.filter(r=>r.sessions===topAttendance).map(r=>r.player_id),topAttendance+" Trainings")]:[]),...(eligible.length?[award("Beste Siegquote (mind. 10 Spiele)",eligible.filter(r=>pct(tally.get(r.player_id)!)===bestRate).map(r=>r.player_id),bestRate.toFixed(1).replace(".",",")+" %")]:[])];
  // Optional fun award based on confirmed beer bookings, not open or cancelled payments.
+ let beer:{own:number;rank:number|null;total:number;participants:number;leaders:string[];leaderCount:number}|null=null;
  const beerSettings=await db.from("club_settings").select("beerkasse_enabled").eq("club_id",club.id).maybeSingle();
  if(beerSettings.error)console.error("Season recap beer settings unavailable",beerSettings.error.message);
  if(beerSettings.data?.beerkasse_enabled&&season.start_date&&season.end_date){
@@ -119,7 +120,10 @@ export async function loadSeasonRecap(){
     if(beers.length<500)break;
    }
    const max=Math.max(0,...counts.values());
-   if(max>0)awards.push(award("🍺 Bierbauch des Jahres",[...counts].filter(([,n])=>n===max).map(([id])=>id),max+" bestätigte Biere"));
+   const ownCount=counts.get(me.id)||0;
+   const leaderIds=[...counts].filter(([,n])=>n===max&&max>0).map(([id])=>id);
+   beer={own:ownCount,rank:ownCount>0?1+[...counts.values()].filter(n=>n>ownCount).length:null,total:[...counts.values()].reduce((a,b)=>a+b,0),participants:counts.size,leaders:leaderIds.map(id=>display(map.get(id)!)),leaderCount:max};
+   if(max>0)awards.push(award("🍺 Bierbauch des Jahres",leaderIds,max+" bestätigte Biere"));
   }catch(error){console.error("Season recap beer award unavailable",error);}
  }
  const prior=seasons.find(s=>s.id!==season.id&&s.start_date&&season.start_date&&s.start_date<season.start_date);
@@ -128,6 +132,6 @@ export async function loadSeasonRecap(){
  const careerWins=sessions.reduce((sum,s)=>sum+(bySession.get(s.id)||[]).filter(r=>{const a=members.get(r.team_a_id!)?.has(me.id)||false,b=members.get(r.team_b_id!)?.has(me.id)||false;return a!==b&&(a?r.goals_team_a!>r.goals_team_b!:r.goals_team_b!>r.goals_team_a!)}).length,0);
  const best=matches.filter(m=>m.outcome==="wins").sort((a,b)=>(b.for-b.against)-(a.for-a.against))[0]||null;
  const photo=(me.photo_path?db.storage.from("player-photos").getPublicUrl(me.photo_path).data.publicUrl:null);
- return {club:club.display_name||club.name||"Verein",season:season.name,year:getSeasonYearLabel(season.start_date,season.end_date),today,name:display(me as Player),photo,trainings:scoped.length,teamGames:scoped.reduce((n,s)=>n+(bySession.get(s.id)?.length||0),0),players:rows.length,own:ownStats,leaders:leaders.map(id=>({name:display(map.get(id)!),wins:tally.get(id)!.wins,sessions:tally.get(id)!.sessions,personal:id===me.id})),awards,rank:rows.find(r=>r.player_id===me.id)?.rank??null,ranks,trend,duo,duels,maxAttendance,maxWins,maxLosses,best,seasonBadges:achievements.filter(a=>a.season_ref==="season:"+season.id).map(a=>a.badge_key),careerBadges:achievements.filter(a=>a.season_ref==="career").map(a=>a.badge_key),newCareerBadges:achievements.filter(a=>a.season_ref==="career"&&!!season.start_date&&a.earned_at.slice(0,10)>=season.start_date&&a.earned_at.slice(0,10)<=today).map(a=>a.badge_key),career,careerWins,prior:prior?{name:prior.name,...compare(prior.id)}:null};
+ return {beer,club:club.display_name||club.name||"Verein",season:season.name,year:getSeasonYearLabel(season.start_date,season.end_date),today,name:display(me as Player),photo,trainings:scoped.length,teamGames:scoped.reduce((n,s)=>n+(bySession.get(s.id)?.length||0),0),players:rows.length,own:ownStats,leaders:leaders.map(id=>({name:display(map.get(id)!),wins:tally.get(id)!.wins,sessions:tally.get(id)!.sessions,personal:id===me.id})),awards,rank:rows.find(r=>r.player_id===me.id)?.rank??null,ranks,trend,duo,duels,maxAttendance,maxWins,maxLosses,best,seasonBadges:achievements.filter(a=>a.season_ref==="season:"+season.id).map(a=>a.badge_key),careerBadges:achievements.filter(a=>a.season_ref==="career").map(a=>a.badge_key),newCareerBadges:achievements.filter(a=>a.season_ref==="career"&&!!season.start_date&&a.earned_at.slice(0,10)>=season.start_date&&a.earned_at.slice(0,10)<=today).map(a=>a.badge_key),career,careerWins,prior:prior?{name:prior.name,...compare(prior.id)}:null};
 }
 export type RecapData=NonNullable<Awaited<ReturnType<typeof loadSeasonRecap>>>;
