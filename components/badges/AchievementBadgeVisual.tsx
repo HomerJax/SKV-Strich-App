@@ -96,7 +96,7 @@ export default function AchievementBadgeVisual({
           alt=""
           aria-hidden="true"
           draggable={false}
-          className="pointer-events-none relative z-10 block max-w-none select-none object-contain"
+          className={`pointer-events-none relative z-10 block max-w-none select-none object-contain ${badgeKey === "attendance_streak_5" ? "saturate-0" : ""}`}
           style={{ width: px * 1.34, height: px * 1.34 }}
         />
       ) : (
@@ -114,7 +114,9 @@ export default function AchievementBadgeVisual({
         <span className="pointer-events-none absolute left-1/2 top-[77%] z-20 flex w-[112%] -translate-x-1/2 flex-col items-center" aria-label={`${attendanceDisplay.title}${seasonYear ? ` · Saison ${seasonYear}` : ""}`}>
           <span className="relative flex h-[23px] w-full items-center justify-center">
             <img src={`/badges/achievements/plinth-${attendanceDisplay.plate}.svg`} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-fill" />
-            <span className="relative z-10 max-w-[88%] truncate text-[8px] font-black tracking-[-0.02em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,.95)]">{attendanceDisplay.title}</span>
+            <svg viewBox="0 0 100 23" className="relative z-10 h-full w-full overflow-visible" aria-hidden="true">
+              <text x="50" y="12" dominantBaseline="central" textAnchor="middle" fill="white" fontSize="9" fontWeight="900" textLength={Math.min(77, attendanceDisplay.title.length * 5.6)} lengthAdjust="spacingAndGlyphs" paintOrder="stroke" stroke="#111827" strokeWidth=".65">{attendanceDisplay.title}</text>
+            </svg>
           </span>
           {seasonYear ? <span className="relative -mt-[3px] rounded-b-md border-x border-b border-white/25 bg-slate-950/90 px-3 py-[1px] text-[9px] font-black leading-tight text-white">{seasonYear}</span> : null}
         </span>
