@@ -16,7 +16,7 @@ export default function SeasonChampionTrophy({year}:{year:string|null}){
   media.addEventListener("change",sync);
   return()=>media.removeEventListener("change",sync);
  },[]);
- return <div className="relative mx-auto w-full max-w-[330px] overflow-hidden rounded-2xl bg-[#080f1c]" aria-label="Goldener Saisonpokal, erster Platz">
+ return <div data-season-trophy={base+".mp4"} className="relative mx-auto w-full max-w-[330px] overflow-hidden rounded-2xl bg-[#080f1c]" aria-label="Goldener Saisonpokal, erster Platz">
   <img src={base+".png"} alt="Goldener Fußballschuh auf einem Pokalsockel" className="block h-auto w-full" />
   {animate&&!failed&&<video ref={video} data-no-export="true" aria-hidden="true" src={base+".mp4"} poster={base+".png"} className="absolute inset-0 h-full w-full object-contain" autoPlay loop muted playsInline preload="auto" onError={()=>setFailed(true)}/>}
  </div>;
