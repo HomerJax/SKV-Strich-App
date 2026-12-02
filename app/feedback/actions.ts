@@ -8,7 +8,7 @@ type Result={ok:true}|{ok:false;message:string};
 export async function sendFeedback(input:Input):Promise<Result>{
  const ctx=await getAuthContext();
  if(!ctx.user)return {ok:false,message:"Bitte melde dich erneut an."};
- const key=process.env.RESEND_FEEDBACK_API_KEY?.trim();
+ const key=process.env.RESEND_API_KEY?.trim();
  if(!key)return {ok:false,message:"Direkter Mailversand ist noch nicht verfügbar."};
  if(!input||typeof input!=="object"||Object.values(input).some(v=>typeof v!=="string"))return {ok:false,message:"Ungültige Eingaben."};
  const {category,message,sender,contact,team,origin,requestId}=input;
