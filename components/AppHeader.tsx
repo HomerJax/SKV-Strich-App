@@ -7,6 +7,7 @@ import { getSupportViewPlayer } from "@/lib/auth/support-view";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import MobileUserMenu from "@/components/MobileUserMenu";
+import FeedbackButton from "@/components/FeedbackButton";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import ClubSwitcher, {
   type ClubSwitcherClub,
@@ -273,18 +274,10 @@ export default async function AppHeader() {
 
           {ctx.user ? (
             <>
-              <a
-                href="https://www.instagram.com/getstrikr/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t("header.instagram")}
-                title="@getstrikr · Instagram"
-                className="absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full px-2 py-1 text-slate-500 transition hover:bg-slate-100 hover:text-pink-600"
-              >
+              <FeedbackButton />
+              <a href="https://www.instagram.com/getstrikr/" target="_blank" rel="noopener noreferrer" aria-label={t("header.instagram")} title="@getstrikr · Instagram" className="hidden lg:inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-slate-500 hover:text-pink-600">
                 <Instagram className="h-4 w-4 shrink-0" />
-                <span className="text-[11px] font-black tracking-tight sm:text-xs">
-                  @getstrikr
-                </span>
+                <span className="text-xs font-black tracking-tight">@getstrikr</span>
               </a>
 
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

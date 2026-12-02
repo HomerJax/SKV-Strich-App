@@ -8,13 +8,14 @@ import SeasonEndAdminModal from "@/components/home/SeasonEndAdminModal";
 
 import CommunityAnnouncements from "@/components/notifications/CommunityAnnouncements";
 
-const TOUR_VERSION = "2026-11-30-v2";
+const TOUR_VERSION = "2026-12-02-v3";
 const steps: Array<
   | { kind:"trial"; title:string; phase:ProTrialNoticePhase; role:ProTrialNoticeRole }
   | { kind:"gift"; title:string }
   | { kind:"season"; title:string }
-  | { kind:"community"; title:string; notice:"cashbox"|"beer"|"instagram"; admin:boolean }
+  | { kind:"community"; title:string; notice:"cashbox"|"beer"|"instagram"|"feedback"; admin:boolean }
 > = [
+  {kind:"community",title:"Neu · Feedback-Button",notice:"feedback",admin:false},
   {kind:"community",title:"Admin · Mannschaftskassen-Update",notice:"cashbox",admin:true},
   {kind:"community",title:"Spieler · Mannschaftskassen-Update",notice:"cashbox",admin:false},
   {kind:"community",title:"Bierkasse · Freischaltung",notice:"beer",admin:false},
