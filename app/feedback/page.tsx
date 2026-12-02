@@ -18,6 +18,6 @@ export default async function FeedbackPage({searchParams}:{searchParams?:Promise
  return <main className="mx-auto max-w-lg space-y-5 px-4 py-6 pb-24">
   <Link href={origin} className="text-sm font-bold text-slate-600">← Zurück</Link>
   <div className="rounded-3xl bg-slate-950 p-6 text-white"><p className="text-xs font-black uppercase tracking-widest text-cyan-300">strikr · Gemeinsam besser</p><h1 className="mt-2 text-3xl font-black tracking-tight">Dein Feedback zählt.</h1><p className="mt-3 text-sm leading-6 text-slate-300">Etwas funktioniert nicht? Du hast eine Idee oder dir fehlt eine Funktion? Sag uns, was wir besser machen können.</p></div>
-  <FeedbackForm name={name} club={club?.display_name||club?.name||""} email={ctx.user.email||""} origin={origin}/>
+  <FeedbackForm name={name} club={club?.display_name||club?.name||""} email={ctx.user.email||""} origin={origin} directSend={Boolean(process.env.RESEND_FEEDBACK_API_KEY?.trim())}/>
  </main>;
 }
