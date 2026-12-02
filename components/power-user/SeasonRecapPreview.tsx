@@ -30,7 +30,7 @@ function Trend({values,rank=false}:{values:number[];rank?:boolean}) {
  <text x="35" y="165" fill="#94a3b8" fontSize="10">Beginn</text><text x="305" y="165" textAnchor="end" fill="#94a3b8" fontSize="10">Heute</text>
  </svg>;
 }
-export default function SeasonRecapPreview({data=null}:{data?:RecapData|null}){
+export default function SeasonRecapPreview({data=null,startAtChampion=false}:{data?:RecapData|null;startAtChampion?:boolean}){
  type Slide = {title:string;index:number;badgeKey?:string};
  const slides:Slide[]=baseTitles.flatMap((title,index):Slide[]=>{
   const items:Slide[]=[{title,index}];
@@ -41,8 +41,8 @@ export default function SeasonRecapPreview({data=null}:{data?:RecapData|null}){
  });
  if(data?.beer)slides.push({title:"Deine Bierbilanz",index:16});
  const titles=slides.map(s=>s.title);
- const [step,setStep]=useState(0);
- const [testChampion,setTestChampion]=useState(false);
+ const [step,setStep]=useState(startAtChampion?1:0);
+ const [testChampion,setTestChampion]=useState(startAtChampion);
  const [opened,setOpened]=useState(true);
  const [badge,setBadge]=useState<string|null>(null);
  const [busy,setBusy]=useState(false);
@@ -97,12 +97,31 @@ export default function SeasonRecapPreview({data=null}:{data?:RecapData|null}){
  const activeSlide=slides[step];
  switch(activeSlide?.index){
  case 0:return <><div className={eyebrow}>{d.season} · {d.club}</div><Trophy className="h-20 w-20 text-amber-300"/><h1 className="text-5xl font-black leading-none tracking-[-.055em]">Das war eure Saison.</h1><p className="text-slate-300">Vorschau auf Basis der abgeschlossenen Trainings bis {d.today.split("-").reverse().join(".")}. Die Saison läuft noch.</p><StatRows rows={[["Trainings",num(d.trainings)],["Gewertete Spiele",num(d.teamGames)],["Spieler in der Tabelle",num(d.players)]]}/></>;
- case 1:return <><div className={eyebrow}>Saison {year} · {d.club} · Vorschau</div>{d.leaders.length?<>
- <h1 className="text-center text-4xl font-black leading-none tracking-tight text-amber-300">{showChampionMoment?"YES. SAISONSIEG.":"Unser Saisonmeister."}</h1>
+ case 1:return <><div className={eyebrow}>Saison {year} · {d.club} · Vorschau</div>{d.leaders.length?showChampionMoment?(()=>{
+  const actualWinner=d.leaders.find(l=>l.personal);
+  const champion=actualWinner??d.leaders[0];
+  const shared=d.leaders.length>1;
+  return <div key="champion-reveal" className="relative flex flex-col items-center gap-3 text-center">
+   <style>{`@keyframes strikrChampionReveal{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:no-preference){.strikr-reveal{animation:strikrChampionReveal .65s ease-out both}.strikr-reveal-later{animation:strikrChampionReveal .7s .25s ease-out both}}`}</style>
+   {!actualWinner&&<p className="text-xs font-bold uppercase tracking-widest text-slate-400">Testansicht aus Sicht des aktuellen Tabellenführers</p>}
+   <div className="strikr-reveal text-xs font-black uppercase tracking-[.25em] text-amber-200">Du hast es geschafft.</div>
+   <h1 className="strikr-reveal text-[clamp(2rem,8vw,3rem)] font-black leading-[1.05] tracking-tight text-amber-300">DU BIST<br/>SAISONMEISTER.</h1>
+   <div className="strikr-reveal-later w-full"><SeasonChampionTrophy year={d.year}/></div>
+   <div className="strikr-reveal-later flex flex-col items-center gap-2">
+    {champion.photo?<img src={champion.photo} alt={champion.name} className="h-16 w-16 rounded-full border-2 border-amber-300 object-cover"/>:<Avatar name={champion.name}/>}
+    <div className="text-2xl font-black">{champion.name}</div>
+    <div className="text-xs font-black uppercase tracking-widest text-amber-300">Platz 1{shared?" · geteilter Titel":""} · Saison {year}</div>
+   </div>
+   <div className="grid w-full grid-cols-2 gap-2">{[[champion.wins,"Siege"],[champion.sessions,"Einsätze"]].map(([value,label])=><div key={label} className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3"><div className="text-3xl font-black text-amber-200">{value}</div><div className="text-xs font-bold text-slate-300">{label}</div></div>)}</div>
+   <p className="text-sm leading-relaxed text-slate-200">Training für Training. Spiel für Spiel. Du hast dir diesen Moment verdient. Heute steht dein Name ganz oben.</p>
+   <p className="text-lg font-black text-amber-200">Das ist dein Pokal. Deine Saison. Dein Titel.</p>
+   {!actualWinner&&<button data-no-export="true" className="w-full rounded-xl border border-amber-300/30 p-3 text-sm font-bold text-amber-100" onClick={()=>setTestChampion(false)}>Zur gemeinsamen Meisterfolie</button>}
+  </div>;
+ })():<>
+ <h1 className="text-center text-4xl font-black leading-none tracking-tight text-amber-300">Unser Saisonmeister.</h1>
  <SeasonChampionTrophy year={d.year}/>
  {d.leaders.map((l,i)=><div key={i} className={panel+" flex items-center gap-3"}>{l.personal?ownAvatar:l.photo?<img src={l.photo} alt={l.name} className="h-14 w-14 rounded-full object-cover"/>:<Avatar name={l.name}/>}<div><div className="text-xl font-black">{l.name}</div><div className="text-amber-300 text-sm">Platz 1 · {l.wins} Siege · {l.sessions} Einsätze</div></div></div>)}
- {showChampionMoment&&<div className="text-center text-sm font-bold text-amber-200">Dein Titel. Dein Pokal. Dein Moment.</div>}
- {!personal&&<button data-no-export="true" className="rounded-xl border border-amber-300/30 p-3 text-sm font-bold text-amber-100" onClick={()=>setTestChampion(v=>!v)}>{testChampion?"Zur gemeinsamen Ansicht":"Persönlichen Sieger-Moment testen"}</button>}
+ <button data-no-export="true" className="rounded-xl bg-amber-300 p-3 text-sm font-black text-slate-950" onClick={()=>setTestChampion(true)}>Persönlichen Sieger-Moment testen</button>
  </>:<p>Noch keine Tabelle vorhanden.</p>}<p className="text-center text-xs text-slate-400">Vorläufig · Der Titel wird erst beim offiziellen Saisonabschluss vergeben.</p></>;
 
  case 2:return <><div className={eyebrow}>Zwischenstand Saison-Awards</div><h1 className={heading}>Eure Besten.</h1>{d.awards.filter(a=>!a.title.includes("Bierbauch")).map(a=><div key={a.title} className={panel}><div className="text-xs uppercase tracking-wide text-amber-300">{a.title}</div><div className="font-black">{a.names.join(" · ")}</div><div className="text-sm text-slate-300">{a.value}{a.personal?" · Du bist dabei!":""}</div></div>)}{!d.awards.length&&<p>Noch keine Auswertung möglich.</p>}</>;
