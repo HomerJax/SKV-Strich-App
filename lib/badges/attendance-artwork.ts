@@ -13,6 +13,9 @@ const ATTENDANCE_KEYS = new Set([
 
 export function getAttendanceBadgeArtwork(badgeKey: string) {
   const approvedWins: Record<string, string> = {
+    season_wins_1: "ChatGPT-Bild 3. Dez. 2026, 13_41_14.png",
+    season_wins_3: "ChatGPT-Bild 3. Dez. 2026, 13_41_21.png",
+    season_wins_5: "ChatGPT-Bild 3. Dez. 2026, 13_41_28.png",
     season_wins_10: "Goldener Auf-Siegkurs-Saisonbadge-1.png",
     season_wins_15: "Neoner Punktejäger-Badge 2026-2.png",
     season_wins_20: "Legendärer Rainbow-Siegmacher-3.png",
