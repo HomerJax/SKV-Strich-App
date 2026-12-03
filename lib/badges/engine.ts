@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   BADGE_DEFINITIONS,
   SEASON_BADGE_PILOT_CLUB_ID,
+  SEASON_WIN_TARGETS,
   getBadgeDefinition,
   type BadgeKey,
 } from "@/lib/badges/catalog";
@@ -784,6 +785,17 @@ export async function syncClubAchievements(
           [20, "attendance_streak_20"],
         ],
       });
+
+      // Cumulative wins are independent of consecutive wins.
+      // Keep disabled until the rollout and approved artwork are ready.
+      if (process.env.SEASON_WIN_BADGES_ENABLED === "true") {
+        addThresholdBadges({
+          candidates, clubId, playerId: player.id, seasonId: season.id, seasonRef,
+          value: outcomes.wins,
+          metric: "season_wins",
+          thresholds: SEASON_WIN_TARGETS.map(([threshold, key]): [number, BadgeKey] => [threshold, key]),
+        });
+      }
 
       addThresholdBadges({
         candidates,
