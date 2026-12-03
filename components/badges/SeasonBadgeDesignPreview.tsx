@@ -17,7 +17,7 @@ export function SeasonBadgeDesign({badgeKey,seasonYear,size=104}:{badgeKey:strin
  const color=finish[meta.tier];
  const Icon=meta.motif==="kickoff"?CalendarCheck:meta.motif==="attendance"?Footprints:meta.motif==="win-streak"?Flame:meta.motif==="loss-streak"?CloudRain:meta.motif==="resilient"?Shield:Zap;
  const threshold=badgeKey==="season_kickoff"?"01":badgeKey==="resilient"?"8 / 5":badgeKey==="attendance_win_combo_7_5"?"7 / 5":badgeKey.split("_").at(-1);
- if(ORIGINAL_ART.has(badgeKey)||def?.scope==="career")return <div className="flex items-center justify-center" style={{width:size,height:size}}><AchievementBadgeVisual badgeKey={badgeKey} seasonYear={seasonYear} size="xl"/></div>;
+ if(meta.family==="attendance"||ORIGINAL_ART.has(badgeKey)||def?.scope==="career")return <div className="flex items-center justify-center" style={{width:size,height:size}}><AchievementBadgeVisual badgeKey={badgeKey} seasonYear={seasonYear} size="xl"/></div>;
  return <div aria-label={def?.title} className="relative flex shrink-0 flex-col items-center justify-center" style={{width:size,height:size}}>
   <div className="absolute inset-[8%] rounded-[30%]" style={{background:`radial-gradient(ellipse,${color}33,transparent 72%)`}}/>
   <div className="absolute inset-[8%] rounded-[30%] border" style={{borderColor:color+"55",transform:"rotate(-8deg)"}}/>
