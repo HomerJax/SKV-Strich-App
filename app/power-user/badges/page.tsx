@@ -7,7 +7,6 @@ import { ALL_BADGE_DEFINITIONS, getLocalizedBadgeDefinition } from "@/lib/badges
 import { getServerI18n } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { getBadgeVisualMeta } from "@/lib/badges/visual-catalog";
-import { getAttendanceBadgeArtwork } from "@/lib/badges/attendance-artwork";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSeasonYearLabel } from "@/lib/seasons/year-label";
 
@@ -55,7 +54,8 @@ export default async function PowerUserBadgesPage() {
       ])
     : [{ data: null }, { data: null }];
   const activeClubName = activeClub?.display_name?.trim() || activeClub?.name?.trim() || "Aktiver Club";
-  const { data: currentSeasons } = activeClubId ? await admin.from("seasons").select("start_date,end_date").eq("club_id", activeClubId).order("start_date", { ascending: false }).limit(1) : { data: null };
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  const { data: currentSeasons } = activeClubId ? await admin.from("seasons").select("start_date,end_date").eq("club_id", activeClubId).lte("start_date", today).gte("end_date", today).order("start_date", { ascending: false }).limit(1) : { data: null };
   const seasonYear = getSeasonYearLabel(currentSeasons?.[0]?.start_date ?? null, currentSeasons?.[0]?.end_date ?? null);
   const sections = getSections(t);
 
@@ -63,7 +63,6 @@ export default async function PowerUserBadgesPage() {
     ...(getLocalizedBadgeDefinition(badge.key, locale) ?? badge),
     sectionKey: getBadgeSectionKey(badge.key),
     visual: getBadgeVisualMeta(badge.key),
-    artwork: getAttendanceBadgeArtwork(badge.key),
   }));
 
   return (
@@ -164,7 +163,7 @@ export default async function PowerUserBadgesPage() {
               <div className="relative grid gap-3 bg-slate-950 p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
                 {sectionBadges.map((badge) => (
                   <article key={badge.key} className="relative overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.055] p-4 text-white transition">
-                    {badge.artwork ? <div className="overflow-hidden rounded-2xl border border-white/10 bg-black"><img src={badge.artwork.poster} alt={`${badge.title} · ${badge.visual.tierLabel}`} width={1254} height={1254} loading="lazy" className="aspect-square w-full object-contain"/><div className="px-3 py-2 text-center text-xs font-bold text-white/70">{seasonYear ? `Saison ${seasonYear}` : badge.description}</div></div> : <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3">
                       <div className="relative flex h-[76px] w-[76px] shrink-0 items-center justify-center">
                         <div className="absolute inset-1 rounded-[24px] bg-white/[0.04] blur-lg" />
                         {badge.scope==="season"?<SeasonBadgeDesign badgeKey={badge.key} seasonYear={seasonYear} size={76}/>:<AchievementBadgeVisual badgeKey={badge.key} size="xl"/>}
@@ -177,7 +176,7 @@ export default async function PowerUserBadgesPage() {
                         <p className="mt-1 text-xs font-medium leading-5 text-white/60">{badge.description}</p><p className="mt-2 text-[10px] font-semibold text-cyan-200/80">{badge.visual.tierLabel} · {badge.visual.motifLabel}</p>
                         <div className="mt-2 text-[9px] font-black uppercase tracking-[0.16em] text-white/35">{badge.scope === "career" ? t("power.badges.career") : t("power.badges.seasonSeries")}</div>
                       </div>
-                    </div>}
+                    </div>
                     <SeasonBadgeDesignPreview badgeKey={badge.key} seasonYear={seasonYear} clubName={activeClubName}/>
                   </article>
                 ))}

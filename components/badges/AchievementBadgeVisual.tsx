@@ -3,6 +3,7 @@ import CareerWinArtwork from "@/components/badges/CareerWinArtwork";
 import PlayerBadge from "@/components/badges/PlayerBadge";
 import { getBadgeVisualMeta } from "@/lib/badges/visual-catalog";
 import { getAttendanceBadgeArtwork } from "@/lib/badges/attendance-artwork";
+import AttendanceBadgeArtwork from "@/components/badges/AttendanceBadgeArtwork";
 
 type AchievementBadgeVisualProps = {
   badgeKey: string;
@@ -41,12 +42,7 @@ export default function AchievementBadgeVisual({
   const px = SIZE[size];
   const artwork = getAttendanceBadgeArtwork(badgeKey);
   if (artwork) {
-    return (
-      <span className={`relative inline-flex shrink-0 items-center justify-center ${grayscale ? "grayscale opacity-45" : ""} ${className}`} style={{ width: px, height: px }} title={badgeKey} aria-label={seasonYear ? `${badgeKey} · Saison ${seasonYear}` : badgeKey}>
-        <img src={artwork.compact} alt="" draggable={false} width={px} height={px} className="block h-full w-full rounded-lg object-contain" />
-        {seasonYear && px >= SIZE.lg ? <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/25 bg-slate-950/95 px-1.5 py-0.5 text-[9px] font-black leading-none text-white">{seasonYear}</span> : null}
-      </span>
-    );
+    return <AttendanceBadgeArtwork badgeKey={badgeKey} px={px} grayscale={grayscale} className={className} interactive={interactive} seasonYear={seasonYear} />;
   }
   const visual = getBadgeVisualMeta(badgeKey);
   const isCareerAppearance = badgeKey.startsWith("career_appearances_");

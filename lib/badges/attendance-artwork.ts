@@ -1,4 +1,7 @@
-/** Approved artwork from the December 3 attendance series. No generated fallback for these six keys. */
+/** Final approved attendance artwork, 3 December 2026.
+ * The original full-resolution PNG is also the source of the optimized thumbnail.
+ * Legacy WebP artwork is retained in history, but is no longer rendered.
+ */
 const ATTENDANCE_KEYS = new Set([
   "season_kickoff",
   "attendance_streak_3",
@@ -10,6 +13,6 @@ const ATTENDANCE_KEYS = new Set([
 
 export function getAttendanceBadgeArtwork(badgeKey: string) {
   if (!ATTENDANCE_KEYS.has(badgeKey)) return null;
-  const root = `/badges/attendance/${badgeKey}`;
-  return { compact: `${root}-compact.webp`, poster: `${root}.webp` };
+  const poster = `/badges/attendance/${badgeKey}.png`;
+  return { compact: poster, poster };
 }

@@ -1,3 +1,3 @@
 # Attendance badge artwork
 
-Approved six season-badge designs, 2026-12-03. Upload the optimized WebP posters, compact WebP assets and manifest here. Existing badge rendering remains unchanged until integration.
+Final approved 3 December 2026 series: six canonical PNGs, mapped in manifest-v2.json. Compact previews use the Next.js image optimizer and crop; full-screen and exports use the full original image. Season year is rendered separately. Legacy WebP files and their manifest remain for rollback, not active rendering.
