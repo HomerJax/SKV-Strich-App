@@ -10,7 +10,7 @@ const options = [
 const views = [{id:"admin",label:"Admin"},{id:"player",label:"Spieler"},{id:"skv",label:"SKV-Spieler"}] as const;
 const artwork = [
   {src:"/badges/attendance/attendance_streak_10.png",alt:"Teilnahme und Disziplin"},
-  {src:"/badges/achievements/win-streak.webp",alt:"Siege und Serien"},
+  {src:"/badges/attendance/attendance_streak_15.png",alt:"Goldenes Teilnahme-Badge"},
   {src:"/badges/attendance/attendance_streak_20.png",alt:"Legendäres Teilnahme-Badge"},
 ];
 export default function BadgeLaunchPreview() {
