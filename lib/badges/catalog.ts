@@ -24,7 +24,13 @@ export const ALL_BADGE_DEFINITIONS = [
   { key: "attendance_streak_10", title: "Unkaputtbar", description: "10 Trainings in Folge.", scope: "season", category: "attendance" },
   { key: "attendance_streak_15", title: "Inventar", description: "15 Trainings in Folge.", scope: "season", category: "attendance" },
   { key: "attendance_streak_20", title: "Immer da", description: "20 Trainings in Folge.", scope: "season", category: "attendance" },
-  { key: "win_streak_1", title: "Erster Dreier", description: "Erster Sieg der aktuellen Saison.", scope: "season", category: "wins" },
+  { key: "season_wins_1", title: "Erstmals gepunktet", description: "Erster Sieg der aktuellen Saison.", scope: "season", category: "wins" },
+  { key: "season_wins_3", title: "Auf dem Konto", description: "3 Siege insgesamt in dieser Saison.", scope: "season", category: "wins" },
+  { key: "season_wins_5", title: "Siege gesammelt", description: "5 Siege insgesamt in dieser Saison.", scope: "season", category: "wins" },
+  { key: "season_wins_10", title: "Auf Siegkurs", description: "10 Siege insgesamt in dieser Saison.", scope: "season", category: "wins" },
+  { key: "season_wins_15", title: "Punktejäger", description: "15 Siege insgesamt in dieser Saison.", scope: "season", category: "wins" },
+  { key: "season_wins_20", title: "Siegmaschine", description: "20 Siege insgesamt in dieser Saison.", scope: "season", category: "wins" },
+  { key: "win_streak_1", title: "Erster Sieg", description: "Erster Sieg der aktuellen Saison (bisherige Auszeichnung).", scope: "season", category: "wins" },
   { key: "win_streak_3", title: "Lauf", description: "3 Siege bei 3 eigenen Einsätzen in Folge.", scope: "season", category: "wins" },
   { key: "win_streak_5", title: "Auf einer Mission", description: "5 Siege bei 5 eigenen Einsätzen in Folge.", scope: "season", category: "wins" },
   { key: "win_streak_7", title: "Nicht zu stoppen", description: "7 Siege bei 7 eigenen Einsätzen in Folge.", scope: "season", category: "wins" },
@@ -50,6 +56,8 @@ export const ALL_BADGE_DEFINITIONS = [
   { key: "career_wins_100", title: "100 Siege", description: "100 Karrieresiege insgesamt.", scope: "career", category: "career" },
   { key: "career_wins_250", title: "250 Siege", description: "250 Karrieresiege insgesamt.", scope: "career", category: "career" },
 ] as const satisfies readonly BadgeDefinition[];
+
+export const SEASON_WIN_TARGETS = [[1,"season_wins_1"],[3,"season_wins_3"],[5,"season_wins_5"],[10,"season_wins_10"],[15,"season_wins_15"],[20,"season_wins_20"]] as const;
 
 export type BadgeKey = (typeof ALL_BADGE_DEFINITIONS)[number]["key"];
 
