@@ -1,0 +1,44 @@
+[
+  {
+    "badgeKey": "season_kickoff",
+    "source": "strikr_saisonauftakt_blech_badge.png",
+    "originalSha256": "3532f0a52dad43778e8ab98c622e00368c87ffb05c3ff152ea489f4976de57c3",
+    "posterSha256": "1f881082c11ec271051e9fb452ab6591122c069f146643c702ab6c7de1fd74c5",
+    "compactSha256": "9a968b6e4c231c2392669192aa99978a150cea67d5f209e56de21cf00eabb868"
+  },
+  {
+    "badgeKey": "attendance_streak_3",
+    "source": "strikr_warmgelaufen_bronze_badge.png",
+    "originalSha256": "b1b8effc2ad85807ae4174b5126f34372a5f73aca43cae66888ee80405e23ab4",
+    "posterSha256": "5221ca1ae030572e40112ba065065d868a5ddd3f4006009147d12795677fb7b8",
+    "compactSha256": "4275eaee942792b17f02984718fc95ab011a8301ab93cd38643c1256f49d4d16"
+  },
+  {
+    "badgeKey": "attendance_streak_5",
+    "source": "dauerläufer_silber_saison_badge.png",
+    "originalSha256": "ae36bd0dd4b1a62b08301cbcd8c14ec2a52e17a10857d1dc4f07356fa52f957f",
+    "posterSha256": "63ded49ee39e45a5c3c4c32a204db737dd9f68a67b99e56bbd11dce932eba6ee",
+    "compactSha256": "d99b371648884dc1ac6d15341946d4931fc2bd4924ebe3ade3d6091d6aaf2cd4"
+  },
+  {
+    "badgeKey": "attendance_streak_10",
+    "source": "strikr_unkaputtbar_gold_badge.png",
+    "originalSha256": "26a4713eb28f635917e2d86db4e97f21edab10682a762d2435fbef173586c711",
+    "posterSha256": "dac619e6010638d10a2855f1b26fdd7314049c06c35dbaa2c569b37b4f13f696",
+    "compactSha256": "634930514e1e610eee3d997aa73b24d6e4101df5a4d080b2b4f573758db0d30e"
+  },
+  {
+    "badgeKey": "attendance_streak_15",
+    "source": "strikr_saison_badge_inventar_in_regenbogenfarben.png",
+    "originalSha256": "578aa95379b32a84c706ba497cee8959742733993f0a7809db6b0d5de52cf441",
+    "posterSha256": "606a5692824d28420364de791cbdafbaf212420c2714a13798f429ede25d0618",
+    "compactSha256": "a5a82bc6eaaba50a674bacf421885c5571ae754b64285145c2ee2e7dad0cd754"
+  },
+  {
+    "badgeKey": "attendance_streak_20",
+    "source": "legendäres_immer_da_abzeichen.png",
+    "originalSha256": "bbeb7c560b12fb25f9d1cd831ffb98db1899e67827de4208bb2f04becac4a8e8",
+    "posterSha256": "bbabd893e8538b656d0154d4e7c4ad89e2820f56aee830277431914298eaa565",
+    "compactSha256": "62f6695f6b2d1c60b71da53f3f20a2343004238dfa4f115765d33b7ab39afe18"
+  }
+]
