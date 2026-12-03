@@ -30,6 +30,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
 import { loadSeasonPlacementHistory } from "@/lib/seasons/hall-of-fame";
 import { podiumStyles } from "@/lib/seasons/podium";
+import { getSeasonYearLabel } from "@/lib/seasons/year-label";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -289,12 +290,14 @@ async function loadCareerStatsForPlayers(clubId: string, playerIds: number[]) {
 function TrophyCard({
   badge,
   achievementRows,
+  seasonYears,
   selected,
   canSelect,
   locale,
 }: {
   badge: BadgeDefinition;
   achievementRows: AchievementRow[];
+  seasonYears: Map<number, string | null>;
   selected: boolean;
   canSelect: boolean;
   locale: AppLocale;
@@ -302,6 +305,8 @@ function TrophyCard({
   const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number | null | undefined>) =>
     translate(locale, key, params);
   const repeatCount = achievementRows.length;
+  const earnedSeasonYears = badge.scope === "season" ? [...new Set(achievementRows.flatMap(row => row.season_id === null ? [] : [seasonYears.get(row.season_id)]).filter((year): year is string => Boolean(year)))]: [];
+  const latestSeasonYear = earnedSeasonYears[0] ?? null;
 
   return (
     <article
@@ -315,7 +320,7 @@ function TrophyCard({
       <div className="flex items-center gap-3">
         <div className="relative flex h-[76px] w-[76px] shrink-0 items-center justify-center">
           <div className="absolute inset-1 rounded-[24px] bg-white/[0.04] blur-lg" />
-          <AchievementBadgeVisual badgeKey={badge.key} size="xl" />
+          <AchievementBadgeVisual badgeKey={badge.key} size="xl" seasonYear={latestSeasonYear} />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -336,6 +341,7 @@ function TrophyCard({
           <div className="mt-2 text-[9px] font-black uppercase tracking-[0.16em] text-white/35">
             {badge.scope === "career" ? t("badges.career") : t("badges.seasonSeries")}
             {repeatCount > 1 ? ` · ${t("badges.reachedCount", { count: repeatCount })}` : ""}
+            {earnedSeasonYears.length > 0 ? ` · ${earnedSeasonYears.join(", ")}` : ""}
           </div>
         </div>
       </div>
@@ -621,6 +627,8 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
   const requestedPlayerId = parsePlayerId(params.player);
   const displayPlayer =
     players.find((candidate) => candidate.id === requestedPlayerId) ?? ownPlayer;
+  const { data: badgeSeasons } = await supabase.from("seasons").select("id,start_date,end_date").eq("club_id", clubId);
+  const seasonYears = new Map<number,string|null>((badgeSeasons ?? []).map(s => [Number(s.id),getSeasonYearLabel(s.start_date,s.end_date)]));
   const seasonHistory = await loadSeasonPlacementHistory(supabase, clubId, players, displayPlayer.id).catch(error=>{console.error("Season placement history unavailable",error);return null;});
   const seasonPodiums = seasonHistory?.flatMap(award=>award.ended&&award.place!==null?[{...award,place:award.place}]:[])??null;
   const isOwnHall = displayPlayer.id === ownPlayer.id;
@@ -810,7 +818,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
 
             <div className="flex min-w-[210px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.055] px-4 py-3">
               {selectedBadge ? (
-                <AchievementBadgeVisual badgeKey={selectedBadge.key} size="lg" />
+                <AchievementBadgeVisual badgeKey={selectedBadge.key} size="lg" seasonYear={selectedBadge.scope === "season" ? seasonYears.get(displayAchievementMap.get(selectedBadge.key)?.[0]?.season_id ?? -1) ?? null : null}/>
               ) : (
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white/40">
                   <Star className="h-4 w-4" />
@@ -841,6 +849,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
                   key={badge.key}
                   badge={badge}
                   achievementRows={displayAchievementMap.get(badge.key) ?? []}
+                  seasonYears={seasonYears}
                   selected={displayPlayer.selected_badge_key === badge.key}
                   canSelect={isOwnHall && !isSupportView}
                   locale={locale}

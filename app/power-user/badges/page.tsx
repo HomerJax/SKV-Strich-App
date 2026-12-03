@@ -7,6 +7,7 @@ import { ALL_BADGE_DEFINITIONS, getLocalizedBadgeDefinition } from "@/lib/badges
 import { getServerI18n } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { getBadgeVisualMeta } from "@/lib/badges/visual-catalog";
+import { getAttendanceBadgeArtwork } from "@/lib/badges/attendance-artwork";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSeasonYearLabel } from "@/lib/seasons/year-label";
 
@@ -62,6 +63,7 @@ export default async function PowerUserBadgesPage() {
     ...(getLocalizedBadgeDefinition(badge.key, locale) ?? badge),
     sectionKey: getBadgeSectionKey(badge.key),
     visual: getBadgeVisualMeta(badge.key),
+    artwork: getAttendanceBadgeArtwork(badge.key),
   }));
 
   return (
@@ -78,7 +80,7 @@ export default async function PowerUserBadgesPage() {
             <div className="max-w-3xl">
               <div className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Power User · Hall of Fame · Designvorschau</div>
               <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{t("power.badgeCatalog")}</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">Alle geplanten Badges auf einen Blick. Bestehende Artworks bleiben unverändert; die noch fehlenden Saisonmotive sind Designentwürfe. Jede Freischaltung und die teilbare Bildkarte lassen sich simulieren, ohne echte Badges zu vergeben.</p>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">Alle Badges auf einen Blick. Teilnahme & Disziplin zeigt die freigegebenen 3D-Motive; weitere Saisonmotive sind noch Entwürfe. Freischaltungen und Bildkarten können ohne echte Vergabe simuliert werden.</p>
             </div>
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3 sm:px-4"><div className="text-2xl font-black">{badges.length}</div><div className="text-[10px] text-slate-400 sm:text-xs">Badges</div></div>
@@ -162,7 +164,7 @@ export default async function PowerUserBadgesPage() {
               <div className="relative grid gap-3 bg-slate-950 p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
                 {sectionBadges.map((badge) => (
                   <article key={badge.key} className="relative overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.055] p-4 text-white transition">
-                    <div className="flex items-center gap-3">
+                    {badge.artwork ? <div className="overflow-hidden rounded-2xl border border-white/10 bg-black"><img src={badge.artwork.poster} alt={`${badge.title} · ${badge.visual.tierLabel}`} width={1254} height={1254} loading="lazy" className="aspect-square w-full object-contain"/><div className="px-3 py-2 text-center text-xs font-bold text-white/70">{seasonYear ? `Saison ${seasonYear}` : badge.description}</div></div> : <div className="flex items-center gap-3">
                       <div className="relative flex h-[76px] w-[76px] shrink-0 items-center justify-center">
                         <div className="absolute inset-1 rounded-[24px] bg-white/[0.04] blur-lg" />
                         {badge.scope==="season"?<SeasonBadgeDesign badgeKey={badge.key} seasonYear={seasonYear} size={76}/>:<AchievementBadgeVisual badgeKey={badge.key} size="xl"/>}
@@ -175,7 +177,7 @@ export default async function PowerUserBadgesPage() {
                         <p className="mt-1 text-xs font-medium leading-5 text-white/60">{badge.description}</p><p className="mt-2 text-[10px] font-semibold text-cyan-200/80">{badge.visual.tierLabel} · {badge.visual.motifLabel}</p>
                         <div className="mt-2 text-[9px] font-black uppercase tracking-[0.16em] text-white/35">{badge.scope === "career" ? t("power.badges.career") : t("power.badges.seasonSeries")}</div>
                       </div>
-                    </div>
+                    </div>}
                     <SeasonBadgeDesignPreview badgeKey={badge.key} seasonYear={seasonYear} clubName={activeClubName}/>
                   </article>
                 ))}

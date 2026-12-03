@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
+import { getAttendanceBadgeArtwork } from "@/lib/badges/attendance-artwork";
+import AttendanceBadgeShareButton from "@/components/badges/AttendanceBadgeShareButton";
 import { useI18n } from "@/components/i18n/I18nProvider";
 
 type NotificationItem = {
@@ -230,6 +232,8 @@ export default function InAppNotificationCenter() {
   }
 
   if (isBadgeUnlocked) {
+    const artwork = badgeKey ? getAttendanceBadgeArtwork(badgeKey) : null;
+    const seasonYear = typeof notification.payload?.seasonYear === "string" ? notification.payload.seasonYear : null;
     return (
       <div className="pointer-events-none fixed inset-x-0 top-24 z-[90] flex justify-center px-4">
         <div className="pointer-events-auto w-full max-w-sm overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl">
@@ -248,16 +252,21 @@ export default function InAppNotificationCenter() {
               {t("notifications.badgeUnlocked")}
             </div>
 
-            {badgeKey ? (
+            {artwork ? (
+              <div className="mx-auto mt-3 max-w-[260px]">
+                <img src={artwork.poster} alt={notification.title} width={1254} height={1254} className="w-full rounded-2xl object-contain motion-safe:animate-[pulse_1s_ease-out_1]" />
+                {seasonYear && <p className="mt-1 text-xs font-bold text-white/70">Saison {seasonYear}</p>}
+              </div>
+            ) : badgeKey ? (
               <div className="mx-auto mt-5 flex h-24 w-24 items-center justify-center">
                 <AchievementBadgeVisual badgeKey={badgeKey} size="xl" />
               </div>
             ) : null}
 
-            <h2 className="mt-4 text-2xl font-black tracking-tight">
+            <h2 className={artwork ? "sr-only" : "mt-4 text-2xl font-black tracking-tight"}>
               {notification.title}
             </h2>
-            {notification.body ? (
+            {notification.body && !artwork ? (
               <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-white/65">
                 {notification.body}
               </p>
@@ -270,6 +279,7 @@ export default function InAppNotificationCenter() {
             ) : null}
           </div>
 
+          {artwork && badgeKey ? <div className="px-4 pt-3"><AttendanceBadgeShareButton badgeKey={badgeKey} title={notification.title} seasonYear={seasonYear} /></div> : null}
           <div className="flex flex-col gap-2 p-4 sm:flex-row">
             <button
               type="button"

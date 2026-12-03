@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getServerI18n } from "@/lib/i18n/server";
+import { getSeasonYearLabel } from "@/lib/seasons/year-label";
+import { getAttendanceBadgeArtwork } from "@/lib/badges/attendance-artwork";
 
 type NotificationRow = {
   id: number;
@@ -63,7 +65,22 @@ export async function GET(_request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const notifications = ((data ?? []) as NotificationRow[]).map((item) => ({
+  const rows = (data ?? []) as NotificationRow[];
+  const seasonYears = new Map<string, string | null>();
+  const seasonRefs = new Map<string, Set<number>>();
+  for (const row of rows) {
+    if (row.type !== "badge_unlocked" || !row.club_id || typeof row.payload?.badgeKey !== "string" || !getAttendanceBadgeArtwork(row.payload.badgeKey)) continue;
+    const match = typeof row.payload.seasonRef === "string" ? /^season:(\d+)$/.exec(row.payload.seasonRef) : null;
+    if (!match) continue;
+    const ids = seasonRefs.get(row.club_id) ?? new Set<number>();
+    ids.add(Number(match[1]));
+    seasonRefs.set(row.club_id, ids);
+  }
+  await Promise.all([...seasonRefs].map(async ([clubId, ids]) => {
+    const { data: seasons } = await supabase.from("seasons").select("id,start_date,end_date").eq("club_id",clubId).in("id",[...ids]);
+    for (const season of seasons ?? []) seasonYears.set(`${clubId}:season:${season.id}`,getSeasonYearLabel(season.start_date,season.end_date));
+  }));
+  const notifications = rows.map((item) => ({
     id: item.id,
     userId: item.user_id,
     clubId: item.club_id ?? null,
@@ -74,7 +91,7 @@ export async function GET(_request: NextRequest) {
     cta_label: item.cta_label,
     secondary_cta_href: item.secondary_cta_href,
     secondary_cta_label: item.secondary_cta_label,
-    payload: item.payload,
+    payload: item.payload && item.type === "badge_unlocked" && typeof item.payload.badgeKey === "string" && getAttendanceBadgeArtwork(item.payload.badgeKey) ? { ...item.payload, seasonYear: seasonYears.get(`${item.club_id}:${item.payload.seasonRef}`) ?? null } : item.payload,
     created_at: item.created_at,
     seen_at: item.seen_at,
   }));

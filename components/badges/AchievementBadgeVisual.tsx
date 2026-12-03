@@ -2,6 +2,7 @@ import CareerAppearanceArtwork from "@/components/badges/CareerAppearanceArtwork
 import CareerWinArtwork from "@/components/badges/CareerWinArtwork";
 import PlayerBadge from "@/components/badges/PlayerBadge";
 import { getBadgeVisualMeta } from "@/lib/badges/visual-catalog";
+import { getAttendanceBadgeArtwork } from "@/lib/badges/attendance-artwork";
 
 type AchievementBadgeVisualProps = {
   badgeKey: string;
@@ -19,18 +20,7 @@ const SIZE = {
   xl: 72,
 } as const;
 
-const ATTENDANCE_DISPLAY: Record<string, { title: string; plate: string }> = {
-  season_kickoff: { title: "SAISONAUFTAKT", plate: "blech" },
-  attendance_streak_3: { title: "WARMGELAUFEN", plate: "bronze" },
-  attendance_streak_5: { title: "DAUERLÄUFER", plate: "silber" },
-  attendance_streak_10: { title: "UNKAPUTTBAR", plate: "gold" },
-  attendance_streak_15: { title: "INVENTAR", plate: "rainbow" },
-  attendance_streak_20: { title: "IMMER DA", plate: "legend" },
-};
-
 const PREMIUM_ASSET_BY_BADGE_KEY: Record<string, string> = {
-  attendance_streak_5: "/badges/achievements/attendance-dauerlaeufer.svg",
-  attendance_streak_20: "/badges/achievements/attendance-immer-da.svg",
   win_streak_10: "/badges/achievements/win-streak.webp",
   loss_streak_7: "/badges/achievements/losses-dark-fun.svg",
   curse_broken: "/badges/achievements/special-curse-broken.svg",
@@ -49,6 +39,15 @@ export default function AchievementBadgeVisual({
   seasonYear = null,
 }: AchievementBadgeVisualProps) {
   const px = SIZE[size];
+  const artwork = getAttendanceBadgeArtwork(badgeKey);
+  if (artwork) {
+    return (
+      <span className={`relative inline-flex shrink-0 items-center justify-center ${grayscale ? "grayscale opacity-45" : ""} ${className}`} style={{ width: px, height: px }} title={badgeKey} aria-label={seasonYear ? `${badgeKey} · Saison ${seasonYear}` : badgeKey}>
+        <img src={artwork.compact} alt="" draggable={false} width={px} height={px} className="block h-full w-full rounded-lg object-contain" />
+        {seasonYear && px >= SIZE.lg ? <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/25 bg-slate-950/95 px-1.5 py-0.5 text-[9px] font-black leading-none text-white">{seasonYear}</span> : null}
+      </span>
+    );
+  }
   const visual = getBadgeVisualMeta(badgeKey);
   const isCareerAppearance = badgeKey.startsWith("career_appearances_");
   const isCareerWin = badgeKey.startsWith("career_wins_");
@@ -77,7 +76,6 @@ export default function AchievementBadgeVisual({
     );
   }
 
-  const attendanceDisplay = ATTENDANCE_DISPLAY[badgeKey];
   const premiumAsset = PREMIUM_ASSET_BY_BADGE_KEY[badgeKey] ?? null;
   const usePremiumArtwork = Boolean(premiumAsset) && px >= SIZE.lg;
 
@@ -110,16 +108,7 @@ export default function AchievementBadgeVisual({
           title={badgeKey}
         />
       )}
-      {attendanceDisplay && px >= SIZE.lg ? (
-        <span className="pointer-events-none absolute left-1/2 top-[77%] z-20 flex w-[112%] -translate-x-1/2 flex-col items-center" aria-label={`${attendanceDisplay.title}${seasonYear ? ` · Saison ${seasonYear}` : ""}`}>
-          <span className="relative flex h-[23px] w-full items-center justify-center">
-            <img src={`/badges/achievements/plinth-${attendanceDisplay.plate}.svg`} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-fill" />
-            <span className="relative z-10 max-w-[88%] truncate text-[8px] font-black tracking-[-0.02em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,.95)]">{attendanceDisplay.title}</span>
-          </span>
-          {seasonYear ? <span className="relative -mt-[3px] rounded-b-md border-x border-b border-white/25 bg-slate-950/90 px-3 py-[1px] text-[9px] font-black leading-tight text-white">{seasonYear}</span> : null}
-        </span>
-      ) : null}
-      {seasonYear && !attendanceDisplay && !badgeKey.startsWith("career_") && px >= SIZE.lg ? (
+      {seasonYear && !badgeKey.startsWith("career_") && px >= SIZE.lg ? (
         <span className="pointer-events-none absolute -bottom-[12px] left-1/2 z-20 flex h-[20px] w-[76%] -translate-x-1/2 items-center justify-center" aria-label={`Saison ${seasonYear}`}>
           <span className="absolute -top-[3px] h-[5px] w-[83%] rounded-[50%] border border-slate-400/40 bg-gradient-to-b from-slate-400/65 to-slate-900 shadow-[0_2px_4px_rgba(0,0,0,.5)]" />
           <span className="absolute inset-x-0 top-[2px] bottom-0 rounded-b-[7px] rounded-t-[3px] border border-slate-500/70 bg-gradient-to-b from-[#777d87] via-[#323946] to-[#151b27] shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_4px_6px_rgba(0,0,0,.5)]" />
