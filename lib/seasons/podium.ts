@@ -15,3 +15,11 @@ export const podiumStyles = {
   2: { label: "Silber", color: "#dbe4ef", glow: "#64748b", title: "DEINE SAISON. DEIN SILBER.", line: "Ganz vorne dabei. Dein verdienter Moment." },
   3: { label: "Bronze", color: "#e8ad7b", glow: "#9a552d", title: "DEINE SAISON. DEIN BRONZE.", line: "Auf dem Podest. Mit deinem Namen." },
 } as const;
+
+/** Personal copy uses the same wording in the card, story and popup. */
+export function seasonPodiumTitle(place: PodiumPlace | null, year: string | null, seasonName: string, club: string, shared = false) {
+  const season = year ? `strikr Saison ${year}` : `strikr Saison · ${seasonName}`;
+  if (place === 1) return `Du hast die ${season} bei ${club} ${shared ? "gemeinsam gewonnen" : "gewonnen"}.`;
+  if (place === 2 || place === 3) return `Du hast die ${season} bei ${club} auf dem ${shared ? "geteilten " : ""}${place}. Platz abgeschlossen.`;
+  return `Das war deine ${season} bei ${club}.`;
+}

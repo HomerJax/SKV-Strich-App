@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { podiumPlace, podiumResult } from '../lib/seasons/podium.ts';
+import { podiumPlace, podiumResult, seasonPodiumTitle } from '../lib/seasons/podium.ts';
 
 test('podium follows competition ranks including shared and skipped places', () => {
  for (const ranks of [[1,2,3,4],[1,1,3,4],[1,2,2,4],[1,2,3,3],[1,1,1,4]]) {
@@ -20,4 +20,12 @@ test('all three original videos retain their approved bytes', () => {
   const bytes=readFileSync(new URL('../public/awards/'+source.video,import.meta.url));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),approved[source.place-1]);
  }
+});
+
+test('personal season wording includes club, season and tie',()=>{
+ assert.equal(seasonPodiumTitle(1,'2026','Saison 2026','SKV Rutesheim AH'),'Du hast die strikr Saison 2026 bei SKV Rutesheim AH gewonnen.');
+ assert.match(seasonPodiumTitle(1,'2026','','SKV Rutesheim AH',true),/gemeinsam gewonnen/);
+ assert.match(seasonPodiumTitle(2,'2026','','SKV Rutesheim AH',true),/geteilten 2. Platz/);
+ assert.match(seasonPodiumTitle(3,'2026','','SKV Rutesheim AH'),/3. Platz/);
+ assert.match(seasonPodiumTitle(null,'2026','','SKV Rutesheim AH'),/Das war deine strikr Saison 2026/);
 });

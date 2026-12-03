@@ -28,6 +28,8 @@ import { getFeatureFlagsForClub } from "@/lib/feature-flags";
 import { getPlayerDisplayName } from "@/lib/player-display";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
+import { loadHistoricalSeasonPodiums } from "@/lib/seasons/hall-of-fame";
+import { podiumStyles } from "@/lib/seasons/podium";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -619,6 +621,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
   const requestedPlayerId = parsePlayerId(params.player);
   const displayPlayer =
     players.find((candidate) => candidate.id === requestedPlayerId) ?? ownPlayer;
+  const seasonPodiums = await loadHistoricalSeasonPodiums(supabase, clubId, players, displayPlayer.id).catch(error=>{console.error("Season podium history unavailable",error);return null;});
   const isOwnHall = displayPlayer.id === ownPlayer.id;
   const [{ data: beerSettings }, { data: confirmedBeers }] = await Promise.all([
     supabase.from("club_settings").select("beerkasse_enabled").eq("club_id", clubId).maybeSingle(),
@@ -752,6 +755,12 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
             </div>
           </div>
           <div className="border-t border-stone-300 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[.12em] text-slate-500">Spielerpass · Hall of Fame</div>
+        </section>
+
+        <section className="rounded-[26px] border border-slate-700 bg-slate-950 p-4 text-white shadow-sm sm:p-5">
+          <div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-amber-300"/><h2 className="text-lg font-black">Saisonpokale</h2></div>
+          <p className="mt-1 text-xs text-slate-400">Gold, Silber und Bronze aus abgelaufenen Saisons · nach der Abschlusstabelle.</p>
+          {seasonPodiums===null?<p className="mt-3 text-sm text-slate-300">Saisonpokale konnten gerade nicht geladen werden.</p>:seasonPodiums.length===0?<p className="mt-3 text-sm text-slate-300">Noch kein Saisonpokal. Hier ist Platz für deine nächsten Erfolge.</p>:<div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{seasonPodiums.map(award=><article key={award.seasonId} className="overflow-hidden rounded-2xl border bg-[#080f1c] p-2 text-center" style={{borderColor:podiumStyles[award.place].color+"55"}}><Image src={`/awards/season-podium-${award.place}.png`} alt={`${podiumStyles[award.place].label} · ${award.seasonName}`} width={640} height={640} className="mx-auto aspect-square w-full max-w-[180px] rounded-xl object-contain"/><p className="mt-2 text-sm font-black" style={{color:podiumStyles[award.place].color}}>Platz {award.place} · {podiumStyles[award.place].label}</p><p className="text-xs font-bold">{award.year?`Saison ${award.year}`:award.seasonName}</p><p className="mt-1 text-[11px] text-slate-400">{award.wins} Siege · {award.sessions} Einsätze{award.shared?" · geteilt":""}</p></article>)}</div>}
         </section>
 
         {beerSettings?.beerkasse_enabled === true ? (
