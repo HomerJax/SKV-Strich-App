@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- Exportable cards require original image elements. */
+
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, X, Share2, Trophy, RotateCcw, Flame, Swords, CalendarDays } from "lucide-react";
@@ -8,9 +10,10 @@ import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
 import { getBadgeDefinition } from "@/lib/badges/catalog";
 import type { RecapData } from "@/lib/seasons/recap-preview";
 import SeasonChampionTrophy from "@/components/awards/SeasonChampionTrophy";
+import { podiumPlace, podiumStyles, type PodiumPlace } from "@/lib/seasons/podium";
 import ChampionStoryExport from "@/components/awards/ChampionStoryExport";
 
-const baseTitles = ["Saisonabschluss","Saisonmeister","Eure Besten","Deine Anwesenheit","Deine Bilanz","Deine Form","Dein Tabellenverlauf","Dein bestes Duo","Deine Mitspieler","Deine Gegner","Deine Rekorde","Dein Saisonmoment","Saison-Badges","Karriere-Badges","Deine Entwicklung","Deine Saisonkarte"];
+const baseTitles = ["Saisonabschluss","Saisonpodest","Eure Besten","Deine Anwesenheit","Deine Bilanz","Deine Form","Dein Tabellenverlauf","Dein bestes Duo","Deine Mitspieler","Deine Gegner","Deine Rekorde","Dein Saisonmoment","Saison-Badges","Karriere-Badges","Deine Entwicklung","Deine Saisonkarte"];
 const panel = "rounded-2xl border border-white/10 bg-white/[0.045] p-4";
 const eyebrow = "text-xs font-bold uppercase tracking-[.2em] text-slate-400";
 const heading = "text-3xl sm:text-4xl font-black tracking-tight leading-[1.05]";
@@ -31,7 +34,7 @@ function Trend({values,rank=false}:{values:number[];rank?:boolean}) {
  <text x="35" y="165" fill="#94a3b8" fontSize="10">Beginn</text><text x="305" y="165" textAnchor="end" fill="#94a3b8" fontSize="10">Heute</text>
  </svg>;
 }
-export default function SeasonRecapPreview({data=null,startAtChampion=false}:{data?:RecapData|null;startAtChampion?:boolean}){
+export default function SeasonRecapPreview({data=null,startAtChampion=false,initialPlace=1}:{data?:RecapData|null;startAtChampion?:boolean;initialPlace?:PodiumPlace}){
  type Slide = {title:string;index:number;badgeKey?:string};
  const slides:Slide[]=baseTitles.flatMap((title,index):Slide[]=>{
   const items:Slide[]=[{title,index}];
@@ -44,6 +47,8 @@ export default function SeasonRecapPreview({data=null,startAtChampion=false}:{da
  const titles=slides.map(s=>s.title);
  const [step,setStep]=useState(startAtChampion?1:0);
  const [testChampion,setTestChampion]=useState(startAtChampion);
+ const [testPlace,setTestPlace]=useState<PodiumPlace>(initialPlace);
+ const [testShared,setTestShared]=useState(false);
  const [opened,setOpened]=useState(true);
  const [badge,setBadge]=useState<string|null>(null);
  const [busy,setBusy]=useState(false);
@@ -62,6 +67,8 @@ export default function SeasonRecapPreview({data=null,startAtChampion=false}:{da
   if(!card.current||busy||!data)return;
   setBusy(true);setNotice("");
   try{
+   await document.fonts.ready;
+   await Promise.all(Array.from(card.current.querySelectorAll("img")).map(img=>img.decode()));
    const blob=await toBlob(card.current,{pixelRatio:3,backgroundColor:"#080f1c",cacheBust:false,filter:node=>!(node instanceof HTMLElement && node.dataset.noExport==="true")});
    if(!blob)throw new Error("Keine Bilddaten");
    const file=new File([blob],"strikr-vorschau-"+(badge||slides[step]?.badgeKey||step+1)+".png",{type:"image/png"});
@@ -92,38 +99,30 @@ export default function SeasonRecapPreview({data=null,startAtChampion=false}:{da
  const d=data,o=d.own,n=o.wins+o.draws+o.losses,duo=d.duo[0],bestRate=[...d.duo].filter(x=>x.games>=10).sort((a,b)=>b.rate-a.rate||b.games-a.games)[0];
  const currentForm=d.trend.slice(-5),recentWins=currentForm.filter(x=>x===1).length;
  const firstRank=d.ranks[0]??null,lastRank=d.rank;
- const personal=d.leaders.some(x=>x.personal);
- const showChampionMoment=personal||testChampion;
+ const ownPlace=podiumPlace(d.rank);
+ const showChampionMoment=ownPlace!==null||testChampion;
  const ownAvatar=d.photo?<img src={d.photo} alt={name} className="h-16 w-16 rounded-full object-cover border border-white/15"/>:<Avatar name={name}/>;
  const activeSlide=slides[step];
  switch(activeSlide?.index){
  case 0:return <><div className={eyebrow}>{d.season} · {d.club}</div><Trophy className="h-20 w-20 text-amber-300"/><h1 className="text-5xl font-black leading-none tracking-[-.055em]">Das war eure Saison.</h1><p className="text-slate-300">Vorschau auf Basis der abgeschlossenen Trainings bis {d.today.split("-").reverse().join(".")}. Die Saison läuft noch.</p><StatRows rows={[["Trainings",num(d.trainings)],["Gewertete Spiele",num(d.teamGames)],["Spieler in der Tabelle",num(d.players)]]}/></>;
- case 1:return <><div className={eyebrow}>Saison {year} · {d.club} · Vorschau</div>{d.leaders.length?showChampionMoment?(()=>{
-  const actualWinner=d.leaders.find(l=>l.personal);
-  const champion=actualWinner??d.leaders[0];
-  const shared=d.leaders.length>1;
-  return <div key="champion-reveal" className="relative flex flex-col items-center gap-3 text-center">
-   <style>{`@keyframes strikrChampionReveal{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:no-preference){.strikr-reveal{animation:strikrChampionReveal .65s ease-out both}.strikr-reveal-later{animation:strikrChampionReveal .7s .25s ease-out both}}`}</style>
-   {!actualWinner&&<p className="text-xs font-bold uppercase tracking-widest text-slate-400">Testansicht aus Sicht des aktuellen Tabellenführers</p>}
-   <div className="strikr-reveal text-xs font-black uppercase tracking-[.25em] text-amber-200">Du hast es geschafft.</div>
-   <h1 className="strikr-reveal text-[clamp(2rem,8vw,3rem)] font-black leading-[1.05] tracking-tight text-amber-300">DU BIST<br/>SAISONMEISTER.</h1>
-   <div className="strikr-reveal-later w-full"><SeasonChampionTrophy year={d.year}/></div>
-   <div className="strikr-reveal-later flex flex-col items-center gap-2">
-    {champion.photo?<img src={champion.photo} alt={champion.name} className="h-16 w-16 rounded-full border-2 border-amber-300 object-cover"/>:<Avatar name={champion.name}/>}
-    <div className="text-2xl font-black">{champion.name}</div>
-    <div className="text-xs font-black uppercase tracking-widest text-amber-300">Platz 1{shared?" · geteilter Titel":""} · Saison {year}</div>
+ case 1:return <><div className={eyebrow}>Saison {year} · {d.club}</div>{showChampionMoment?(()=>{
+  const place=testChampion?testPlace:ownPlace!;
+  const style=podiumStyles[place];
+  const shared=testChampion?testShared:d.podium.shared;
+  return <div key={place} data-podium-card={place} className="relative flex flex-col items-center gap-3 text-center" style={{color:style.color}}>
+   <h1 className="text-[clamp(1.7rem,7vw,2.4rem)] font-black leading-[1.05] tracking-tight">{style.title}</h1>
+   <div className="w-full rounded-2xl" style={{boxShadow:`0 0 ${place===1?32:18}px ${style.glow}33`}}><SeasonChampionTrophy year={d.year} place={place}/></div>
+   <div className="flex items-center justify-center gap-3 text-left">
+    {d.photo?<img src={d.photo} alt={d.name} className="h-12 w-12 rounded-full border-2 object-cover" style={{borderColor:style.color,width:48,height:48,flexShrink:0}}/>:<Avatar name={d.name}/>}
+    <div><div className="text-xl font-black text-white">{d.name}</div><div className="text-xs font-black uppercase tracking-wider">Platz {place}{shared?" · geteilt":""} · {style.label}</div></div>
    </div>
-   <div className="grid w-full grid-cols-2 gap-2">{[[champion.wins,"Siege"],[champion.sessions,"Einsätze"]].map(([value,label])=><div key={label} className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3"><div className="text-3xl font-black text-amber-200">{value}</div><div className="text-xs font-bold text-slate-300">{label}</div></div>)}</div>
-   <p className="text-sm leading-relaxed text-slate-200">Training für Training. Spiel für Spiel. Du hast dir diesen Moment verdient. Heute steht dein Name ganz oben.</p>
-   <p className="text-lg font-black text-amber-200">Das ist dein Pokal. Deine Saison. Dein Titel.</p>
-   {!actualWinner&&<button data-no-export="true" className="w-full rounded-xl border border-amber-300/30 p-3 text-sm font-bold text-amber-100" onClick={()=>setTestChampion(false)}>Zur gemeinsamen Meisterfolie</button>}
+   <div className="grid w-full grid-cols-2 gap-2">{[[o.wins,"Siege"],[o.sessions,"Einsätze"]].map(([value,label])=><div key={label} className="rounded-xl border bg-white/[.03] p-2" style={{borderColor:style.color+"33"}}><div className="text-2xl font-black">{value}</div><div className="text-xs font-bold text-slate-300">{label}</div></div>)}</div>
+   <p className="text-sm font-bold">{style.line}</p>
   </div>;
  })():<>
- <h1 className="text-center text-4xl font-black leading-none tracking-tight text-amber-300">Unser Saisonmeister.</h1>
- <SeasonChampionTrophy year={d.year}/>
- {d.leaders.map((l,i)=><div key={i} className={panel+" flex items-center gap-3"}>{l.personal?ownAvatar:l.photo?<img src={l.photo} alt={l.name} className="h-14 w-14 rounded-full object-cover"/>:<Avatar name={l.name}/>}<div><div className="text-xl font-black">{l.name}</div><div className="text-amber-300 text-sm">Platz 1 · {l.wins} Siege · {l.sessions} Einsätze</div></div></div>)}
- <button data-no-export="true" className="rounded-xl bg-amber-300 p-3 text-sm font-black text-slate-950" onClick={()=>setTestChampion(true)}>Persönlichen Sieger-Moment testen</button>
- </>:<p>Noch keine Tabelle vorhanden.</p>}<p className="text-center text-xs text-slate-400">Vorläufig · Der Titel wird erst beim offiziellen Saisonabschluss vergeben.</p></>;
+ <h1 className="text-center text-4xl font-black leading-none tracking-tight text-amber-300">{d.leaders.length>1?"Unsere Saisonmeister.":"Unser Saisonmeister."}</h1>
+ {d.leaders.length?<><SeasonChampionTrophy year={d.year}/>{d.leaders.map((l,i)=><div key={i} className={panel+" flex items-center gap-3"}>{l.photo?<img src={l.photo} alt={l.name} className="h-14 w-14 rounded-full object-cover"/>:<Avatar name={l.name}/>}<div><div className="text-xl font-black">{l.name}</div><div className="text-amber-300 text-sm">Platz 1{d.leaders.length>1?" · geteilt":""} · {l.wins} Siege · {l.sessions} Einsätze</div></div></div>)}</>:<p>Noch keine Tabelle vorhanden.</p>}
+ </>}<p className="text-center text-xs text-slate-400">{testChampion?"Simulation · Platzierung frei gewählt.":"Vorläufig · Vergabe erst beim offiziellen Saisonabschluss."}</p></>;
 
  case 2:return <><div className={eyebrow}>Zwischenstand Saison-Awards</div><h1 className={heading}>Eure Besten.</h1>{d.awards.filter(a=>!a.title.includes("Bierbauch")).map(a=><div key={a.title} className={panel}><div className="text-xs uppercase tracking-wide text-amber-300">{a.title}</div><div className="font-black">{a.names.join(" · ")}</div><div className="text-sm text-slate-300">{a.value}{a.personal?" · Du bist dabei!":""}</div></div>)}{!d.awards.length&&<p>Noch keine Auswertung möglich.</p>}</>;
  case 3:return <><div className={eyebrow}>{name} · Deine Anwesenheit</div><h1 className={heading}>Du warst dabei.</h1><Big value={num(o.sessions)} label={"von "+d.trainings+" abgeschlossenen Trainings"}/><div className="h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-cyan-300" style={{width:(d.trainings?100*o.sessions/d.trainings:0)+"%"}}/></div><StatRows rows={[["Teilnahmequote",rate(o.sessions,d.trainings)],["Nicht teilgenommen",num(Math.max(0,d.trainings-o.sessions))],["Längste Serie",d.maxAttendance+" Trainings"]]}/></>;
@@ -131,7 +130,7 @@ export default function SeasonRecapPreview({data=null,startAtChampion=false}:{da
  case 5:return <><div className={eyebrow}>Jedes gewertete Spiel</div><h1 className={heading}>Deine Formkurve.</h1><Trend values={d.trend}/><Big value={rate(recentWins,currentForm.length)} label={"Siegquote der letzten "+currentForm.length+" Spiele"}/></>;
  case 6:return <><div className={eyebrow}>Rekonstruierte Tabelle nach jedem Training</div><h1 className={heading}>Dein Tabellenverlauf.</h1><Big value={num(firstRank)+" → "+num(lastRank)} label="Erster und aktueller Rang" accent/><Trend rank values={d.ranks}/><StatRows rows={[["Bester Rang",d.ranks.length?num(Math.min(...d.ranks)):"–"],["Schlechtester Rang",d.ranks.length?num(Math.max(...d.ranks)):"–"],["Veränderung",firstRank!==null&&lastRank!==null?String(firstRank-lastRank)+" Plätze":"–"]]}/></>;
  case 7:return <><div className={eyebrow}>Dein bestes Duo</div><h1 className={heading}>Zusammen stark.</h1>{duo?<><div className="flex items-center justify-center gap-3">{ownAvatar}<span className="font-black text-cyan-300">+</span><Avatar name={duo.name}/></div><p className="text-center font-bold">{name} & {duo.name}</p><Big value={num(duo.wins)} label="Gemeinsame Siege"/><StatRows rows={[["Gemeinsame Spiele",num(duo.games)],["Siegquote",rate(duo.wins,duo.games)],["Beste Quote (mind. 10 Spiele)",bestRate?bestRate.name+" · "+rate(bestRate.wins,bestRate.games):"–"]]}/></>:<p>Keine gemeinsame Spielbilanz vorhanden.</p>}</>;
- case 8:return <><div className={eyebrow}>Mitspieler-Bilanzen · nach Siegen</div><h1 className={heading}>Mit wem lief's?</h1>{d.duo.length?d.duo.slice(0,6).map((p,i)=><div key={i} className={panel+" flex items-center gap-3"}><Avatar name={p.name}/><div className="flex-1"><strong>{p.name}</strong><div className="text-xs text-slate-400">{p.games} Spiele</div></div><div className="text-right font-bold">{p.wins} / {p.draws} / {p.losses}<div className="text-[10px] text-slate-400">S / U / N</div></div></div>):<p>Keine Daten vorhanden.</p>}</>;
+ case 8:return <><div className={eyebrow}>Mitspieler-Bilanzen · nach Siegen</div><h1 className={heading}>Mit wem lief’s?</h1>{d.duo.length?d.duo.slice(0,6).map((p,i)=><div key={i} className={panel+" flex items-center gap-3"}><Avatar name={p.name}/><div className="flex-1"><strong>{p.name}</strong><div className="text-xs text-slate-400">{p.games} Spiele</div></div><div className="text-right font-bold">{p.wins} / {p.draws} / {p.losses}<div className="text-[10px] text-slate-400">S / U / N</div></div></div>):<p>Keine Daten vorhanden.</p>}</>;
  case 9:return <><div className={eyebrow}>Duellbilanzen · nach Niederlagen</div><Swords className="h-12 w-12 text-amber-300"/><h1 className={heading}>Deine Gegner.</h1>{d.duels.length?<StatRows rows={[...d.duels].sort((a,b)=>b.losses-a.losses||b.games-a.games).slice(0,6).map(p=>[p.name,p.wins+" S · "+p.draws+" U · "+p.losses+" N"])}/>:<p>Keine Daten vorhanden.</p>}</>;
  case 10:return <><div className={eyebrow}>Persönliche Bestleistungen</div><Flame className="h-14 w-14 text-amber-300"/><h1 className={heading}>Deine Rekorde.</h1><Big value={num(d.maxWins)} label="Spielsiege in Folge" accent/><Big value={num(d.maxAttendance)} label="Trainings in Folge"/><StatRows rows={[["Längste Niederlagenserie",num(d.maxLosses)]]}/></>;
  case 11:return <><div className={eyebrow}>{d.best?d.best.date.split("-").reverse().join("."):"Saisonmoment"}</div><CalendarDays className="h-12 w-12 text-cyan-300"/><h1 className={heading}>Dein bester Abend.</h1>{d.best?<><Big value={d.best.for+" : "+d.best.against} label="Höchster Sieg nach Tordifferenz" accent/><p className="text-slate-300">Ein Abend für die Geschichtsbücher.</p></>:<p>Noch kein Sieg mit erfasstem Ergebnis.</p>}</>;
@@ -149,11 +148,12 @@ export default function SeasonRecapPreview({data=null,startAtChampion=false}:{da
  {opened&&<div className="fixed inset-0 z-[9999] flex justify-center overflow-hidden bg-[#080f1c] text-white" role="dialog" aria-modal="true" aria-label="Saisonrückblick Vorschau"><div className="flex h-full w-full max-w-[500px] flex-col overflow-hidden" style={{paddingTop:"max(12px, env(safe-area-inset-top))",paddingBottom:"max(12px, env(safe-area-inset-bottom))"}}>
  <header className="shrink-0 px-4 pb-2"><div className="flex items-center justify-between gap-2"><span className="text-xl font-black tracking-tight">strikr</span><span className="text-[10px] font-bold tracking-widest text-slate-400">VORSCHAU</span><button aria-label="Schließen" onClick={()=>{setOpened(false);setBadge(null)}} className="rounded-full bg-white/10 p-2"><X size={20}/></button></div><div className="mt-3 flex gap-0.5">{titles.map((t,i)=><button key={i+"-"+t} title={t} aria-label={t} onClick={()=>{setStep(i);setBadge(null);setNotice("")}} className={"h-2 flex-1 rounded-full "+(i<=step?"bg-cyan-300":"bg-white/15")}/>)}</div><div className="mt-2 flex items-center justify-between text-xs text-slate-400"><span>{step+1} / {titles.length} · {titles[step]}</span><span className="truncate max-w-[48%]">{data?.club}</span></div></header>
  <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4" onTouchStart={e=>{start.current={x:e.touches[0].clientX,y:e.touches[0].clientY}}} onTouchEnd={e=>{const p=start.current;start.current=null;if(!p||badge)return;const dx=e.changedTouches[0].clientX-p.x;const dy=e.changedTouches[0].clientY-p.y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.3){if(dx<0)next();else prev();}}}>
+ {!badge&&slides[step]?.index===1&&<div className="mb-3 space-y-2 rounded-xl border border-white/15 p-2" aria-label="Podest simulieren"><div className="flex gap-1">{([1,2,3] as const).map(p=><button type="button" key={p} aria-pressed={testChampion&&testPlace===p} onClick={()=>{setTestPlace(p);setTestChampion(true);setNotice("")}} className="min-h-10 flex-1 rounded-lg border border-white/20 px-2 text-sm font-bold" style={testChampion&&testPlace===p?{backgroundColor:podiumStyles[p].color,color:"#080f1c"}:{}}>Platz {p}</button>)}<button type="button" aria-pressed={!testChampion} onClick={()=>{setTestChampion(false);setNotice("")}} className="rounded-lg border border-white/20 px-2 text-xs">Echt</button></div>{testChampion&&<label className="flex min-h-8 items-center justify-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={testShared} onChange={e=>setTestShared(e.target.checked)}/>Geteilten Platz simulieren</label>}</div>}
  <div ref={card} className="relative mx-auto flex min-h-[420px] w-full flex-col gap-5 rounded-3xl border border-white/10 bg-[#0d1726] p-5 sm:p-7" style={{backgroundImage:"radial-gradient(ellipse at 100% 0%, #17374a 0%, transparent 55%)"}}>
  {badge?<><div className={eyebrow}>{badge.startsWith("career_")?"Karriere-Badge":"Saison-Badge · "+year}</div><div className="my-12 flex justify-center"><div className="scale-[1.65]"><AchievementBadgeVisual badgeKey={badge} size="xl" seasonYear={badge.startsWith("career_")?null:year}/></div></div><h1 className={heading}>{getBadgeDefinition(badge)?.title}</h1><p className="text-slate-300">{getBadgeDefinition(badge)?.description}</p><p className="font-bold text-cyan-300">{name} · {data?.club}</p><button data-no-export="true" className="rounded-xl border border-white/15 p-3" onClick={()=>{setBadge(null);setNotice("")}}>Zurück zur Sammlung</button></>:slide()}
  <div className="mt-auto flex justify-between border-t border-white/10 pt-3 text-[10px] font-bold tracking-wide text-slate-400"><span>strikr.team</span><span>VORSCHAU · VORLÄUFIG</span></div>
  </div></main>
- <footer className="shrink-0 px-4 pt-3">{!badge&&slides[step]?.index===1&&!!data?.leaders.length&&(testChampion||data.leaders.some(l=>l.personal))&&<ChampionStoryExport card={card} disabled={busy}/>}<div className="flex items-center gap-2"><button aria-label="Vorherige Karte" onClick={prev} disabled={step===0} className="rounded-xl bg-white/10 p-3 disabled:opacity-30"><ChevronLeft/></button><button onClick={share} disabled={busy} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 p-3 text-sm font-bold disabled:opacity-40"><Share2 size={17}/>{busy?"Export…":!badge&&slides[step]?.index===1?"Bild teilen":"Teilen"}</button><button onClick={()=>{if(step===titles.length-1){setStep(0);setBadge(null);setNotice("")}else next()}} className="flex items-center gap-1 rounded-xl bg-cyan-300 p-3 text-sm font-black text-slate-950">{step===titles.length-1?<RotateCcw size={20}/>:<>Weiter<ChevronRight size={20}/></>}</button></div><p aria-live="polite" className="mt-2 min-h-4 text-center text-xs text-slate-400">{notice||"Wischen oder Weiter · jederzeit schließen"}</p></footer>
+ <footer className="shrink-0 px-4 pt-3">{!badge&&slides[step]?.index===1&&!!data&&(testChampion||podiumPlace(data.rank)!==null)&&<ChampionStoryExport key={`${testChampion}-${testPlace}-${testShared}-${data.rank}`} card={card} disabled={busy}/>}<div className="flex items-center gap-2"><button aria-label="Vorherige Karte" onClick={prev} disabled={step===0} className="rounded-xl bg-white/10 p-3 disabled:opacity-30"><ChevronLeft/></button><button onClick={share} disabled={busy} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 p-3 text-sm font-bold disabled:opacity-40"><Share2 size={17}/>{busy?"Export…":!badge&&slides[step]?.index===1?"Bild teilen":"Teilen"}</button><button onClick={()=>{if(step===titles.length-1){setStep(0);setBadge(null);setNotice("")}else next()}} className="flex items-center gap-1 rounded-xl bg-cyan-300 p-3 text-sm font-black text-slate-950">{step===titles.length-1?<RotateCcw size={20}/>:<>Weiter<ChevronRight size={20}/></>}</button></div><p aria-live="polite" className="mt-2 min-h-4 text-center text-xs text-slate-400">{notice||"Wischen oder Weiter · jederzeit schließen"}</p></footer>
  </div></div>}
  </div>;
 }

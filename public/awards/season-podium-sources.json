@@ -1,0 +1,26 @@
+[
+  {
+    "place": 1,
+    "source": "strikr_pokal_platz1_final (1).mp4",
+    "video": "season-podium-1.mp4",
+    "sha256": "cc42c47c313f0e3d7d051302d90056ac56f48bcbefd4beabffc8e3b16f1549fc",
+    "posterTimeSeconds": 0.125,
+    "durationSeconds": 5
+  },
+  {
+    "place": 2,
+    "source": "strikr_pokal_platz2_final(1).mp4",
+    "video": "season-podium-2.mp4",
+    "sha256": "0bd285873d0eb3fdff5c94ecbc34f4fde1cff0a056c76a3e3992bad9bd9c0771",
+    "posterTimeSeconds": 0.125,
+    "durationSeconds": 5
+  },
+  {
+    "place": 3,
+    "source": "strikr_pokal_platz3_final(1).mp4",
+    "video": "season-podium-3.mp4",
+    "sha256": "734cb8aa985afb2bdae1a8b1c60db4123ea9c9e0476728e362197fdb39a84bab",
+    "posterTimeSeconds": 0.125,
+    "durationSeconds": 5
+  }
+]

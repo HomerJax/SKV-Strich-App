@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { Film, Share2, Download, X } from "lucide-react";
 import { toCanvas } from "html-to-image";
 
-const WIDTH=720, HEIGHT=1280, FPS=24, LENGTH=7000;
+const WIDTH=720, HEIGHT=1280, FPS=24;
 type Stage="idle"|"recording"|"ready"|"error";
 
 function ensureActive(signal:AbortSignal){
@@ -12,7 +12,7 @@ function ensureActive(signal:AbortSignal){
 }
 function waitVideo(video:HTMLVideoElement,signal:AbortSignal):Promise<void>{
  return new Promise((resolve,reject)=>{
-  const finish=(error?:Error)=>{clearTimeout(timer);video.removeEventListener("loadeddata",loaded);video.removeEventListener("error",failed);signal.removeEventListener("abort",abort);error?reject(error):resolve();};
+  const finish=(error?:Error)=>{clearTimeout(timer);video.removeEventListener("loadeddata",loaded);video.removeEventListener("error",failed);signal.removeEventListener("abort",abort);if(error)reject(error);else resolve();};
   const loaded=()=>finish();
   const failed=()=>finish(new Error("Pokalvideo konnte nicht geladen werden."));
   const abort=()=>finish(new DOMException("Abgebrochen","AbortError"));
@@ -41,26 +41,32 @@ async function renderStory(card:HTMLElement,signal:AbortSignal,onProgress:(value
  const bounds=card.getBoundingClientRect(), trophyBounds=trophy.getBoundingClientRect();
  const src=trophy.dataset.seasonTrophy;
  if(!src||!bounds.width||!bounds.height||!trophyBounds.width)throw new Error("Die Siegerkarte ist nicht vollständig geladen.");
+ await Promise.all(Array.from(card.querySelectorAll("img")).map(img=>img.decode()));
  const snapshot=await toCanvas(card,{pixelRatio:2,backgroundColor:"#080f1c",cacheBust:false,filter:node=>!(node instanceof HTMLElement&&node.dataset.noExport==="true")});
  ensureActive(signal);
  const canvas=document.createElement("canvas");
  canvas.width=WIDTH;canvas.height=HEIGHT;
- const ctx=canvas.getContext("2d",{alpha:false});
- if(!ctx)throw new Error("Video-Export kann nicht gestartet werden.");
+ // Compose away from the captured canvas so encoders never see a half-drawn frame.
+ const buffer=document.createElement("canvas");buffer.width=WIDTH;buffer.height=HEIGHT;
+ const ctx=buffer.getContext("2d",{alpha:false});
+ const output=canvas.getContext("2d",{alpha:false});
+ if(!ctx||!output)throw new Error("Video-Export kann nicht gestartet werden.");
  // Keep the entire approved card and fit it into a 9:16 story without cropping.
  const scale=Math.min((WIDTH-40)/bounds.width,(HEIGHT-56)/bounds.height);
  const w=bounds.width*scale,h=bounds.height*scale,x=(WIDTH-w)/2,y=(HEIGHT-h)/2;
  const tx=x+(trophyBounds.left-bounds.left)*scale,ty=y+(trophyBounds.top-bounds.top)*scale,tw=trophyBounds.width*scale,th=trophyBounds.height*scale;
  const video=document.createElement("video");
- video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.preload="auto";
+ video.muted=true;video.defaultMuted=true;video.loop=false;video.playsInline=true;video.preload="auto";
  video.style.cssText="position:fixed;width:1px;height:1px;left:0;top:0;opacity:.01;pointer-events:none";
  video.setAttribute("aria-hidden","true");document.body.appendChild(video);video.src=src;
  let stream:MediaStream|null=null,recorder:MediaRecorder|null=null,frame=0;
  try{
   await waitVideo(video,signal);ensureActive(signal);
-  const draw=(elapsed:number)=>{
+  const length=video.duration*1000;
+  if(!Number.isFinite(length)||length<=0)throw new Error("Ungültige Videolänge.");
+  const draw=()=>{
    ctx.fillStyle="#080f1c";ctx.fillRect(0,0,WIDTH,HEIGHT);
-   ctx.save();ctx.globalAlpha=Math.min(1,.35+elapsed/550);
+   ctx.save();
    ctx.drawImage(snapshot,x,y,w,h);
    if(video.readyState>=2&&video.videoWidth>0){
     // Match object-contain and rounded corners of the original trophy component.
@@ -73,35 +79,42 @@ async function renderStory(card:HTMLElement,signal:AbortSignal,onProgress:(value
     ctx.restore();
    }
    ctx.restore();
+   output.drawImage(buffer,0,0);
   };
-  draw(0);stream=canvas.captureStream(FPS);
+  draw();stream=canvas.captureStream(FPS);
   if(!stream.getVideoTracks().length)throw new Error("Der Browser konnte keinen Video-Stream erzeugen.");
   recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3000000});
   const rec=recorder,chunks:Blob[]=[];
-  await video.play();ensureActive(signal);
+  ensureActive(signal);
   const result=await new Promise<Blob>((resolve,reject)=>{
-   let settled=false,start=0,lastProgress=-1;
+   let settled=false,start=0,lastProgress=-1,playing=false;
+   let endedAt:number|null=null;
    const cleanup=()=>{clearTimeout(timeout);cancelAnimationFrame(frame);signal.removeEventListener("abort",abort);};
    const fail=(e:Error)=>{if(settled)return;settled=true;cleanup();if(rec.state!=="inactive")rec.stop();reject(e);};
    const abort=()=>fail(new DOMException("Abgebrochen","AbortError"));
-   const timeout=window.setTimeout(()=>fail(new Error("Die Aufnahme wurde unterbrochen. Bitte bleibe beim Export in strikr.")),15000);
+   const timeout=window.setTimeout(()=>fail(new Error("Die Aufnahme wurde unterbrochen. Bitte bleibe beim Export in strikr.")),Math.max(15000,length+8000));
    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
    rec.onerror=()=>fail(new Error("Videoaufnahme fehlgeschlagen."));
-   rec.onstop=()=>{if(settled)return;settled=true;cleanup();const blob=new Blob(chunks,{type:rec.mimeType||mime});blob.size?resolve(blob):reject(new Error("Die erzeugte Videodatei ist leer."));};
+   rec.onstop=()=>{if(settled)return;settled=true;cleanup();const blob=new Blob(chunks,{type:rec.mimeType||mime});if(blob.size)resolve(blob);else reject(new Error("Die erzeugte Videodatei ist leer."));};
    signal.addEventListener("abort",abort,{once:true});
    const tick=(now:number)=>{
     if(signal.aborted){abort();return;}
-    const elapsed=now-start;draw(elapsed);
-    const progress=Math.min(99,Math.floor(elapsed/LENGTH*100));
+    const elapsed=now-start;
+    // Give the recorder an initial frame before starting the untouched clip.
+    if(elapsed>=250&&!playing){playing=true;void video.play().catch(()=>fail(new Error("Pokalvideo konnte nicht abgespielt werden.")));}
+    draw();
+    const progress=Math.min(99,Math.floor(video.currentTime*1000/length*100));
     if(progress!==lastProgress){lastProgress=progress;onProgress(progress);}
-    if(elapsed>=LENGTH){if(rec.state!=="inactive")rec.stop();return;}
+    if(video.ended&&endedAt===null)endedAt=now;
+    // Hold the final original frame briefly so the encoder cannot trim the ending.
+    if(endedAt!==null&&now-endedAt>=250){if(rec.state!=="inactive")rec.stop();return;}
     frame=requestAnimationFrame(tick);
    };
    try{ensureActive(signal);rec.start();start=performance.now();frame=requestAnimationFrame(tick);}catch(e){fail(e instanceof Error?e:new Error("Aufnahme nicht möglich."));}
   });
   const mp4=result.type.toLowerCase().includes("mp4");
   onProgress(100);
-  return new File([result],mp4?"strikr-saisonmeister-story.mp4":"strikr-saisonmeister-story.webm",{type:mp4?"video/mp4":"video/webm"});
+  return new File([result],`strikr-saison-platz-${trophy.dataset.podiumPlace??1}.${mp4?"mp4":"webm"}`,{type:mp4?"video/mp4":"video/webm"});
  }finally{
   cancelAnimationFrame(frame);
   if(recorder&&recorder.state!=="inactive")recorder.stop();
@@ -117,7 +130,7 @@ async function nativeShare(file:File){
  const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
  const written=await Filesystem.writeFile({path:"share/"+Date.now()+"-"+file.name,data:btoa(binary),directory:Directory.Cache,recursive:true});
- await Share.share({title:"strikr Saisonmeister",files:[written.uri],dialogTitle:"Saisonmoment teilen"});
+ await Share.share({title:"strikr Saisonpodest",files:[written.uri],dialogTitle:"Saisonmoment teilen"});
  return true;
 }
 
@@ -146,7 +159,7 @@ export default function ChampionStoryExport({card,disabled=false}:{card:RefObjec
    // Native first, so Capacitor saves the video with the correct extension.
    const native=Boolean((window as Window&{Capacitor?:{isNativePlatform?:()=>boolean}}).Capacitor?.isNativePlatform?.());
    if(native&&await nativeShare(file))return;
-   if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:"strikr Saisonmeister"});return;}
+   if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:"strikr Saisonpodest"});return;}
    setMessage("Direktes Teilen ist hier nicht verfügbar. Speichere das Video und öffne es in WhatsApp oder Instagram.");
   }catch(e){if(!(e instanceof Error&&e.name==="AbortError"))setMessage("Teilen war nicht möglich. Du kannst das Video stattdessen speichern.");}
   finally{setSharing(false);}
@@ -157,7 +170,7 @@ export default function ChampionStoryExport({card,disabled=false}:{card:RefObjec
    <div className="flex max-h-[90dvh] w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-3xl border border-white/15 bg-slate-900 p-5 shadow-2xl">
     <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-black text-amber-200">Dein Sieger-Moment.</h2><button type="button" onClick={close} aria-label="Schließen" className="rounded-full bg-white/10 p-2"><X size={20}/></button></div>
     {stage==="recording"&&<><p className="text-sm text-slate-300">Deine Story wird mit dem rotierenden Pokal aufgenommen. Bleibe bitte in strikr.</p><div role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-amber-300" style={{width:progress+"%"}}/></div><p className="text-center text-sm font-bold">{progress} %</p></>}
-    {stage==="ready"&&file&&<>{url&&<video src={url} controls playsInline muted loop className="mx-auto max-h-[48dvh] w-auto max-w-full rounded-xl bg-black"/>}<p className="text-xs text-slate-300">{file.type==="video/mp4"?"MP4 · 9:16 · 7 Sekunden":"WebM · 9:16 · 7 Sekunden. MP4 wird auf diesem Gerät nicht unterstützt; Instagram kann WebM ablehnen."}</p><button type="button" disabled={sharing} onClick={share} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-300 font-black text-slate-950 disabled:opacity-50"><Share2 size={18}/>{sharing?"Teilen …":"Story teilen"}</button>{url&&<a href={url} download={file.name} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 text-sm font-bold"><Download size={17}/>Video speichern</a>}</>}
+    {stage==="ready"&&file&&<>{url&&<video src={url} controls playsInline muted loop className="mx-auto max-h-[48dvh] w-auto max-w-full rounded-xl bg-black"/>}<p className="text-xs text-slate-300">{file.type==="video/mp4"?"MP4 · 9:16 · Originalanimation":"WebM · 9:16 · Originalanimation. MP4 wird auf diesem Gerät nicht unterstützt; Instagram kann WebM ablehnen."}</p><button type="button" disabled={sharing} onClick={share} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-300 font-black text-slate-950 disabled:opacity-50"><Share2 size={18}/>{sharing?"Teilen …":"Story teilen"}</button>{url&&<a href={url} download={file.name} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 text-sm font-bold"><Download size={17}/>Video speichern</a>}</>}
     {message&&<p role="status" className="text-sm text-slate-300">{message}</p>}
     {stage==="error"&&<button type="button" onClick={prepare} className="min-h-12 rounded-xl bg-amber-300 font-black text-slate-950">Erneut versuchen</button>}
     <button type="button" onClick={close} className="min-h-10 text-sm font-semibold text-slate-400">{stage==="recording"?"Abbrechen":"Später"}</button>
