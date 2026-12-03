@@ -28,7 +28,7 @@ import { getFeatureFlagsForClub } from "@/lib/feature-flags";
 import { getPlayerDisplayName } from "@/lib/player-display";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
-import { loadHistoricalSeasonPodiums } from "@/lib/seasons/hall-of-fame";
+import { loadSeasonPlacementHistory } from "@/lib/seasons/hall-of-fame";
 import { podiumStyles } from "@/lib/seasons/podium";
 
 type PageProps = {
@@ -621,7 +621,8 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
   const requestedPlayerId = parsePlayerId(params.player);
   const displayPlayer =
     players.find((candidate) => candidate.id === requestedPlayerId) ?? ownPlayer;
-  const seasonPodiums = await loadHistoricalSeasonPodiums(supabase, clubId, players, displayPlayer.id).catch(error=>{console.error("Season podium history unavailable",error);return null;});
+  const seasonHistory = await loadSeasonPlacementHistory(supabase, clubId, players, displayPlayer.id).catch(error=>{console.error("Season placement history unavailable",error);return null;});
+  const seasonPodiums = seasonHistory?.flatMap(award=>award.ended&&award.place!==null?[{...award,place:award.place}]:[])??null;
   const isOwnHall = displayPlayer.id === ownPlayer.id;
   const [{ data: beerSettings }, { data: confirmedBeers }] = await Promise.all([
     supabase.from("club_settings").select("beerkasse_enabled").eq("club_id", clubId).maybeSingle(),
@@ -761,6 +762,15 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
           <div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-amber-300"/><h2 className="text-lg font-black">Saisonpokale</h2></div>
           <p className="mt-1 text-xs text-slate-400">Gold, Silber und Bronze aus abgelaufenen Saisons · nach der Abschlusstabelle.</p>
           {seasonPodiums===null?<p className="mt-3 text-sm text-slate-300">Saisonpokale konnten gerade nicht geladen werden.</p>:seasonPodiums.length===0?<p className="mt-3 text-sm text-slate-300">Noch kein Saisonpokal. Hier ist Platz für deine nächsten Erfolge.</p>:<div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{seasonPodiums.map(award=><article key={award.seasonId} className="overflow-hidden rounded-2xl border bg-[#080f1c] p-2 text-center" style={{borderColor:podiumStyles[award.place].color+"55"}}><Image src={`/awards/season-podium-${award.place}.png`} alt={`${podiumStyles[award.place].label} · ${award.seasonName}`} width={640} height={640} className="mx-auto aspect-square w-full max-w-[180px] rounded-xl object-contain"/><p className="mt-2 text-sm font-black" style={{color:podiumStyles[award.place].color}}>Platz {award.place} · {podiumStyles[award.place].label}</p><p className="text-xs font-bold">{award.year?`Saison ${award.year}`:award.seasonName}</p><p className="mt-1 text-[11px] text-slate-400">{award.wins} Siege · {award.sessions} Einsätze{award.shared?" · geteilt":""}</p></article>)}</div>}
+        </section>
+
+        <section className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="text-lg font-black text-slate-950">{isOwnHall?"Meine Saisonhistorie":"Saisonhistorie"}</h2>
+          <p className="mt-1 text-xs text-slate-500">Alle Saisons mit mindestens einem gewerteten Trainingseinsatz.</p>
+          {seasonHistory===null?<p className="mt-3 text-sm text-slate-500">Saisonhistorie konnte gerade nicht geladen werden.</p>:seasonHistory.length===0?<p className="mt-3 text-sm text-slate-500">Noch keine Saisonteilnahme erfasst.</p>:<>
+            <div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-slate-100 p-3"><p className="text-xs font-semibold text-slate-500">Teilgenommene Saisons</p><p className="text-2xl font-black text-slate-950">{seasonHistory.length}</p></div><div className="rounded-xl bg-slate-100 p-3"><p className="text-xs font-semibold text-slate-500">Beste Endplatzierung</p><p className="text-2xl font-black text-slate-950">{seasonHistory.some(s=>s.ended)?`#${Math.min(...seasonHistory.filter(s=>s.ended).map(s=>s.rank))}`:"–"}</p></div></div>
+            <div className="mt-3 divide-y divide-slate-100">{seasonHistory.map(s=><div key={s.seasonId} className="flex items-center gap-3 py-3"><div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-lg font-black" style={{color:s.ended&&s.place!==null?podiumStyles[s.place].color:"#e2e8f0"}}>#{s.rank}</div><div className="min-w-0 flex-1"><p className="text-sm font-black text-slate-950">{s.seasonName}{s.year&&!s.seasonName.includes(s.year)?` · ${s.year}`:""}</p><p className="mt-0.5 text-xs text-slate-500">{s.wins} Siege · {s.sessions} Einsätze · {s.playerCount} Spieler{s.shared?" · geteilter Platz":""}</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">{s.ended?"Beendet":"Zwischenstand"}</span></div>)}</div>
+          </>}
         </section>
 
         {beerSettings?.beerkasse_enabled === true ? (

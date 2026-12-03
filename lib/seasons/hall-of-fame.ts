@@ -1,7 +1,7 @@
 import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { addRanks } from "@/app/standings/standings-ui";
-import { podiumResult } from "@/lib/seasons/podium";
+import { podiumResult, type PodiumPlace } from "@/lib/seasons/podium";
 import { getSeasonYearLabel } from "@/lib/seasons/year-label";
 
 type DB = ReturnType<typeof createAdminClient>;
@@ -18,15 +18,16 @@ function checked<T>(r:{data:T|null;error:{message:string}|null}):T {
 function chunks<T>(rows:T[],size:number){const out:T[][]=[];for(let i=0;i<rows.length;i+=size)out.push(rows.slice(i,i+size));return out;}
 
 /** Read-only history scoped to the already-authorized club and non-guest players.
- * An expired season is eligible; no current-season or simulated award is persisted.
+ * Only expired seasons qualify for trophies; active seasons are provisional.
  */
-export async function loadHistoricalSeasonPodiums(db:DB,clubId:string,players:Player[],playerId:number){
+export async function loadSeasonPlacementHistory(db:DB,clubId:string,players:Player[],playerId:number){
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- const seasons=checked(await db.from("seasons").select("id,name,start_date,end_date").eq("club_id",clubId).lt("end_date",today).order("end_date",{ascending:false})) as Season[];
- const awards:{seasonId:number;seasonName:string;year:string|null;place:1|2|3;shared:boolean;wins:number;sessions:number}[]=[];
+ const seasons=checked(await db.from("seasons").select("id,name,start_date,end_date").eq("club_id",clubId).order("start_date",{ascending:false,nullsFirst:false})) as Season[];
+ const awards:{seasonId:number;seasonName:string;year:string|null;rank:number;place:PodiumPlace|null;shared:boolean;wins:number;sessions:number;playerCount:number;ended:boolean}[]=[];
  const playerMap=new Map(players.map(p=>[p.id,p]));
  if(!playerMap.has(playerId))return awards;
  for(const season of seasons){
+  if(season.start_date&&season.start_date>today)continue;
   const sessions:Session[]=[];
   for(let page=0;;page++){
    const rows=checked(await db.from("sessions").select("id,season_id").eq("club_id",clubId).eq("season_id",season.id).eq("type","training").not("completed_at","is",null).lte("date",today).order("id").range(page*500,page*500+499)) as Session[];
@@ -58,7 +59,7 @@ export async function loadHistoricalSeasonPodiums(db:DB,clubId:string,players:Pl
   for(const team of winningTeams)for(const id of members.get(team)??[])wins.set(id,(wins.get(id)??0)+1);
   const ranked=addRanks([...appearances].map(([id,count])=>{const p=playerMap.get(id)!;return {player_id:id,name:p.name??"Spieler",first_name:p.first_name,last_name:p.last_name,nickname:p.nickname,wins:wins.get(id)??0,sessions:count,mvps:0,currentWinStreak:0,currentLossStreak:0,currentAttendanceStreak:0};}));
   const podium=podiumResult(ranked,playerId);
-  if(podium.place!==null)awards.push({seasonId:season.id,seasonName:season.name,year:getSeasonYearLabel(season.start_date,season.end_date),place:podium.place,shared:podium.shared,wins:wins.get(playerId)??0,sessions:appearances.get(playerId)??0});
+  if(podium.rank!==null)awards.push({seasonId:season.id,seasonName:season.name,year:getSeasonYearLabel(season.start_date,season.end_date),rank:podium.rank,place:podium.place,shared:podium.shared,wins:wins.get(playerId)??0,sessions:appearances.get(playerId)??0,playerCount:ranked.length,ended:!!season.end_date&&season.end_date<today});
  }
  return awards;
 }
