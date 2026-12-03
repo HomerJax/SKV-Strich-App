@@ -794,22 +794,6 @@ export async function syncClubAchievements(
         });
       }
 
-      addThresholdBadges({
-        candidates,
-        clubId,
-        playerId: player.id,
-        seasonId: season.id,
-        seasonRef,
-        value: outcomes.maxWinStreak,
-        metric: "win_streak",
-        thresholds: [
-          [1, "win_streak_1"],
-          [3, "win_streak_3"],
-          [5, "win_streak_5"],
-          [7, "win_streak_7"],
-          [10, "win_streak_10"],
-        ],
-      });
 
       addThresholdBadges({
         candidates,

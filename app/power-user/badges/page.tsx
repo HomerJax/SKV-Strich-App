@@ -3,7 +3,7 @@ import { EyeOff, Layers3, Sparkles, Trophy } from "lucide-react";
 import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
 import SeasonBadgeDesignPreview, { SeasonBadgeDesign } from "@/components/badges/SeasonBadgeDesignPreview";
 import { requirePowerUser } from "@/lib/auth/power-user";
-import { ALL_BADGE_DEFINITIONS, getLocalizedBadgeDefinition } from "@/lib/badges/catalog";
+import { BADGE_DEFINITIONS, getLocalizedBadgeDefinition } from "@/lib/badges/catalog";
 import { getServerI18n } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { getBadgeVisualMeta } from "@/lib/badges/visual-catalog";
@@ -59,7 +59,7 @@ export default async function PowerUserBadgesPage() {
   const seasonYear = getSeasonYearLabel(currentSeasons?.[0]?.start_date ?? null, currentSeasons?.[0]?.end_date ?? null);
   const sections = getSections(t);
 
-  const badges = ALL_BADGE_DEFINITIONS.map((badge) => ({
+  const badges = BADGE_DEFINITIONS.map((badge) => ({
     ...(getLocalizedBadgeDefinition(badge.key, locale) ?? badge),
     sectionKey: getBadgeSectionKey(badge.key),
     visual: getBadgeVisualMeta(badge.key),
@@ -79,7 +79,7 @@ export default async function PowerUserBadgesPage() {
             <div className="max-w-3xl">
               <div className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Power User · Hall of Fame · Designvorschau</div>
               <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{t("power.badgeCatalog")}</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">Alle Badges auf einen Blick. Teilnahme & Disziplin zeigt die freigegebenen 3D-Motive; weitere Saisonmotive sind noch Entwürfe. Freischaltungen und Bildkarten können ohne echte Vergabe simuliert werden.</p>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">Alle Badges auf einen Blick. Teilnahme & Disziplin sowie Saison-Siege zeigen die freigegebenen 3D-Motive; weitere Saisonmotive sind noch Entwürfe. Freischaltungen und Bildkarten können ohne echte Vergabe simuliert werden.</p>
             </div>
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3 sm:px-4"><div className="text-2xl font-black">{badges.length}</div><div className="text-[10px] text-slate-400 sm:text-xs">Badges</div></div>

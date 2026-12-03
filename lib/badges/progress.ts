@@ -91,13 +91,6 @@ const ATTENDANCE_STREAK_TARGETS = [
   [20, "attendance_streak_20"],
 ] as const;
 
-const WIN_STREAK_TARGETS = [
-  [1, "win_streak_1"],
-  [3, "win_streak_3"],
-  [5, "win_streak_5"],
-  [7, "win_streak_7"],
-  [10, "win_streak_10"],
-] as const;
 
 function isTrainingSession(session: SessionRow) {
   return !session.type || session.type === "training";
@@ -381,17 +374,6 @@ export async function getPlayerBadgeProgress(
     if (item) items.push(item);
   }
 
-  const winStreakTarget = nextTarget(WIN_STREAK_TARGETS, winStreak, earned);
-  if (winStreakTarget) {
-    const item = toProgressItem({
-      badgeKey: winStreakTarget[1],
-      metric: "win_streak",
-      current: winStreak,
-      target: winStreakTarget[0],
-      unit: "Siege",
-    });
-    if (item) items.push(item);
-  }
 
   if (clubId === SEASON_BADGE_PILOT_CLUB_ID && new Date() >= new Date("2026-12-06T19:00:00+01:00") && currentSeason) {
     const seasonWins = eligibleSeasonSessions.filter(session => presentSessionIds.has(session.id) && outcomesBySession.get(session.id) === "win").length;

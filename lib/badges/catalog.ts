@@ -63,7 +63,7 @@ export type BadgeKey = (typeof ALL_BADGE_DEFINITIONS)[number]["key"];
 // bleiben im Code und können später ohne Datenverlust wieder aktiviert werden.
 export const SEASON_BADGE_PILOT_CLUB_ID = "12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60";
 
-export const BADGE_DEFINITIONS: readonly BadgeDefinition[] = ALL_BADGE_DEFINITIONS;
+export const BADGE_DEFINITIONS: readonly BadgeDefinition[] = ALL_BADGE_DEFINITIONS.filter(badge => !badge.key.startsWith("win_streak_"));
 
 export function getClubBadgeDefinitions(clubId: string): readonly BadgeDefinition[] {
   return clubId === SEASON_BADGE_PILOT_CLUB_ID
@@ -72,7 +72,7 @@ export function getClubBadgeDefinitions(clubId: string): readonly BadgeDefinitio
 }
 
 export const BADGE_DEFINITION_BY_KEY = new Map<string, BadgeDefinition>(
-  BADGE_DEFINITIONS.map((badge) => [badge.key, badge]),
+  ALL_BADGE_DEFINITIONS.map((badge) => [badge.key, badge]),
 );
 
 export function getBadgeDefinition(key: string) {
