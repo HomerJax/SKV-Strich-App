@@ -12,6 +12,15 @@ const ATTENDANCE_KEYS = new Set([
 ]);
 
 export function getAttendanceBadgeArtwork(badgeKey: string) {
+  const approvedWins: Record<string, string> = {
+    season_wins_10: "Goldener Auf-Siegkurs-Saisonbadge-1.png",
+    season_wins_15: "Neoner Punktejäger-Badge 2026-2.png",
+    season_wins_20: "Legendärer Rainbow-Siegmacher-3.png",
+  };
+  if (approvedWins[badgeKey]) {
+    const poster = "/badges/attendance/" + encodeURIComponent(approvedWins[badgeKey]);
+    return { compact: poster, poster };
+  }
   if (!ATTENDANCE_KEYS.has(badgeKey)) return null;
   const poster = `/badges/attendance/${badgeKey}.png`;
   return { compact: poster, poster };

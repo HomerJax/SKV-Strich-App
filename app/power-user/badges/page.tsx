@@ -37,7 +37,7 @@ function getBadgeSectionKey(badgeKey: string): BadgeSectionKey {
   if (badgeKey.startsWith("career_appearances_")) return "career-appearances";
   if (badgeKey.startsWith("career_wins_")) return "career-wins";
   if (badgeKey === "season_kickoff" || badgeKey.startsWith("attendance_streak_")) return "attendance";
-  if (badgeKey.startsWith("win_streak_")) return "wins";
+  if (badgeKey.startsWith("win_streak_") || badgeKey.startsWith("season_wins_")) return "wins";
   if (badgeKey.startsWith("loss_streak_")) return "losses";
   return "special";
 }

@@ -92,6 +92,10 @@ function getLossStreakStage(value: number) {
 }
 
 export function getAchievementVisualTier(badgeKey: string): PlayerBadgeTier {
+  const seasonWins = parseSuffix(badgeKey, "season_wins_");
+  if (seasonWins !== null) {
+    return seasonWins >= 15 ? "goat" : seasonWins >= 10 ? "gold" : seasonWins >= 5 ? "silver" : seasonWins >= 3 ? "bronze" : "copper";
+  }
   const appearances = parseSuffix(badgeKey, "career_appearances_");
   if (appearances !== null) {
     if (appearances >= 250) return "goat";
@@ -154,6 +158,8 @@ export function getAchievementTierLabel(tier: PlayerBadgeTier) {
 }
 
 function getBadgeTierLabel(badgeKey: string, tier: PlayerBadgeTier) {
+  if (badgeKey === "season_wins_20") return "Rainbow · Legendär";
+  if (badgeKey === "season_wins_15") return "Rainbow";
   if (badgeKey === "attendance_streak_20") return "Rainbow · Legendär";
   if (badgeKey === "attendance_streak_15") return "Rainbow";
   if (badgeKey === "career_appearances_500") return "GOAT";
@@ -171,7 +177,7 @@ function getFamily(
   if (badgeKey.startsWith("attendance_streak_") || badgeKey === "season_kickoff") {
     return { family: "attendance", familyLabel: "Teilnahme & Disziplin" };
   }
-  if (badgeKey.startsWith("win_streak_")) {
+  if (badgeKey.startsWith("win_streak_") || badgeKey.startsWith("season_wins_")) {
     return { family: "wins", familyLabel: "Siege & Serien" };
   }
   if (badgeKey.startsWith("loss_streak_")) {
@@ -249,6 +255,8 @@ function getMotif(
     };
   }
 
+  const seasonWins = parseSuffix(badgeKey, "season_wins_");
+  if (seasonWins !== null) return { motif: "win-streak", motifLabel: "Gesammelte Saison-Siege", stage: seasonWins >= 20 ? 6 : seasonWins >= 15 ? 5 : seasonWins >= 10 ? 4 : seasonWins >= 5 ? 3 : seasonWins >= 3 ? 2 : 1 };
   const winStreak = parseSuffix(badgeKey, "win_streak_");
   if (winStreak !== null) {
     return {
