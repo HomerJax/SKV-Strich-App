@@ -785,6 +785,15 @@ export async function syncClubAchievements(
         ],
       });
 
+      // New cumulative wins are independent of existing streak achievements.
+      if (new Date() >= new Date("2026-12-06T19:00:00+01:00")) {
+        addThresholdBadges({
+          candidates, clubId, playerId: player.id, seasonId: season.id, seasonRef,
+          value: outcomes.wins, metric: "season_wins",
+          thresholds: [[1, "season_wins_1"], [3, "season_wins_3"], [5, "season_wins_5"], [10, "season_wins_10"], [15, "season_wins_15"], [20, "season_wins_20"]],
+        });
+      }
+
       addThresholdBadges({
         candidates,
         clubId,
