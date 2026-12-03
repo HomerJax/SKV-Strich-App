@@ -271,6 +271,7 @@ export default async function PowerUserPage({ searchParams }: { searchParams: Pr
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <KpiCard href="/power-user/badge-launch-preview" label="Saison-Badges · Einführung" value="Pop-up Vorschau" description="Admin-Einführung und Startauswahl simulieren, ohne Vereine zu aktivieren." icon={<Sparkles className="h-6 w-6"/>} detailsLabel={detailsLabel}/>
           <KpiCard href="/power-user/season-recap?view=podium&place=1" label="Saisonabschluss simulieren" value="Siegercards & Pop-ups" description="Gold, Silber, Bronze und andere Spieler simulieren – mit Bild- und Videoexport." icon={<Sparkles className="h-6 w-6"/>} detailsLabel={detailsLabel}/>
           <KpiCard href="/power-user/season-recap" label="Saisonrückblick" value="Vorschau" description="Alle Saisonfolien und das komplette Podest ansehen." icon={<Sparkles className="h-6 w-6"/>} detailsLabel={detailsLabel}/>
           <KpiCard href="/power-user/share-cards" label="Karten-Galerie" value="Vorschau" description="Siegercards, persönliche Siegercards, MVP, Teamaufstellung, Tabellen und weitere Designs ansehen." icon={<Award className="h-6 w-6"/>} detailsLabel={detailsLabel}/>
