@@ -628,6 +628,8 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
   const displayPlayer =
     players.find((candidate) => candidate.id === requestedPlayerId) ?? ownPlayer;
   const { data: badgeSeasons } = await supabase.from("seasons").select("id,start_date,end_date").eq("club_id", clubId);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  const activeBadgeSeason = (badgeSeasons ?? []).filter(s => s.start_date && s.end_date && s.start_date <= today && s.end_date >= today).sort((a,b) => String(b.start_date).localeCompare(String(a.start_date)))[0];
   const seasonYears = new Map<number,string|null>((badgeSeasons ?? []).map(s => [Number(s.id),getSeasonYearLabel(s.start_date,s.end_date)]));
   const seasonHistory = await loadSeasonPlacementHistory(supabase, clubId, players, displayPlayer.id).catch(error=>{console.error("Season placement history unavailable",error);return null;});
   const seasonPodiums = seasonHistory?.flatMap(award=>award.ended&&award.place!==null?[{...award,place:award.place}]:[])??null;
@@ -645,6 +647,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
 
   const achievementsByPlayer = new Map<number, AchievementRow[]>();
   for (const achievement of achievements) {
+    if (!billingAccess.isPro && achievement.season_ref !== "career" && (!activeBadgeSeason || achievement.season_id !== Number(activeBadgeSeason.id))) continue;
     const rows = achievementsByPlayer.get(achievement.player_id) ?? [];
     rows.push(achievement);
     achievementsByPlayer.set(achievement.player_id, rows);
@@ -669,7 +672,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
     ? getLocalizedBadgeDefinition(displayPlayer.selected_badge_key, locale)
     : null;
   const selectedBadge =
-    selectedBadgeCandidate?.scope === "career" && !billingAccess.isPro
+    !billingAccess.isPro && (selectedBadgeCandidate?.scope === "career" || (selectedBadgeCandidate?.scope === "season" && !displayAchievementMap.has(selectedBadgeCandidate.key)))
       ? null
       : selectedBadgeCandidate;
 
