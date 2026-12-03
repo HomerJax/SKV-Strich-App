@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getBadgeDefinition } from "@/lib/badges/catalog";
+import { getBadgeDefinition, SEASON_WIN_TARGETS } from "@/lib/badges/catalog";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type SessionRow = {
@@ -379,6 +379,15 @@ export async function getPlayerBadgeProgress(
       unit: "Trainings",
     });
     if (item) items.push(item);
+  }
+
+  if (process.env.SEASON_WIN_BADGES_ENABLED === "true" && currentSeason && badgesStartedAt && badgesStartedAt <= today) {
+    const seasonWins = eligibleSeasonSessions.filter(session => presentSessionIds.has(session.id) && outcomesBySession.get(session.id) === "win").length;
+    const target = nextTarget(SEASON_WIN_TARGETS, seasonWins, earned);
+    if (target) {
+      const item = toProgressItem({ badgeKey: target[1], metric: "wins", current: seasonWins, target: target[0], unit: "Siege" });
+      if (item) items.push(item);
+    }
   }
 
   const winStreakTarget = nextTarget(WIN_STREAK_TARGETS, winStreak, earned);
