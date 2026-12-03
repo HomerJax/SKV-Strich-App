@@ -34,6 +34,7 @@ type TeamPlayerRow = {
 
 type AchievementRow = {
   badge_key: string;
+  season_ref: string;
 };
 
 type SettingsRow = {
@@ -187,7 +188,7 @@ export async function getPlayerBadgeProgress(
       .maybeSingle<SettingsRow>(),
     supabase
       .from("player_achievements")
-      .select("badge_key")
+      .select("badge_key, season_ref")
       .eq("club_id", clubId)
       .eq("player_id", playerId),
   ]);
@@ -207,9 +208,8 @@ export async function getPlayerBadgeProgress(
   const seasons = (seasonsData ?? []) as SeasonRow[];
   const currentSeason = findCurrentSeason(seasons, today);
   const badgesStartedAt = settingsData?.badges_started_at ?? null;
-  const earned = new Set(
-    ((achievementsData ?? []) as AchievementRow[]).map((row) => row.badge_key),
-  );
+  const achievementRows = (achievementsData ?? []) as AchievementRow[];
+  const earned = new Set(achievementRows.filter(row => row.season_ref === "career" || (currentSeason && row.season_ref === `season:${currentSeason.id}`)).map(row => row.badge_key));
 
   if (sessionIds.length === 0) {
     return {
