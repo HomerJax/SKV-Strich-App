@@ -6,7 +6,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=60;
 export async function GET(req:NextRequest){
- if(!process.env.CRON_SECRET||req.headers.get("authorization")!=="Bearer "+process.env.CRON_SECRET")return NextResponse.json({error:"Unauthorized"},{status:401});
+ if(!process.env.CRON_SECRET||req.headers.get("authorization")!=="Bearer "+process.env.CRON_SECRET)return NextResponse.json({error:"Unauthorized"},{status:401});
  if(process.env.VERCEL_ENV!=="production")return NextResponse.json({skipped:true});
  const db=createAdminClient(),today=berlinDate(),since=new Date(today+"T12:00:00Z");
  since.setUTCDate(since.getUTCDate()-7);
