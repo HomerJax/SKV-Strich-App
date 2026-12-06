@@ -18,6 +18,7 @@ type SendPushOptions = {
   body: string;
   url?: string;
   platform?: PushPlatform;
+  clubId?: string;
   preference?: PushPreferenceKey;
 };
 
@@ -116,6 +117,7 @@ export async function sendPushToUsers({
   body,
   url = "/home",
   platform,
+  clubId,
   preference,
 }: SendPushOptions) {
   const uniqueUserIds = [...new Set(userIds)].filter(Boolean);
@@ -199,7 +201,7 @@ export async function sendPushToUsers({
     },
     data: {
       url,
-      ...(pushContext.clubId ? { clubId: pushContext.clubId } : {}),
+      ...((clubId ?? pushContext.clubId) ? { clubId: (clubId ?? pushContext.clubId)! } : {}),
     },
     android: {
       notification: {

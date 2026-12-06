@@ -28,6 +28,7 @@ export default async function SeasonTransitionPage({searchParams}:{searchParams?
   ]);
   const seasons = (seasonRows ?? []) as Season[];
   const current = seasons.find(s=>s.start_date && s.end_date && s.start_date <= today && s.end_date >= today) ?? null;
+  const lastEnded=seasons.filter(s=>s.end_date&&s.end_date<today).sort((a,b)=>String(b.end_date).localeCompare(String(a.end_date)))[0];
   const future = seasons.filter(s=>s.start_date && s.start_date > today);
   const days = ((recentSessions ?? []) as Session[]).map(s=>dateWeekday(s.date));
   const popular = [0,1,2,3,4,5,6].map(day=>({day,count:days.filter(d=>d===day).length})).sort((a,b)=>b.count-a.count);
@@ -54,6 +55,10 @@ export default async function SeasonTransitionPage({searchParams}:{searchParams?
           <Link href="/sessions/archive" className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold">Saisonarchiv</Link>
         </div>
       </section>
+      {lastEnded&&<section className="rounded-2xl border border-slate-200 bg-white p-5">
+        <h2 className="font-black">Saisonrückblick · {lastEnded.name}</h2><p className="mt-1 text-sm text-slate-600">Die Mannschaft erhält automatisch nach Saisonende eine Nachricht. Bei Bedarf kannst du den Versand jetzt anstoßen. Bereits benachrichtigte Mitglieder erhalten keine zweite Nachricht.</p>
+        <form action="/api/admin/season-recap-push" method="post" className="mt-3"><input type="hidden" name="clubId" value={clubId}/><input type="hidden" name="seasonId" value={lastEnded.id}/><button type="submit" className="w-full rounded-xl bg-slate-950 px-4 py-3 font-bold text-white">Saisonrückblick jetzt ankündigen</button></form>
+      </section>}
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="font-black">2. Nächste Saison vorbereiten</h2>
         {future.length > 0 && <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">

@@ -18,7 +18,7 @@ const games=(x:RecordStats)=>x.wins+x.draws+x.losses;
 const pct=(x:RecordStats)=>games(x)?100*x.wins/games(x):0;
 const display=(p:Player)=>p.nickname?.trim()||[p.first_name,p.last_name].filter(Boolean).join(" ")||p.name||"Spieler";
 function check<T>(res:{data:T|null;error:{message:string}|null}):T{if(res.error||res.data===null)throw new Error(res.error?.message||"Daten fehlen");return res.data;}
-export async function loadSeasonRecap(live=false){
+export async function loadSeasonRecap(live=false, seasonId?:number){
  const ctx=live?await getAuthContext():await requirePowerUser();
  if(live&&(!ctx.activeClubId||!ctx.memberships.some(m=>m.club_id===ctx.activeClubId)||!ctx.player||ctx.player.club_id!==ctx.activeClubId))return null;
  if(!ctx.user)throw new Error("Keine Anmeldung");
@@ -32,7 +32,7 @@ export async function loadSeasonRecap(live=false){
  const me=own.find(p=>p.club_id===club.id)!;
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const seasons=check(await db.from("seasons").select("id,name,start_date,end_date").eq("club_id",club.id).order("start_date",{ascending:false})) as Season[];
- const season=live?seasons.find(s=>s.end_date&&s.end_date<today):seasons.find(s=>s.start_date&&s.end_date&&s.start_date<=today&&s.end_date>=today)||seasons.find(s=>!s.start_date||s.start_date<=today);
+ const season=live?seasons.find(s=>s.end_date&&s.end_date<today&&(seasonId===undefined||s.id===seasonId)):seasons.find(s=>s.start_date&&s.end_date&&s.start_date<=today&&s.end_date>=today)||seasons.find(s=>!s.start_date||s.start_date<=today);
  if(!season)return null;
  const [sessionRes,playerRes,achievementRes]=await Promise.all([
  db.from("sessions").select("id,date,season_id").eq("club_id",club.id).eq("type","training").not("completed_at","is",null).lte("date",today).order("date",{ascending:true}).order("id",{ascending:true}).limit(1000),
@@ -64,7 +64,7 @@ export async function loadSeasonRecap(live=false){
  }
  const bySession=new Map<number,Result[]>();for(const r of results){if(!bySession.has(r.session_id))bySession.set(r.session_id,[]);bySession.get(r.session_id)!.push(r);}
  const scoped=sessions.filter(s=>s.season_id===season.id);
- if(live&&(!scoped.length||!scoped.some(s=>attendance.get(s.id)?.has(me.id))))return null;
+ if(live&&!scoped.length)return null;
  const tally=new Map<number,RecordStats&{sessions:number}>();
  const pairs=new Map<number,RecordStats>(), opponents=new Map<number,RecordStats>();
  const trend:number[]=[], ranks:number[]=[];
