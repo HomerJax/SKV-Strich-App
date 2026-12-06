@@ -666,7 +666,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
   const lockedCareerBadges = billingAccess.isPro
     ? []
     : allEarnedBadges.filter((badge) => badge.scope === "career");
-  const openBadges = getOpenDefinitions(displayAchievements, seasonBadgesEnabled).map(
+  const openBadges = getOpenDefinitions(displayAchievements.filter(a=>a.season_ref==="career"||a.season_id===activeBadgeSeason?.id), seasonBadgesEnabled).map(
     (badge) => getLocalizedBadgeDefinition(badge.key, locale) ?? badge,
   );
   const displayName = getPlayerDisplayName(displayPlayer, { useNicknames });
