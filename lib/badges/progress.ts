@@ -1,7 +1,8 @@
 import "server-only";
 
-import { SEASON_BADGE_PILOT_CLUB_ID, getBadgeDefinition } from "@/lib/badges/catalog";
+import { getBadgeDefinition } from "@/lib/badges/catalog";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getSeasonBadgeStart } from "@/lib/badges/season-rollout";
 
 type SessionRow = {
   id: number;
@@ -37,9 +38,6 @@ type AchievementRow = {
   season_ref: string;
 };
 
-type SettingsRow = {
-  badges_started_at: string | null;
-};
 
 type Outcome = "win" | "loss" | "draw";
 
@@ -154,12 +152,12 @@ export async function getPlayerBadgeProgress(
   playerId: number,
 ): Promise<PlayerBadgeProgress> {
   const supabase = createAdminClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  const seasonStart = await getSeasonBadgeStart(clubId);
 
   const [
     { data: sessionsData, error: sessionsError },
     { data: seasonsData, error: seasonsError },
-    { data: settingsData },
     { data: achievementsData, error: achievementsError },
   ] = await Promise.all([
     supabase
@@ -174,11 +172,6 @@ export async function getPlayerBadgeProgress(
       .select("id, start_date, end_date")
       .eq("club_id", clubId)
       .order("start_date", { ascending: false }),
-    supabase
-      .from("club_settings")
-      .select("badges_started_at")
-      .eq("club_id", clubId)
-      .maybeSingle<SettingsRow>(),
     supabase
       .from("player_achievements")
       .select("badge_key, season_ref")
@@ -200,7 +193,6 @@ export async function getPlayerBadgeProgress(
   const sessionIds = sessions.map((session) => session.id);
   const seasons = (seasonsData ?? []) as SeasonRow[];
   const currentSeason = findCurrentSeason(seasons, today);
-  const badgesStartedAt = settingsData?.badges_started_at ?? null;
   const achievementRows = (achievementsData ?? []) as AchievementRow[];
   const earned = new Set(achievementRows.filter(row => row.season_ref === "career" || (currentSeason && row.season_ref === `season:${currentSeason.id}`)).map(row => row.badge_key));
 
@@ -302,8 +294,8 @@ export async function getPlayerBadgeProgress(
   const wins = Array.from(outcomesBySession.values()).filter((outcome) => outcome === "win").length;
 
   const eligibleSeasonSessions = sessions.filter((session) => {
-    if (currentSeason && session.season_id !== currentSeason.id) return false;
-    if (badgesStartedAt && session.date < badgesStartedAt) return false;
+    if (!seasonStart || !currentSeason || session.season_id !== currentSeason.id) return false;
+    if (session.date < seasonStart) return false;
     return true;
   });
 
@@ -363,7 +355,7 @@ export async function getPlayerBadgeProgress(
     attendanceStreak,
     earned,
   );
-  if (attendanceTarget) {
+  if (seasonStart && seasonStart <= today && attendanceTarget) {
     const item = toProgressItem({
       badgeKey: attendanceTarget[1],
       metric: "attendance_streak",
@@ -375,7 +367,7 @@ export async function getPlayerBadgeProgress(
   }
 
 
-  if (clubId === SEASON_BADGE_PILOT_CLUB_ID && new Date() >= new Date("2026-12-06T19:00:00+01:00") && currentSeason) {
+  if (seasonStart && seasonStart <= today && currentSeason) {
     const seasonWins = eligibleSeasonSessions.filter(session => presentSessionIds.has(session.id) && outcomesBySession.get(session.id) === "win").length;
     const target = nextTarget([[1, "season_wins_1"], [3, "season_wins_3"], [5, "season_wins_5"], [10, "season_wins_10"], [15, "season_wins_15"], [20, "season_wins_20"]], seasonWins, earned);
     if (target) {

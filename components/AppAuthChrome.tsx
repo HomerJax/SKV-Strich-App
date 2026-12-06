@@ -1,3 +1,5 @@
+import SeasonBadgeLaunch from "@/components/badges/SeasonBadgeLaunch";
+import { getSeasonBadgeStart } from "@/lib/badges/season-rollout";
 import AppBottomNav from "@/components/AppBottomNav";
 import BigUpdateLaunchModal from "@/components/notifications/BigUpdateLaunchModal";
 import CareerBadgeLaunchModal from "@/components/notifications/CareerBadgeLaunchModal";
@@ -26,6 +28,7 @@ export default async function AppAuthChrome() {
     <>
       <BigUpdateLaunchModal />
       <CareerBadgeLaunchModal />
+      {ctx.activeClubId && activeMembership ? <SeasonBadgeLaunch key={ctx.activeClubId} clubId={ctx.activeClubId} userId={ctx.user.id} isAdmin={isAdmin} initialStart={await getSeasonBadgeStart(ctx.activeClubId)} /> : null}
       <NotificationToastCenter />
       <NativePushRegistration />
       <AppBottomNav isAdmin={isAdmin} />

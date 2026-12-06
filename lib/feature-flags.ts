@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { getSeasonBadgeStart } from "@/lib/badges/season-rollout";
 
 /**
  * Compatibility keys.
@@ -163,6 +164,8 @@ const getFeatureFlagsForClubCached = cache(
       }
     }
 
+    // Season badges are available independently from the legacy career flag.
+    if (await getSeasonBadgeStart(clubId)) flags.hall_of_fame_badges = true;
     return applyCoreProductDefaults(flags);
   }
 );

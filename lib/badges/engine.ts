@@ -3,10 +3,11 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   BADGE_DEFINITIONS,
-  SEASON_BADGE_PILOT_CLUB_ID,
   getBadgeDefinition,
   type BadgeKey,
 } from "@/lib/badges/catalog";
+
+import { getSeasonBadgeStart } from "@/lib/badges/season-rollout";
 
 const BADGE_FEATURE_KEY = "hall_of_fame_badges";
 
@@ -86,7 +87,7 @@ export type AchievementSyncResult = {
 };
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
 }
 
 function isTrainingSession(session: SessionRow) {
@@ -126,7 +127,7 @@ async function isBadgeFeatureEnabled(clubId: string) {
   return data?.enabled === true;
 }
 
-async function ensureBadgeActivation(clubId: string) {
+async function ensureBadgeActivation(clubId: string, initializeCareer: boolean) {
   const supabase = createAdminClient();
   const nowDate = todayIso();
 
@@ -161,8 +162,8 @@ async function ensureBadgeActivation(clubId: string) {
     settingsData?.badges_activation_season_id ?? currentSeason?.id ?? null;
 
   if (
-    !settingsData?.badges_started_at ||
-    settingsData.badges_activation_season_id == null
+    initializeCareer && (!settingsData?.badges_started_at ||
+    settingsData.badges_activation_season_id == null)
   ) {
     const { error: updateError } = await supabase.from("club_settings").upsert(
       {
@@ -370,7 +371,6 @@ function addCandidate(
 ) {
   const definition = getBadgeDefinition(candidate.badge_key);
   if (!definition) return;
-  if (definition.scope === "season" && candidate.club_id !== SEASON_BADGE_PILOT_CLUB_ID) return;
 
   const duplicate = target.some(
     (item) =>
@@ -551,7 +551,8 @@ function hasAttendanceWinCombo(
 export async function syncClubAchievements(
   clubId: string,
 ): Promise<AchievementSyncResult> {
-  const enabled = await isBadgeFeatureEnabled(clubId);
+  const [careerEnabled, seasonStart] = await Promise.all([isBadgeFeatureEnabled(clubId), getSeasonBadgeStart(clubId)]);
+  const enabled = careerEnabled || !!seasonStart;
 
   if (!enabled) {
     return {
@@ -561,11 +562,11 @@ export async function syncClubAchievements(
     };
   }
 
-  const { badgesStartedAt, seasons } = await ensureBadgeActivation(clubId);
+  const { badgesStartedAt, seasons } = await ensureBadgeActivation(clubId, careerEnabled);
   const supabase = createAdminClient();
 
   try {
-    await ensureBadgeLaunchNotifications(clubId);
+    if (careerEnabled) await ensureBadgeLaunchNotifications(clubId);
   } catch (error) {
     console.error("Badge launch notification sync failed", error);
   }
@@ -686,7 +687,7 @@ export async function syncClubAchievements(
         : sum;
     }, 0);
 
-    addThresholdBadges({
+    if (careerEnabled) addThresholdBadges({
       candidates,
       clubId,
       playerId: player.id,
@@ -704,7 +705,7 @@ export async function syncClubAchievements(
       ],
     });
 
-    addThresholdBadges({
+    if (careerEnabled) addThresholdBadges({
       candidates,
       clubId,
       playerId: player.id,
@@ -722,10 +723,12 @@ export async function syncClubAchievements(
       ],
     });
 
+    if (!seasonStart) continue;
     for (const season of seasons) {
+      if (season.end_date && season.end_date < seasonStart) continue;
       const seasonSessions = sessions.filter(
         (session) =>
-          session.season_id === season.id && session.date >= badgesStartedAt,
+          session.season_id === season.id && session.date >= seasonStart && session.date <= todayIso(),
       );
 
       if (seasonSessions.length === 0) continue;
@@ -786,7 +789,7 @@ export async function syncClubAchievements(
       });
 
       // New cumulative wins are independent of existing streak achievements.
-      if (new Date() >= new Date("2026-12-06T19:00:00+01:00")) {
+      {
         addThresholdBadges({
           candidates, clubId, playerId: player.id, seasonId: season.id, seasonRef,
           value: outcomes.wins, metric: "season_wins",

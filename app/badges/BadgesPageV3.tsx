@@ -24,6 +24,7 @@ import { getServerI18n } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/config";
 import { syncClubAchievements } from "@/lib/badges/engine";
+import { getSeasonBadgeStart } from "@/lib/badges/season-rollout";
 import { getFeatureFlagsForClub } from "@/lib/feature-flags";
 import { getPlayerDisplayName } from "@/lib/player-display";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -127,14 +128,14 @@ function getAchievementMap(rows: AchievementRow[]) {
   return map;
 }
 
-function getEarnedDefinitions(rows: AchievementRow[], clubId: string) {
+function getEarnedDefinitions(rows: AchievementRow[]) {
   const keys = new Set(rows.map((row) => row.badge_key));
-  return getClubBadgeDefinitions(clubId).filter((badge) => keys.has(badge.key));
+  return BADGE_DEFINITIONS.filter((badge) => keys.has(badge.key));
 }
 
-function getOpenDefinitions(rows: AchievementRow[], clubId: string) {
+function getOpenDefinitions(rows: AchievementRow[], seasonBadgesEnabled: boolean) {
   const keys = new Set(rows.map((row) => row.badge_key));
-  return getClubBadgeDefinitions(clubId).filter((badge) => !keys.has(badge.key));
+  return getClubBadgeDefinitions(seasonBadgesEnabled).filter((badge) => !keys.has(badge.key));
 }
 
 function countByScope(
@@ -572,6 +573,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
   }
 
   await syncClubAchievements(clubId);
+  const seasonBadgesEnabled = !!(await getSeasonBadgeStart(clubId));
   const supabase = createAdminClient();
   const billingAccess = await getClubBillingAccess(supabase, clubId);
 
@@ -655,7 +657,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
 
   const displayAchievements = achievementsByPlayer.get(displayPlayer.id) ?? [];
   const displayAchievementMap = getAchievementMap(displayAchievements);
-  const allEarnedBadges = getEarnedDefinitions(displayAchievements, clubId).map(
+  const allEarnedBadges = getEarnedDefinitions(displayAchievements).map(
     (badge) => getLocalizedBadgeDefinition(badge.key, locale) ?? badge,
   );
   const earnedBadges = billingAccess.isPro
@@ -664,7 +666,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
   const lockedCareerBadges = billingAccess.isPro
     ? []
     : allEarnedBadges.filter((badge) => badge.scope === "career");
-  const openBadges = getOpenDefinitions(displayAchievements, clubId).map(
+  const openBadges = getOpenDefinitions(displayAchievements, seasonBadgesEnabled).map(
     (badge) => getLocalizedBadgeDefinition(badge.key, locale) ?? badge,
   );
   const displayName = getPlayerDisplayName(displayPlayer, { useNicknames });
@@ -688,7 +690,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
     : null;
 
   const ownAchievements = achievementsByPlayer.get(ownPlayer.id) ?? [];
-  const ownEarnedBadges = getEarnedDefinitions(ownAchievements, clubId).map(
+  const ownEarnedBadges = getEarnedDefinitions(ownAchievements).map(
     (badge) => getLocalizedBadgeDefinition(badge.key, locale) ?? badge,
   );
   const ownAchievementMap = getAchievementMap(ownAchievements);
@@ -696,7 +698,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
     ? achievementsByPlayer.get(comparePlayer.id) ?? []
     : [];
   const compareEarnedBadges = comparePlayer
-    ? getEarnedDefinitions(compareAchievements, clubId).map(
+    ? getEarnedDefinitions(compareAchievements).map(
         (badge) => getLocalizedBadgeDefinition(badge.key, locale) ?? badge,
       )
     : [];
@@ -741,7 +743,7 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
           backHref={isOwnHall ? "/stats" : "/badges"}
           topRightSlot={
             <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold text-white/90">
-              {billingAccess.isPro ? `${allEarnedBadges.length}/${getClubBadgeDefinitions(clubId).length}` : `${earnedBadges.length} Saison · PRO Karriere`}
+              {billingAccess.isPro ? `${allEarnedBadges.length}/${getClubBadgeDefinitions(seasonBadgesEnabled).length}` : `${earnedBadges.length} Saison · PRO Karriere`}
             </span>
           }
           compact
