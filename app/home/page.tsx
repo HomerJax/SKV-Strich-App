@@ -474,6 +474,11 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   const isParentClubAdmin = isPowerUser || pilotParentClub?.admin_user_ids?.includes(user.id) === true;
 
   const today = getPartsInBerlin(new Date()).dateKey;
+  const recapSince = new Date(today + "T12:00:00Z");
+  recapSince.setUTCDate(recapSince.getUTCDate() - 30);
+  const {data:recentRecap} = player && !isSupportView
+    ? await supabase.from("seasons").select("id,name,end_date").eq("club_id",clubId).lt("end_date",today).gte("end_date",recapSince.toISOString().slice(0,10)).order("end_date",{ascending:false}).limit(1).maybeSingle()
+    : {data:null};
   const isHomeRsvpPilot = true;
   const isAdmin =
     isPowerUser || membership.role === "admin" || membership.role === "owner";
@@ -1091,6 +1096,11 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
           }
           compact
         />
+
+        {recentRecap ? <Link href={`/season-recap?season=${recentRecap.id}`} className="flex items-center gap-3 rounded-[22px] border border-slate-700 bg-gradient-to-br from-slate-950 to-slate-800 p-4 text-white shadow-sm">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15"><Trophy className="h-6 w-6 text-amber-300"/></div>
+          <div className="min-w-0 flex-1"><div className="text-[10px] font-bold uppercase tracking-widest text-amber-300">{locale==="de"?"Saisonabschluss":"Season finale"} · {recentRecap.name}</div><div className="font-black">{locale==="de"?"Dein Saisonrückblick":"Your season recap"}</div><p className="mt-1 text-xs text-slate-300">{locale==="de"?"Highlights, Pokale und deine Erfolge":"Highlights, trophies and your achievements"}</p></div><span aria-hidden="true" className="text-xl text-slate-300">›</span>
+        </Link>:null}
 
         {personalWin && player ? <PersonalWinnerCard key={personalWin.sessionId} sessionId={personalWin.sessionId} playerId={player.id} locale={locale} dismissible/> : null}
 

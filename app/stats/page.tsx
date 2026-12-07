@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TrendingUp, UsersRound, History, Award } from "lucide-react";
 import { requireClub } from "@/lib/auth/guards";
@@ -241,12 +242,14 @@ function StatsIntro({
   primaryColorKey,
   locale,
   isPro,
+  hasRecap,
 }: {
   scope: StatsScope;
   seasonName: string | null;
   primaryColorKey: string | null | undefined;
   locale: AppLocale;
   isPro: boolean;
+  hasRecap: boolean;
 }) {
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
 
@@ -261,6 +264,7 @@ function StatsIntro({
       backHref="/"
       compact
     />
+    {hasRecap && <Link href="/season-recap/archive" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Award className="h-6 w-6"/></div><div className="flex-1"><div className="font-black text-slate-950">{locale==="de"?"Saisonrückblicke":"Season recaps"}</div><p className="text-xs text-slate-500">{locale==="de"?"Deine vergangenen Saisons, Highlights und Pokale":"Past seasons, highlights and trophies"}</p></div><span className="text-slate-500">›</span></Link>}
     {isPro ? <ScopeToggle scope={scope} seasonName={seasonName} /> : (
       <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-bold text-slate-700 shadow-sm">Free · {seasonName ?? "Aktuelle Saison"}</div>
     )}
@@ -332,6 +336,8 @@ export default async function StatsPage({ searchParams }: PageProps) {
   const seasons = (seasonsData ?? []) as SeasonRow[];
   const currentSeason = getCurrentSeason(seasons);
   const currentSeasonName = currentSeason?.name ?? null;
+  const recapToday = new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"});
+  const hasRecap = !!player && !isSupportView && seasons.some(s=>s.end_date && s.end_date < recapToday);
 
   const useStrength = clubSettings.use_strength ?? true;
   const strengthDefault = clubSettings.strength_default ?? 3;
@@ -343,6 +349,7 @@ export default async function StatsPage({ searchParams }: PageProps) {
       <main className="min-h-screen bg-neutral-100">
         <section className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8">
           <StatsIntro
+            hasRecap={hasRecap}
             scope={scope}
             seasonName={currentSeasonName}
             primaryColorKey={primaryColorKey}
@@ -433,6 +440,7 @@ export default async function StatsPage({ searchParams }: PageProps) {
       <main className="min-h-screen bg-neutral-100">
         <section className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8">
           <StatsIntro
+            hasRecap={hasRecap}
             scope={scope}
             seasonName={currentSeasonName}
             primaryColorKey={primaryColorKey}
@@ -512,6 +520,7 @@ export default async function StatsPage({ searchParams }: PageProps) {
       <main className="min-h-screen bg-neutral-100">
         <section className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8">
           <StatsIntro
+            hasRecap={hasRecap}
             scope={scope}
             seasonName={currentSeasonName}
             primaryColorKey={primaryColorKey}
@@ -547,6 +556,7 @@ export default async function StatsPage({ searchParams }: PageProps) {
       <main className="min-h-screen bg-neutral-100">
         <section className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8">
           <StatsIntro
+            hasRecap={hasRecap}
             scope={scope}
             seasonName={currentSeasonName}
             primaryColorKey={primaryColorKey}
@@ -596,6 +606,7 @@ export default async function StatsPage({ searchParams }: PageProps) {
       <main className="min-h-screen bg-neutral-100">
         <section className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8">
           <StatsIntro
+            hasRecap={hasRecap}
             scope={scope}
             seasonName={currentSeasonName}
             primaryColorKey={primaryColorKey}
@@ -945,7 +956,8 @@ export default async function StatsPage({ searchParams }: PageProps) {
     <main className="min-h-screen bg-neutral-100">
       <section className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8">
         <StatsIntro
-          scope={scope}
+          hasRecap={hasRecap}
+            scope={scope}
           seasonName={currentSeasonName}
           primaryColorKey={primaryColorKey}
           locale={locale}
