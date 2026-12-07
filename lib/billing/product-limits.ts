@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getAuthContext } from "@/lib/auth/context";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
 
 export const FREE_FIXED_PLAYER_LIMIT = 25;
@@ -10,6 +12,21 @@ export const FREE_TRANSACTION_HISTORY_LIMIT = 5;
 export const FREE_RSVP_DEADLINE_MINUTES = 30;
 export const FREE_FORM_GAMES = 3;
 export const PRO_GAMES_PER_SESSION_LIMIT = 2;
+
+// Best-effort telemetry: never changes entitlement decisions or exposes user input.
+export async function trackFreeLimit(clubId: string, feature: string, limit: number, current: number, path: string) {
+  try {
+    const ctx = await getAuthContext();
+    if (!ctx.user || ctx.activeClubId !== clubId || ctx.isPowerUser) return;
+    const { error } = await createAdminClient().from("product_analytics_events").insert({
+      user_id: ctx.user.id, club_id: clubId, event_name: "free_limit_reached", path,
+      metadata: { feature, limit, current, action: feature },
+    });
+    if (error) console.warn("free limit analytics failed", error.code);
+  } catch {
+    // Analytics must not interfere with the existing denial response.
+  }
+}
 
 export async function getProductLimits(
   supabase: SupabaseClient,
@@ -46,7 +63,9 @@ export async function canAddFixedPlayer(
     .or("roster_role.is.null,roster_role.neq.staff");
 
   if (error) throw new Error(error.message);
-  return (count ?? 0) < limits.fixedPlayers;
+  const allowed = (count ?? 0) < limits.fixedPlayers;
+  if (!allowed) await trackFreeLimit(clubId, "fixed_players", limits.fixedPlayers, count ?? 0, "/admin/players");
+  return allowed;
 }
 
 export async function canAddGuestToSession(
@@ -65,5 +84,8 @@ export async function canAddGuestToSession(
     .eq("players.is_guest", true);
 
   if (error) throw new Error(error.message);
-  return (data ?? []).length < limits.guestsPerSession;
+  const current = (data ?? []).length;
+  const allowed = current < limits.guestsPerSession;
+  if (!allowed) await trackFreeLimit(clubId, "guests_per_session", limits.guestsPerSession, current, "/sessions/" + sessionId);
+  return allowed;
 }
