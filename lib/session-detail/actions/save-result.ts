@@ -5,7 +5,7 @@ import { getServerI18n } from "@/lib/i18n/server";
 import { sendClubPush } from "@/lib/push/club-events";
 import { persistSessionTeams } from "./persist-teams";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
-import { PRO_GAMES_PER_SESSION_LIMIT } from "@/lib/billing/product-limits";
+import { trackFreeLimit, PRO_GAMES_PER_SESSION_LIMIT } from "@/lib/billing/product-limits";
 
 type SessionDetailSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -58,6 +58,7 @@ export async function handleSaveResult({
 
     const billingAccess = await getClubBillingAccess(supabase, clubId);
     if (!billingAccess.isPro && gameNo > 1) {
+      await trackFreeLimit(clubId, "games_per_session", 1, gameNo, "/sessions");
       return fail("Im Free-Plan ist 1 Spiel pro Training enthalten. Das zweite Spiel ist mit PRO verfügbar.", 403);
     }
 
