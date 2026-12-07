@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireClub } from "@/lib/auth/guards";
 import { canManageClub } from "@/lib/auth/access";
+import { trackFreeLimit } from "@/lib/billing/product-limits";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
 
 export async function POST(request: Request) {
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
     const billing = await getClubBillingAccess(supabase, clubId);
     const groupsOtherPlayers = new Set((groupRows || []).filter(row => row.id !== playerId).map(row => row.balance_group).filter(Boolean));
     if (!billing.isPro && groupsOtherPlayers.size > 0 && !groupsOtherPlayers.has(nextGroup)) {
+      await trackFreeLimit(clubId, "balance_groups", 1, groupsOtherPlayers.size, "/admin/players");
       return NextResponse.json({ error: "Free erlaubt nur eine aktive Balance-Gruppe. Mehrere Gruppen gibt es mit PRO." }, { status: 403 });
     }
   }
