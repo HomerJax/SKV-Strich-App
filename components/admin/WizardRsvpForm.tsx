@@ -1,4 +1,4 @@
-import { FREE_RSVP_DEADLINE_MINUTES } from "@/lib/billing/product-limits";
+import { FREE_RSVP_DEADLINE_MINUTES } from "@/lib/billing/product-limit-constants";
 export default function WizardRsvpForm({value,reason,isPro}:{value:number;reason:boolean;isPro:boolean}){
  return <form method="post" action="/api/admin/settings" className="space-y-4">
   <input type="hidden" name="redirect_to" value="/admin/setup?step=rsvp"/>

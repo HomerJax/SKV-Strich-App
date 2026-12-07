@@ -3,7 +3,7 @@ import { Check, Crown, Info, ShieldCheck, Sparkles } from "lucide-react";
 import type { BillingAccess } from "@/lib/billing/club-billing";
 import { PRO_TRIAL_DAYS } from "@/lib/billing/pro-trial";
 import { INTRO_PRICING } from "@/lib/billing/pricing";
-import { FREE_ACTIVE_CATEGORY_LIMIT, FREE_FIXED_PLAYER_LIMIT } from "@/lib/billing/product-limits";
+import { FREE_ACTIVE_CATEGORY_LIMIT, FREE_FIXED_PLAYER_LIMIT } from "@/lib/billing/product-limit-constants";
 
 type Props = {
   billing: BillingAccess;

@@ -5,7 +5,7 @@ import type { SessionGameResult } from "./session-types";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { translate } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/config";
-import { PRO_GAMES_PER_SESSION_LIMIT } from "@/lib/billing/product-limits";
+import { PRO_GAMES_PER_SESSION_LIMIT } from "@/lib/billing/product-limit-constants";
 
 type Props = {
   results: SessionGameResult[];

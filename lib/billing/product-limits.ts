@@ -3,15 +3,8 @@ import { getAuthContext } from "@/lib/auth/context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
 
-export const FREE_FIXED_PLAYER_LIMIT = 25;
-export const FREE_GUESTS_PER_SESSION_LIMIT = 1;
-export const FREE_ACTIVE_CATEGORY_LIMIT = 2;
-export const FREE_BALANCE_GROUP_LIMIT = 1;
-export const FREE_CONTRIBUTION_TYPE_LIMIT = 1;
-export const FREE_TRANSACTION_HISTORY_LIMIT = 5;
-export const FREE_RSVP_DEADLINE_MINUTES = 30;
-export const FREE_FORM_GAMES = 3;
-export const PRO_GAMES_PER_SESSION_LIMIT = 2;
+import { FREE_FIXED_PLAYER_LIMIT, FREE_GUESTS_PER_SESSION_LIMIT, FREE_ACTIVE_CATEGORY_LIMIT, FREE_BALANCE_GROUP_LIMIT, FREE_CONTRIBUTION_TYPE_LIMIT, FREE_TRANSACTION_HISTORY_LIMIT, FREE_RSVP_DEADLINE_MINUTES, FREE_FORM_GAMES, PRO_GAMES_PER_SESSION_LIMIT } from "@/lib/billing/product-limit-constants";
+export { FREE_FIXED_PLAYER_LIMIT, FREE_GUESTS_PER_SESSION_LIMIT, FREE_ACTIVE_CATEGORY_LIMIT, FREE_BALANCE_GROUP_LIMIT, FREE_CONTRIBUTION_TYPE_LIMIT, FREE_TRANSACTION_HISTORY_LIMIT, FREE_RSVP_DEADLINE_MINUTES, FREE_FORM_GAMES, PRO_GAMES_PER_SESSION_LIMIT } from "@/lib/billing/product-limit-constants";
 
 // Best-effort telemetry: never changes entitlement decisions or exposes user input.
 export async function trackFreeLimit(clubId: string, feature: string, limit: number, current: number, path: string) {
