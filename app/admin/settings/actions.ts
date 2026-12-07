@@ -8,7 +8,7 @@ import { canManageClub } from "@/lib/auth/access";
 import { slugifyKey } from "./helpers";
 import { getServerI18n } from "@/lib/i18n/server";
 import { getClubBillingAccess } from "@/lib/billing/club-billing";
-import { FREE_ACTIVE_CATEGORY_LIMIT } from "@/lib/billing/product-limits";
+import { trackFreeLimit, FREE_ACTIVE_CATEGORY_LIMIT } from "@/lib/billing/product-limits";
 
 function normalizeInternalRedirect(value: FormDataEntryValue | null) {
   const target = String(value ?? "/admin/settings").trim();
@@ -187,6 +187,7 @@ export async function addCategoryAction(formData: FormData) {
 
   const billingAccess = await getClubBillingAccess(supabase, clubId);
   const shouldActivateNewCategory = billingAccess.isPro || activeCount < FREE_ACTIVE_CATEGORY_LIMIT;
+  if (!shouldActivateNewCategory) await trackFreeLimit(clubId, "active_categories", FREE_ACTIVE_CATEGORY_LIMIT, activeCount, "/admin/settings");
 
   const { error } = await supabase.from("club_categories").insert({
     club_id: clubId,
@@ -272,6 +273,7 @@ export async function updateCategoryAction(formData: FormData) {
 
     const billingAccess = await getClubBillingAccess(supabase, clubId);
     if (!billingAccess.isPro && activeCountWithoutCurrent >= FREE_ACTIVE_CATEGORY_LIMIT) {
+      await trackFreeLimit(clubId, "active_categories", FREE_ACTIVE_CATEGORY_LIMIT, activeCountWithoutCurrent, "/admin/settings");
       redirect(
         buildRedirectUrlWithParams(redirectTo, {
           category_error:
