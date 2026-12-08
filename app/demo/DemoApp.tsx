@@ -52,7 +52,7 @@ function updatedStandings(match: DemoMatch | null): DemoStanding[] {
     const won = winner === side;
     rows.set(playerId, { ...row, appearances: row.appearances + 1, wins: row.wins + Number(won), points: row.points + (won ? 3 : winner === null ? 1 : 0), streak: won ? row.streak + 1 : 0 });
   }
-  return [...rows.values()].sort((a,b) => b.points-a.points || b.wins-a.wins || b.appearances-a.appearances || a.playerId-b.playerId);
+  return [...rows.values()].sort((a,b) => b.points-a.points || b.wins-a.wins || b.appearances-a.appearances );
 }
 
 function scrollToDemo(id: string) {
@@ -428,13 +428,17 @@ function TrainingView({
       ) : null}
 
       {teams ? (
-        <div id="demo-teams" className="scroll-mt-40"><TeamBalanceReveal
+        <div id="demo-teams" className="scroll-mt-40 space-y-3">{!recording?<button type="button" onClick={()=>scrollToDemo("demo-result")} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-black text-cyan-950">Teams stehen – Ergebnis eingeben <ArrowRight className="h-4 w-4"/></button>:null}<TeamBalanceReveal
           teamA={teamA}
           teamB={teamB}
           scoreA={scoreA}
           scoreB={scoreB}
           runId={generationRun}
         /></div>
+      ) : null}
+
+      {teams && recording ? (
+        <div className="rounded-[24px] border border-cyan-200 bg-[#08121d] p-5 text-white shadow-sm"><div className="text-[11px] font-black uppercase tracking-[0.15em] text-cyan-300">Das war erst der Anfang.</div><h2 className="mt-2 text-xl font-black">Jetzt mit deinem eigenen Team spielen.</h2><p className="mt-2 text-sm leading-6 text-white/70">Alle Zusagen, die fairen Teams und eure Ergebnisse an einem Ort. Starte kostenlos mit deiner Mannschaft.</p><Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_after_teams_click" className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-black text-slate-950">Eigenes Team kostenlos starten <ArrowRight className="h-4 w-4"/></Link></div>
       ) : null}
 
       {teams && !recording ? (
@@ -480,6 +484,7 @@ function StandingsView({ match, onSeason }: { match: DemoMatch | null; onSeason?
         </div>
         <div className="grid gap-2 sm:grid-cols-2">{[...risers,...fallers].map(item=><div key={item.row.playerId} className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 p-3"><span className="font-bold">{getDemoPlayer(item.row.playerId)?.name}</span><span className={item.delta>0?"font-black text-emerald-700":"font-black text-rose-700"}>{item.delta>0?"↑":"↓"} {Math.abs(item.delta)} · Platz {item.rank}</span></div>)}</div>
         {!movement.length?<p className="rounded-xl bg-zinc-100 p-3 text-sm text-zinc-700">Diesmal bleiben die bisherigen Platzierungen gleich. Punkte und Teilnahmen sind trotzdem aktualisiert.</p>:null}
+        <div className="rounded-2xl border border-zinc-200 p-3"><div className="mb-2 text-xs font-black uppercase tracking-widest text-zinc-500">Aktuelle Top 5</div>{standings.slice(0,5).map((row,index)=><div key={row.playerId} className="flex items-center justify-between gap-2 border-b border-zinc-100 py-2 text-sm last:border-0"><span className="font-bold">{index+1}. {getDemoPlayer(row.playerId)?.name}</span><b className="tabular-nums">{row.points} Pkt.</b></div>)}</div>
         {onSeason?<button type="button" data-analytics-event="demo_season_click" onClick={onSeason} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 font-black text-slate-950">Saisonmoment erleben <ArrowRight className="h-4 w-4"/></button>:null}
       </div>:null}
       <div className="mt-5 overflow-x-auto">
@@ -490,7 +495,7 @@ function StandingsView({ match, onSeason }: { match: DemoMatch | null; onSeason?
               const player = getDemoPlayer(row.playerId);
               if (!player) return null;
               const quote = row.appearances ? Math.round((row.wins / row.appearances) * 100) : 0;
-              return <tr key={row.playerId} className="border-b border-zinc-100 last:border-0"><td className="py-3 pr-3 font-black text-zinc-500">{index + 1}{match && oldRanks.get(row.playerId)! > index+1 ? <span className="ml-1 text-emerald-700">↑</span> : match && oldRanks.get(row.playerId)! < index+1 ? <span className="ml-1 text-rose-700">↓</span> : null}</td><td className="py-3 pr-3 font-bold text-zinc-950">{player.name}</td><td className="py-3 pr-3 text-right text-zinc-600">{row.appearances}</td><td className="py-3 pr-3 text-right font-semibold text-zinc-800">{row.wins}</td><td className="py-3 pr-3 text-right text-zinc-600">{quote}%</td><td className="py-3 text-right font-black text-zinc-950">{row.points}</td></tr>;
+              return <tr key={row.playerId} className="border-b border-zinc-100 last:border-0"><td className="py-3 pr-3 font-black text-zinc-500">{index + 1}{match && (oldRanks.get(row.playerId) ?? index+1) > index+1 ? <span className="ml-1 text-emerald-700">↑</span> : match && (oldRanks.get(row.playerId) ?? index+1) < index+1 ? <span className="ml-1 text-rose-700">↓</span> : null}</td><td className="py-3 pr-3 font-bold text-zinc-950">{player.name}</td><td className="py-3 pr-3 text-right text-zinc-600">{row.appearances}</td><td className="py-3 pr-3 text-right font-semibold text-zinc-800">{row.wins}</td><td className="py-3 pr-3 text-right text-zinc-600">{quote}%</td><td className="py-3 text-right font-black text-zinc-950">{row.points}</td></tr>;
             })}
           </tbody>
         </table>
@@ -625,7 +630,7 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
     let i=0;
     let scrollTimer:number|undefined;
     const show=()=>{const step=selected[i];setView(step.view);setScene(step.scene);setCaption(step.caption);window.scrollTo({top:0,behavior:"instant"});
-      if(step.scene==="attendance"){setPresentIdsState(DEFAULT_PRESENT_IDS);setTeamsState(null);}
+      if(step.scene==="attendance"){setPresentIdsState(DEFAULT_PRESENT_IDS);setTeamsState(null);setMatch(null);}
       if(step.scene==="teams"||step.scene==="result"){setTeamsState(buildBalancedTeams(DEMO_PLAYERS.filter(p=>DEFAULT_PRESENT_IDS.includes(p.id))));scrollTimer=window.setTimeout(()=>document.getElementById(step.scene==="teams"?"demo-teams":"demo-result")?.scrollIntoView({behavior:"smooth",block:"center"}),350);}
     };
     show();const timer=setInterval(()=>{i++;if(i>=selected.length){setFinished(true);setTour(false);return;}show();},4500);
@@ -665,6 +670,7 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
         {!intro && (!recording||!finished)&&view === "stats" ? <StatsView match={match} /> : null}
         {!intro && (!recording||!finished)&&view === "badges" ? <BadgesView /> : null}
         {!intro && !recording && view === "season" ? <SeasonMoment match={match} onExplore={()=>goTo("home")}/> : null}
+        {!intro && !recording && (view==="training"||view==="standings")?<div className="mt-5 text-center"><Link href="/signup?next=%2Fclub-setup" data-analytics-event={view==="training"?"demo_signup_after_teams_click":"demo_signup_table_click"} className="inline-flex items-center gap-2 text-sm font-black text-slate-700 underline underline-offset-4">Eigenes Team kostenlos starten <ArrowRight className="h-4 w-4"/></Link></div>:null}
       </div>
 
       <div className={recording?"fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] border-t border-zinc-200 bg-white":"fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"}>
@@ -677,7 +683,7 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
         </div>
       </div>
 
-      {!recording && !intro && view !== "season"?<Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_mobile_click" className="fixed bottom-24 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-black px-4 py-3 text-xs font-extrabold text-white shadow-xl sm:hidden">Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>:null}
+      {!recording && !intro && !["training","standings","season"].includes(view)?<Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_mobile_click" className="fixed bottom-24 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-black px-4 py-3 text-xs font-extrabold text-white shadow-xl sm:hidden">Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>:null}
     </main>
   );
 }
