@@ -25,6 +25,9 @@ import LandingPageTracker from "@/components/analytics/LandingPageTracker";
 import TeamBalanceReveal from "./TeamBalanceReveal";
 import SeasonChampionTrophy from "@/components/awards/SeasonChampionTrophy";
 import { addRanks } from "@/app/standings/standings-ui";
+import { generateBalancedTeamMap } from "@/lib/team-generator/server-balanced";
+import { playerGeneratorScore } from "@/app/sessions/[id]/session-ui";
+import type { Player } from "@/app/sessions/[id]/session-types";
 import {
   DEFAULT_PRESENT_IDS,
   DEMO_BADGES,
@@ -91,105 +94,28 @@ function positionLabel(position: DemoPlayer["position"]) {
   return "Vorne";
 }
 
+// Adapt only public example players to the production calculation engine.
+const DEMO_BALANCE_OPTIONS = { useStrength: true, useCategories: true, balanceCategories: [
+  { key: "u32", label: "Ü32", isStrong: true },
+  { key: "ah", label: "AH", isStrong: false },
+] };
+function toGeneratorPlayer(player: DemoPlayer): Player {
+  return { id: player.id, name: player.name, age_group: player.category,
+    category_key: player.category === "Ü32" ? "u32" : "ah",
+    preferred_position: player.position, strength: player.strength,
+    balance_group: player.balanceGroup ?? null, is_active: true };
+}
 function playerScore(player: DemoPlayer) {
-  return player.strength + (player.category === "Ü32" ? 5 : 0);
+  return playerGeneratorScore(toGeneratorPlayer(player), DEMO_BALANCE_OPTIONS);
 }
-
-function shuffle<T>(items: T[]) {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]];
-  }
-  return copy;
-}
-
-function teamPositionPenalty(a: DemoPlayer[], b: DemoPlayer[]) {
-  const count = (team: DemoPlayer[], position: DemoPlayer["position"]) =>
-    team.filter((player) => player.position === position).length;
-
-  return (
-    Math.abs(count(a, "goalkeeper") - count(b, "goalkeeper")) * 5 +
-    Math.abs(count(a, "defense") - count(b, "defense")) * 2 +
-    Math.abs(count(a, "attack") - count(b, "attack")) * 2
-  );
-}
-
-function balanceGroupPenalty(a: DemoPlayer[], b: DemoPlayer[]) {
-  const groups = new Set(
-    [...a, ...b]
-      .map((player) => player.balanceGroup)
-      .filter((group): group is string => Boolean(group))
-  );
-
-  let penalty = 0;
-  for (const group of groups) {
-    const countA = a.filter((player) => player.balanceGroup === group).length;
-    const countB = b.filter((player) => player.balanceGroup === group).length;
-    penalty += Math.abs(countA - countB);
-  }
-  return penalty;
-}
-
-function buildBalancedTeams(players: DemoPlayer[]) {
-  const targetA = Math.ceil(players.length / 2);
-  const targetB = Math.floor(players.length / 2);
-  const keepers = players.filter((player) => player.position === "goalkeeper");
-  const field = players.filter((player) => player.position !== "goalkeeper");
-
-  let bestA: DemoPlayer[] = [];
-  let bestB: DemoPlayer[] = [];
-  let bestQuality: [number, number, number] | null = null;
-
-  const compare = (left: [number, number, number], right: [number, number, number]) => {
-    for (let index = 0; index < left.length; index += 1) {
-      if (left[index] !== right[index]) return left[index] - right[index];
-    }
-    return 0;
-  };
-
-  for (let attempt = 0; attempt < 1600; attempt += 1) {
-    const a: DemoPlayer[] = [];
-    const b: DemoPlayer[] = [];
-
-    for (const keeper of shuffle(keepers)) {
-      if (a.length >= targetA) b.push(keeper);
-      else if (b.length >= targetB) a.push(keeper);
-      else if (a.filter((p) => p.position === "goalkeeper").length <= b.filter((p) => p.position === "goalkeeper").length) a.push(keeper);
-      else b.push(keeper);
-    }
-
-    const mixedField = shuffle(field);
-    const remainingA = targetA - a.length;
-    a.push(...mixedField.slice(0, remainingA));
-    b.push(...mixedField.slice(remainingA));
-
-    if (a.length !== targetA || b.length !== targetB) continue;
-
-    const strengthDiff = Math.abs(
-      a.reduce((sum, player) => sum + playerScore(player), 0) -
-        b.reduce((sum, player) => sum + playerScore(player), 0)
-    );
-    const quality: [number, number, number] = [
-      strengthDiff,
-      balanceGroupPenalty(a, b),
-      teamPositionPenalty(a, b),
-    ];
-
-    if (!bestQuality || compare(quality, bestQuality) < 0) {
-      bestA = a;
-      bestB = b;
-      bestQuality = quality;
-    }
-  }
-
+function buildBalancedTeams(players: DemoPlayer[]): TeamMap {
+  if (players.length < 2) return {};
+  const { teams } = generateBalancedTeamMap(players.map(toGeneratorPlayer), DEMO_BALANCE_OPTIONS);
   const map: TeamMap = {};
-  bestA.forEach((player) => {
-    map[player.id] = "A";
-  });
-  bestB.forEach((player) => {
-    map[player.id] = "B";
-  });
+  for (const player of players) {
+    const side = teams[player.id];
+    if (side === "A" || side === "B") map[player.id] = side;
+  }
   return map;
 }
 
