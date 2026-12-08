@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getBillingAccess } from "@/lib/billing/club-billing";
+import type { ClubBillingPlanKey, ClubBillingStatus } from "@/lib/billing/club-billing";
 import {
   Building2,
   CalendarDays,
@@ -52,6 +54,9 @@ type BillingRow = {
   pro_ends_at: string | null;
   billing_note: string | null;
   updated_at: string | null;
+  billing_provider?: string | null;
+  stripe_subscription_id?: string | null;
+  expiredTrial?: boolean;
 };
 
 type ClubMemberView = {
@@ -150,10 +155,13 @@ function getPlanBadgeTone(planKey: string, status: string) {
 }
 
 function getEffectiveBilling(billing: BillingRow | null | undefined): BillingRow {
+  const access = getBillingAccess(billing ? { ...billing, plan_key: billing.plan_key as ClubBillingPlanKey, status: billing.status as ClubBillingStatus } : null);
+  const expiredTrial = billing?.plan_key === "pro_trial" && !access.isTrial;
   return {
     club_id: billing?.club_id ?? "",
-    plan_key: billing?.plan_key ?? "free",
-    status: billing?.status ?? "active",
+    plan_key: access.isFree ? "free" : access.billing.plan_key,
+    status: access.isFree ? "active" : access.billing.status,
+    expiredTrial,
     trial_ends_at: billing?.trial_ends_at ?? null,
     pro_ends_at: billing?.pro_ends_at ?? null,
     billing_note:
@@ -266,7 +274,7 @@ function ClubDetailsCard({ view, locale }: { view: ClubView; locale: AppLocale }
                 view.billing.status
               )}`}
             >
-              {getPlanLabel(view.billing.plan_key, locale)}
+              {getPlanLabel(view.billing.plan_key, locale)}{view.billing.expiredTrial ? (locale === "en" ? " · Trial ended" : " · PRO-Test abgelaufen") : ""}
             </span>
           </div>
 
@@ -339,7 +347,7 @@ function ClubDetailsCard({ view, locale }: { view: ClubView; locale: AppLocale }
           <div className="mt-2 text-sm">
             {translate(locale, "powerClubs.current")}{" "}
             <span className="font-extrabold">
-              {getPlanLabel(view.billing.plan_key, locale)}
+              {getPlanLabel(view.billing.plan_key, locale)}{view.billing.expiredTrial ? (locale === "en" ? " · Trial ended" : " · PRO-Test abgelaufen") : ""}
             </span>{" "}
             · {translate(locale, "powerClubs.status")}{" "}
             <span className="font-semibold">{view.billing.status === "active" ? translate(locale, "powerClubs.statusActive") : view.billing.status}</span>
@@ -458,7 +466,7 @@ export default async function PowerUserClubsPage({
     adminSupabase
       .from("club_billing")
       .select(
-        "club_id, plan_key, status, trial_ends_at, pro_ends_at, billing_note, updated_at"
+        "club_id, plan_key, status, trial_ends_at, pro_ends_at, billing_note, updated_at, billing_provider, stripe_subscription_id"
       ),
 
     listAllAuthUsers().catch(() => []),
