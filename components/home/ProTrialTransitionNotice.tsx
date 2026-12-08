@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Check, Crown, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type ProTrialNoticePhase = "three_days" | "one_day" | "free";
 export type ProTrialNoticeRole = "admin" | "player";
@@ -69,12 +69,19 @@ const copy = {
 export default function ProTrialTransitionNotice({
   clubId, userId, trialEnd, role, phase, locale = "de", preview = false, onPreviewClose,
 }: Props) {
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(!preview);
+  const tracked = useRef<string | null>(null);
+  function track(action: "view" | "upgrade") {
+    if (preview) return;
+    void fetch("/api/analytics/track", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ event: "ui_action", path: "/home", metadata: { action: "pro_trial_notice_" + action, phase, clubId, trialEnd } }) }).catch(() => {});
+  }
   const key = ["strikr:pro-trial-fullscreen:v2", clubId, userId, trialEnd, role, phase].join(":");
   useEffect(() => {
     if (preview) { setDismissed(false); return; }
-    try { setDismissed(window.localStorage.getItem(key) === "dismissed"); }
-    catch { setDismissed(false); }
+    let hidden = false;
+    try { hidden = window.localStorage.getItem(key) === "dismissed"; } catch {}
+    setDismissed(hidden);
+    if (!hidden && tracked.current !== key) { tracked.current = key; track("view"); }
   }, [key, preview]);
 
   if (dismissed) return null;
@@ -145,7 +152,7 @@ export default function ProTrialTransitionNotice({
               {after ? t.ctaAfter : t.cta}
             </div>
           ) : (
-            <Link href="/pro" onClick={dismiss}
+            <Link href="/pro" onClick={() => { track("upgrade"); dismiss(); }}
               className="mt-4 flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-black text-white transition hover:bg-slate-800">
               {after ? t.ctaAfter : t.cta}
             </Link>
