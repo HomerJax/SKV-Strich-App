@@ -24,6 +24,7 @@ import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
 import LandingPageTracker from "@/components/analytics/LandingPageTracker";
 import TeamBalanceReveal from "./TeamBalanceReveal";
 import SeasonChampionTrophy from "@/components/awards/SeasonChampionTrophy";
+import { addRanks } from "@/app/standings/standings-ui";
 import {
   DEFAULT_PRESENT_IDS,
   DEMO_BADGES,
@@ -41,18 +42,25 @@ type TeamSide = "A" | "B";
 type TeamMap = Record<number, TeamSide>;
 type DemoMatch = { teams: TeamMap; goalsA: number; goalsB: number };
 
-// Illustrative demo scoring only. A single local result replaces the previous one.
-function updatedStandings(match: DemoMatch | null): DemoStanding[] {
-  if (!match) return DEMO_STANDINGS;
+// One completed example training, one game, no database writes.
+type DemoRank = DemoStanding & { rank: number };
+function updatedStandings(match: DemoMatch | null): DemoRank[] {
   const rows = new Map(DEMO_STANDINGS.map(row => [row.playerId, { ...row }]));
-  const winner = match.goalsA === match.goalsB ? null : match.goalsA > match.goalsB ? "A" : "B";
-  for (const [id, side] of Object.entries(match.teams)) {
-    const playerId = Number(id);
-    const row = rows.get(playerId) ?? { playerId, appearances: 0, wins: 0, points: 0, streak: 0 };
-    const won = winner === side;
-    rows.set(playerId, { ...row, appearances: row.appearances + 1, wins: row.wins + Number(won), points: row.points + (won ? 3 : winner === null ? 1 : 0), streak: won ? row.streak + 1 : 0 });
+  if (match) {
+    const winner = match.goalsA === match.goalsB ? null : match.goalsA > match.goalsB ? "A" : "B";
+    for (const [id, side] of Object.entries(match.teams)) {
+      const playerId = Number(id);
+      const row = rows.get(playerId) ?? { playerId, appearances: 0, wins: 0, points: 0, streak: 0 };
+      const won = winner === side;
+      rows.set(playerId, { ...row, appearances: row.appearances + 1, wins: row.wins + Number(won), streak: winner === null ? row.streak : won ? row.streak + 1 : 0 });
+    }
   }
-  return [...rows.values()].sort((a,b) => b.points-a.points || b.wins-a.wins || b.appearances-a.appearances );
+  const ranked = addRanks([...rows.values()].map(row => ({
+    player_id: row.playerId, name: getDemoPlayer(row.playerId)?.name ?? "",
+    wins: row.wins, sessions: row.appearances, mvps: 0, currentWinStreak: row.streak,
+    currentLossStreak: 0, currentAttendanceStreak: 0
+  })));
+  return ranked.map(row => ({ ...rows.get(row.player_id)!, rank: row.rank }));
 }
 
 function scrollToDemo(id: string) {
@@ -466,10 +474,14 @@ function TrainingView({
 
 function StandingsView({ match, onSeason }: { match: DemoMatch | null; onSeason?: () => void }) {
   const standings = updatedStandings(match);
-  const oldRanks = new Map(DEMO_STANDINGS.map((row,index) => [row.playerId,index+1]));
-  const movement = standings.map((row,index) => ({row, rank:index+1, previous:oldRanks.get(row.playerId), delta:(oldRanks.get(row.playerId) ?? index+1)-(index+1)})).filter(item => item.previous !== undefined && item.delta !== 0);
+  const oldRanks = new Map(updatedStandings(null).map(row => [row.playerId,row.rank]));
+  const movement = standings.map(row => ({row, rank:row.rank, previous:oldRanks.get(row.playerId), delta:(oldRanks.get(row.playerId) ?? row.rank)-row.rank})).filter(item => item.previous !== undefined && item.delta !== 0);
   const risers = movement.filter(item=>item.delta>0).sort((a,b)=>b.delta-a.delta).slice(0,3);
   const fallers = movement.filter(item=>item.delta<0).sort((a,b)=>a.delta-b.delta).slice(0,2);
+  const participants = standings.filter(row=>match?.teams[row.playerId]);
+  const [pickedPlayer,setPickedPlayer] = useState<number|null>(null);
+  const personal = participants.find(row=>row.playerId===pickedPlayer) ?? participants[0];
+  const delta = personal ? (oldRanks.get(personal.playerId) ?? personal.rank)-personal.rank : 0;
   return (
     <section className="rounded-[28px] border border-black/10 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-3">
@@ -480,25 +492,33 @@ function StandingsView({ match, onSeason }: { match: DemoMatch | null; onSeason?
         <div className="rounded-2xl bg-[#081522] p-4 text-white">
           <div className="text-xs font-black uppercase tracking-widest text-cyan-300">Dein Ergebnis zählt</div>
           <div className="mt-2 text-3xl font-black tabular-nums">{match.goalsA} : {match.goalsB}</div>
-          <p className="mt-2 text-sm text-white/75">Teilnahmen, Siege und Rangliste wurden für deine Beispielspieler neu berechnet. Demo-Punkte: Sieg +3, Unentschieden +1.</p>
+          <p className="mt-2 text-sm text-white/75">{match.goalsA===match.goalsB?"Unentschieden – kein zusätzlicher Sieg.":`Team ${match.goalsA>match.goalsB?"A":"B"} gewinnt. Jeder Spieler des Siegerteams erhält einen Sieg.`} Die Tabelle sortiert wie in strikr nach Siegen und Teilnahmen.</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">{[...risers,...fallers].map(item=><div key={item.row.playerId} className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 p-3"><span className="font-bold">{getDemoPlayer(item.row.playerId)?.name}</span><span className={item.delta>0?"font-black text-emerald-700":"font-black text-rose-700"}>{item.delta>0?"↑":"↓"} {Math.abs(item.delta)} · Platz {item.rank}</span></div>)}</div>
-        {!movement.length?<p className="rounded-xl bg-zinc-100 p-3 text-sm text-zinc-700">Diesmal bleiben die bisherigen Platzierungen gleich. Punkte und Teilnahmen sind trotzdem aktualisiert.</p>:null}
-        <div className="rounded-2xl border border-zinc-200 p-3"><div className="mb-2 text-xs font-black uppercase tracking-widest text-zinc-500">Aktuelle Top 5</div>{standings.slice(0,5).map((row,index)=><div key={row.playerId} className="flex items-center justify-between gap-2 border-b border-zinc-100 py-2 text-sm last:border-0"><span className="font-bold">{index+1}. {getDemoPlayer(row.playerId)?.name}</span><b className="tabular-nums">{row.points} Pkt.</b></div>)}</div>
+        {!movement.length?<p className="rounded-xl bg-zinc-100 p-3 text-sm text-zinc-700">Diesmal bleiben die bisherigen Platzierungen gleich. Siege und Teilnahmen sind trotzdem aktualisiert.</p>:null}
+        <div className="rounded-2xl border border-zinc-200 p-3"><div className="mb-2 text-xs font-black uppercase tracking-widest text-zinc-500">Aktuelle Top 5</div>{standings.slice(0,5).map(row=><div key={row.playerId} className="flex items-center justify-between gap-2 border-b border-zinc-100 py-2 text-sm last:border-0"><span className="font-bold">{row.rank}. {getDemoPlayer(row.playerId)?.name}</span><b className="tabular-nums">{row.wins} Siege</b></div>)}</div>
+        {personal?<section className="rounded-2xl bg-slate-950 p-4 text-white">
+          <p className="text-xs font-black uppercase tracking-widest text-cyan-300">Dein persönlicher Trainingsmoment</p>
+          <label className="mt-3 block text-xs text-white/70">Schlüpfe in die Rolle eines Spielers<select value={personal.playerId} onChange={e=>setPickedPlayer(Number(e.target.value))} className="mt-1 block w-full rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-950">{participants.map(row=><option key={row.playerId} value={row.playerId}>{getDemoPlayer(row.playerId)?.name}</option>)}</select></label>
+          <div className="mt-4 flex items-center justify-between"><div><div className="text-2xl font-black">{getDemoPlayer(personal.playerId)?.name}</div><div className="mt-1 text-sm text-white/70">{match.goalsA===match.goalsB?"Unentschieden":match.teams[personal.playerId]===(match.goalsA>match.goalsB?"A":"B")?"Heute gewonnen!":"Heute leider verloren."}</div></div><div className="text-right"><div className="text-3xl font-black">#{personal.rank}</div><div className={delta>0?"font-bold text-emerald-300":delta<0?"font-bold text-rose-300":"text-sm text-white/60"}>{oldRanks.has(personal.playerId)?delta>0?"↑ +"+delta:delta<0?"↓ "+Math.abs(delta):"Unverändert":"Neu in der Tabelle"}</div></div></div>
+          <div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-white/10 p-3"><div className="text-xs text-white/60">Saisonsiege</div><div className="text-xl font-black">{personal.wins}</div></div><div className="rounded-xl bg-white/10 p-3"><div className="text-xs text-white/60">Teilnahmen</div><div className="text-xl font-black">{personal.appearances}</div></div></div>
+          <p className="mt-3 text-xs text-white/60">Beispielansicht deiner persönlichen Entwicklung.</p>
+        </section>:null}
         {onSeason?<button type="button" data-analytics-event="demo_season_click" onClick={onSeason} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 font-black text-slate-950">Saisonmoment erleben <ArrowRight className="h-4 w-4"/></button>:null}
       </div>:null}
       <div className="mt-5 overflow-x-auto">
-        <table className="w-full min-w-[620px] text-sm">
-          <thead><tr className="border-b border-zinc-200 text-left text-[11px] font-bold uppercase tracking-wide text-zinc-500"><th className="py-3 pr-3">#</th><th className="py-3 pr-3">Spieler</th><th className="py-3 pr-3 text-right">Teilnahmen</th><th className="py-3 pr-3 text-right">Siege</th><th className="py-3 pr-3 text-right">Siegquote</th><th className="py-3 text-right">Punkte</th></tr></thead>
+        <table className="w-full min-w-[270px] text-xs sm:text-sm">
+          <thead><tr className="border-b border-zinc-200 text-left text-[11px] font-bold uppercase tracking-wide text-zinc-500"><th className="py-3 pr-3">#</th><th className="py-3 pr-3">Spieler</th><th className="py-3 pr-2 text-right">Siege</th><th className="py-3 pr-2 text-right">Teiln.</th><th className="hidden py-3 text-right sm:table-cell">Quote*</th></tr></thead>
           <tbody>
-            {standings.map((row, index) => {
+            {standings.map(row => {
               const player = getDemoPlayer(row.playerId);
               if (!player) return null;
               const quote = row.appearances ? Math.round((row.wins / row.appearances) * 100) : 0;
-              return <tr key={row.playerId} className="border-b border-zinc-100 last:border-0"><td className="py-3 pr-3 font-black text-zinc-500">{index + 1}{match && (oldRanks.get(row.playerId) ?? index+1) > index+1 ? <span className="ml-1 text-emerald-700">↑</span> : match && (oldRanks.get(row.playerId) ?? index+1) < index+1 ? <span className="ml-1 text-rose-700">↓</span> : null}</td><td className="py-3 pr-3 font-bold text-zinc-950">{player.name}</td><td className="py-3 pr-3 text-right text-zinc-600">{row.appearances}</td><td className="py-3 pr-3 text-right font-semibold text-zinc-800">{row.wins}</td><td className="py-3 pr-3 text-right text-zinc-600">{quote}%</td><td className="py-3 text-right font-black text-zinc-950">{row.points}</td></tr>;
+              return <tr key={row.playerId} className="border-b border-zinc-100 last:border-0"><td className="py-3 pr-3 font-black text-zinc-500">{row.rank}{match && (oldRanks.get(row.playerId) ?? row.rank) > row.rank ? <span className="ml-1 text-emerald-700">↑</span> : match && (oldRanks.get(row.playerId) ?? row.rank) < row.rank ? <span className="ml-1 text-rose-700">↓</span> : null}</td><td className="py-3 pr-3 font-bold text-zinc-950">{player.name}</td><td className="py-3 pr-2 text-right font-black text-zinc-950">{row.wins}</td><td className="py-3 pr-2 text-right text-zinc-600">{row.appearances}</td><td className="hidden py-3 text-right text-zinc-600 sm:table-cell">{quote}%</td></tr>;
             })}
           </tbody>
         </table>
+        <p className="mt-3 text-xs text-zinc-500">Gleiche Siege und Teilnahmen ergeben den gleichen Rang. <span className="hidden sm:inline">*Beispielquote bei einem Spiel pro Training.</span></p>
       </div>
     </section>
   );
@@ -527,8 +547,8 @@ function StatsView({ match }: { match: DemoMatch | null }) {
       <div className="grid gap-3 sm:grid-cols-4">
         <MetricCard label="Teilnahmen" value={String(standing?.appearances ?? 0)} hint="Saison 2026" />
         <MetricCard label="Siege" value={String(standing?.wins ?? 0)} hint="gewonnene Trainings" />
-        <MetricCard label="Siegquote" value={`${winRate}%`} hint="Siege / Teilnahmen" />
-        <MetricCard label="Punkte" value={String(standing?.points ?? 0)} hint="für die Tabelle" />
+        <MetricCard label="Siegquote" value={`${winRate}%`} hint="Beispiel: ein Spiel pro Training" />
+        <MetricCard label="Tabellenplatz" value={String(standing?.rank ?? "–")} hint="nach Siegen und Teilnahmen" />
       </div>
       <section className="rounded-[24px] border border-black/10 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2"><Activity className="h-5 w-5 text-zinc-500" /><h2 className="font-black text-zinc-950">Form · Beispielverlauf</h2></div>
@@ -582,14 +602,15 @@ function CashboxDemo({scene}:{scene?:string}) {
 }
 
 function SeasonMoment({ match, onExplore }: { match: DemoMatch | null; onExplore: () => void }) {
-  const leader = updatedStandings(match)[0];
-  const player = getDemoPlayer(leader.playerId);
+  const leaders = updatedStandings(match).filter(row=>row.rank===1);
+  const leader = leaders[0];
+  const names = leaders.map(row=>getDemoPlayer(row.playerId)?.name ?? "Spieler").join(" & ");
   return <section className="overflow-hidden rounded-[28px] bg-[#081522] p-5 text-white shadow-xl sm:p-8">
     <p className="text-xs font-black uppercase tracking-widest text-cyan-300">Beispiel · Saisonrückblick</p>
     <h1 className="mt-3 text-3xl font-black tracking-tight">Aus einem Kick wird eine Saison.</h1>
-    <p className="mt-2 text-sm leading-6 text-white/70">So könnte euer Saisonmeister am Ende des Jahres gefeiert werden. Dein Demo-Ergebnis allein beendet keine Saison.</p>
+    <p className="mt-2 text-sm leading-6 text-white/70">So könnte euer Saisonmeister am Ende des Jahres gefeiert werden. Das ist eine Vorschau auf eine abgeschlossene Saison, keine echte Saisonwertung.</p>
     <div className="mt-5"><SeasonChampionTrophy year="2026" place={1}/></div>
-    <div className="mt-4 text-center"><div className="text-xs font-bold uppercase tracking-widest text-amber-300">Beispiel-Saisonmeister</div><div className="mt-1 text-3xl font-black">{player?.name ?? "Spieler"}</div><div className="mt-1 text-sm text-white/70">{leader.wins} Siege · {leader.appearances} Teilnahmen · {leader.points} Punkte</div></div>
+    <div className="mt-4 text-center"><div className="text-xs font-bold uppercase tracking-widest text-amber-300">{leaders.length>1?"Geteilter 1. Platz":"Beispiel-Saisonmeister"}</div><div className="mt-1 text-3xl font-black">{names}</div><div className="mt-1 text-sm text-white/70">{leader.wins} Siege · {leader.appearances} Teilnahmen</div></div>
     <p className="mt-5 text-center text-sm text-white/75">Persönliche Siegercards, Saisonpokale, Statistiken und Badges – Erinnerungen für eure Mannschaft.</p>
     <Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_season_click" className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950">Eure eigene Liga kostenlos starten <ArrowRight className="h-5 w-5"/></Link>
     <p className="mt-3 text-center text-xs text-white/60">28 Tage PRO testen · keine automatische Verlängerung</p>
@@ -655,11 +676,11 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
         {recording?<div className={tour?"hidden":"mb-3 flex flex-wrap items-center gap-2"}><select aria-label="Präsentation auswählen" value={mode} disabled={tour} onChange={e=>setMode(e.target.value)} className="rounded-xl border bg-white p-2 text-sm"><option value="all">Kompletter Überblick</option><option value="training">Training & Tabelle</option><option value="cashbox">Zahlungen</option><option value="beer">Bier & Glücksrad</option><option value="dues">Mitgliedsbeiträge</option></select><button type="button" onClick={()=>{setFinished(false);setTour(v=>!v)}} className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold">{tour?<Square className="h-4 w-4"/>:<Play className="h-4 w-4"/>}{tour?"Präsentation stoppen":"Präsentation starten"}</button></div>:null}{tour?<div className={recording?"sticky top-14 z-20 mb-4 rounded-xl bg-slate-950 p-3 text-center text-base font-black text-white":"sticky top-32 z-20 mb-4 rounded-xl bg-slate-950 p-3 text-center text-base font-black text-white"}>{caption}</div>:null}
         {recording&&!tour&&finished?<section className="rounded-3xl bg-slate-950 p-8 text-center text-white"><p className="text-4xl font-black">strikr.</p><p className="mt-4 text-xl font-black">Euer Training. Eure Liga.</p><p className="mt-5 text-sky-300 font-bold">Kostenlos ausprobieren · strikr.team</p></section>:null}
         {!recording && intro ? <section className="rounded-[28px] bg-[#081522] p-5 text-white shadow-xl sm:p-8">
-          <p className="text-xs font-black uppercase tracking-widest text-cyan-300">Interaktive Live-Demo · ca. 60 Sekunden</p>
+          <p className="text-xs font-black uppercase tracking-widest text-cyan-300">Interaktive Live-Demo · mit Beispieldaten</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">Euer Training.<br/>Eure eigene Liga.</h1>
-          <p className="mt-3 text-sm leading-6 text-white/75 sm:text-base">Teile faire Teams ein, entscheide das Ergebnis und erlebe, wie jeder Trainingskick eure Tabelle verändert.</p>
-          <button type="button" data-analytics-event="demo_tour_start_click" onClick={()=>goTo("training")} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950 sm:w-auto">Jetzt ausprobieren <ArrowRight className="h-5 w-5"/></button>
-          <p className="mt-3 text-xs text-white/60">Kostenlos · ohne Account · nur Beispieldaten</p>
+          <p className="mt-3 text-sm leading-6 text-white/75 sm:text-base">Wer ist bei euch der Trainingsmeister? Erlebe einen Trainingsabend: Anwesenheit, faire Teams, Ergebnis und eure persönliche Tabelle.</p>
+          <button type="button" data-analytics-event="demo_tour_start_click" onClick={()=>goTo("training")} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950 sm:w-auto">Trainingsabend erleben <ArrowRight className="h-5 w-5"/></button>
+          <p className="mt-3 text-xs text-white/60">Kostenlos · ohne Anmeldung · keine echten Vereinsdaten verändert</p>
           <button type="button" onClick={()=>goTo("home")} className="mt-3 text-sm font-bold text-white/85 underline underline-offset-4">Lieber frei erkunden</button>
         </section> : null}
         {!recording && !intro && ["training","standings","season"].includes(view) ? <div className="mb-4 grid grid-cols-3 gap-1 text-center text-[11px] font-bold" aria-label="Demo-Fortschritt">{["Teams","Ergebnis & Tabelle","Saisonmoment"].map((label,i)=><div key={label} className={"rounded-lg p-2 "+(i<=(view==="season"?2:view==="standings"?1:0)?"bg-cyan-100 text-cyan-950":"bg-white text-zinc-500")}>{i+1}. {label}</div>)}</div>:null}
