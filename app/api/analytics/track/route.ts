@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getClubBillingAccess } from "@/lib/billing/club-billing";
+import { getProTrialNoticePhase } from "@/lib/billing/pro-trial-notice";
 
 const ALLOWED_EVENTS = new Set([
   "home_open","sessions_open","session_detail_open","my_stats_open",
@@ -39,11 +41,20 @@ export async function POST(request: Request) {
       : path ? normalizeEvent(path) : null;
     if (!eventName) return NextResponse.json({ ok: false }, { status: 400 });
 
-    const metadata = body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata)
+    let metadata = body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata)
       ? body.metadata : {};
     if (eventName === "ui_action" && (typeof metadata.action !== "string" || !/^[a-z0-9_]{2,60}$/.test(metadata.action))) return NextResponse.json({ ok: false }, { status: 400 });
 
     const admin = createAdminClient();
+    if (eventName === "ui_action" && typeof metadata.action === "string" && metadata.action.startsWith("pro_trial_notice_")) {
+      const clubId = ctx.activeClubId;
+      const membership = ctx.memberships.find(m => m.club_id === clubId && m.id !== "__power_user__");
+      if (!clubId || !membership || ctx.isPowerUser || metadata.clubId !== clubId || !["pro_trial_notice_view", "pro_trial_notice_upgrade"].includes(metadata.action)) return NextResponse.json({ ok: false }, { status: 403 });
+      const access = await getClubBillingAccess(admin, clubId);
+      const phase = getProTrialNoticePhase(access.billing.trial_ends_at, access.billing.plan_key, access.billing.status, access.isPro, membership.role === "admin");
+      if (!phase || phase !== metadata.phase || access.billing.trial_ends_at !== metadata.trialEnd) return NextResponse.json({ ok: false }, { status: 409 });
+      metadata = { action: metadata.action, phase, trialEnd: access.billing.trial_ends_at, role: membership.role === "admin" ? "admin" : "player" };
+    }
     const { error } = await admin.from("product_analytics_events").insert({
       user_id: ctx.user.id,
       club_id: ctx.activeClubId ?? null,
