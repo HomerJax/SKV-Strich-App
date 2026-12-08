@@ -42,7 +42,8 @@ const ALLOWED_EVENTS = new Set([
   "landing_instagram_click", "landing_whatsapp_channel_click",
   "seo_demo_click", "seo_signup_click", "demo_generate_click",
   "demo_signup_after_teams_click", "demo_signup_header_click",
-  "demo_signup_mobile_click",
+  "demo_signup_mobile_click", "demo_tour_start_click", "demo_result_save_click",
+  "demo_season_click", "demo_signup_season_click",
   "private_demo_teams_click", "private_demo_result_click", "private_demo_completed",
 ]);
 const TRACKED_PATHS = new Set([
