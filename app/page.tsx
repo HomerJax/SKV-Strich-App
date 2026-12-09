@@ -13,7 +13,6 @@ import { INTRO_PRICING, getAnnualSavingsPercent } from "@/lib/billing/pricing";
 import { isProTrialEnabled } from "@/lib/billing/pro-trial";
 import {
   ArrowRight,
-  Bell,
   Wallet,
   Beer,
   CircleDot,
@@ -83,7 +82,7 @@ const featureNavigation = [
   { href: "#feature-organisation", number: "01", title: "Organisation", hint: "Zusagen & Trainingsplanung", icon: Users },
   { href: "#feature-fair", number: "02", title: "Faire Teams", hint: "Ausgeglichen statt diskutieren", icon: Sparkles },
   { href: "#feature-stats", number: "03", title: "Stats & Badges", hint: "Jedes Training zählt weiter", icon: ChartColumn },
-  { href: "#feature-more", number: "04", title: "Mehr entdecken", hint: "Ergebnisse, Fotos & Updates", icon: Trophy },
+  { href: "#third-half", number: "04", title: "Mehr entdecken", hint: "Kasse, Glücksrad & Saison", icon: Trophy },
 ];
 
 const gameBlocks = [
@@ -104,39 +103,6 @@ const gameBlocks = [
     title: "Mehr Gesprächsstoff im Team.",
     text: "Wer führt? Wer hat die Serie? Wer gewinnt mit wem? Genau daraus entstehen Rivalität, Spaß und Team-Dynamik.",
     icon: Users,
-  },
-];
-
-const productBlocks = [
-  {
-    title: "Zusagen & Anwesenheit",
-    text: "Wer ist dabei? Wer fehlt? Gemeinsame Termine planen – ohne Chat-Chaos.",
-    icon: Users,
-  },
-  {
-    title: "Faire Teams",
-    text: "Aus den Zusagen möglichst ausgeglichene Teams erstellen und direkt loslegen.",
-    icon: Sparkles,
-  },
-  {
-    title: "Ergebnis & Siegerfoto",
-    text: "Ergebnis speichern, Sieger festhalten und Spielmomente teilen.",
-    icon: Camera,
-  },
-  {
-    title: "Tabelle & Wettbewerb",
-    text: "Aus euren Ergebnissen entsteht eine Tabelle – auch ohne Ligabetrieb.",
-    icon: Trophy,
-  },
-  {
-    title: "Stats & Trophäen",
-    text: "Persönliche Statistiken, Vergleiche und sammelbare Erfolge.",
-    icon: ChartColumn,
-  },
-  {
-    title: "Direkt aufs Smartphone",
-    text: "Push- und In-App-Benachrichtigungen halten euer Team auf dem Laufenden.",
-    icon: Bell,
   },
 ];
 
@@ -201,8 +167,8 @@ function ProductStage({ isEnglish }: { isEnglish: boolean }) {
               </div>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-[22px] border border-cyan-300/15 bg-cyan-300/[0.06] p-4">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
+              <div className="rounded-[18px] border border-cyan-300/15 bg-cyan-300/[0.06] p-3 sm:p-4">
                 <div className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-200/80">
                   Team A
                 </div>
@@ -212,7 +178,7 @@ function ProductStage({ isEnglish }: { isEnglish: boolean }) {
                   <div className="flex justify-between"><span>Marco</span><span className="text-white/35">6.8</span></div>
                 </div>
               </div>
-              <div className="rounded-[22px] border border-violet-300/15 bg-violet-300/[0.06] p-4">
+              <div className="rounded-[18px] border border-violet-300/15 bg-violet-300/[0.06] p-3 sm:p-4">
                 <div className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-200/80">
                   Team B
                 </div>
@@ -303,21 +269,13 @@ export default async function LandingPage({
     { href: "#feature-organisation", number: "01", title: "Organization", hint: "Attendance and planning", icon: Users },
     { href: "#feature-fair", number: "02", title: "Balanced teams", hint: "Fair sides, less debate", icon: Sparkles },
     { href: "#feature-stats", number: "03", title: "Stats and badges", hint: "Every session counts", icon: ChartColumn },
-    { href: "#feature-more", number: "04", title: "Explore more", hint: "Results, photos and updates", icon: Trophy },
+    { href: "#feature-more", number: "04", title: "Explore more", hint: "Cashbox, fun wheel and season", icon: Trophy },
   ] : featureNavigation;
   const localizedGameBlocks = isEnglish ? [
     { eyebrow: "YOUR CAREER", title: "Stats that stay with you.", text: "Appearances, wins, streaks and career stats turn each session into part of your story.", icon: ChartColumn },
     { eyebrow: "TROPHIES", title: "Earn them as you play.", text: "Achievements and badges give players goals, progress and moments to celebrate.", icon: Trophy },
     { eyebrow: "TEAM TALK", title: "More to talk about.", text: "Who’s leading? Who’s on a streak? Friendly rivalries make every game more fun.", icon: Users },
   ] : gameBlocks;
-  const localizedProductBlocks = isEnglish ? [
-    { title: "Attendance and availability", text: "Who’s in? Who’s out? Plan sessions together without chat chaos.", icon: Users },
-    { title: "Balanced teams", text: "Build balanced teams from your RSVPs and start playing.", icon: Sparkles },
-    { title: "Results and winner photos", text: "Save the score, celebrate the winners and share the moment.", icon: Camera },
-    { title: "Standings and competition", text: "Turn your results into a table — no league needed.", icon: Trophy },
-    { title: "Stats and trophies", text: "Personal stats, comparisons and achievements to collect.", icon: ChartColumn },
-    { title: "On your phone", text: "Push and in-app notifications keep the team up to date.", icon: Bell },
-  ] : productBlocks;
   const freeHighlights = isEnglish ? [
     "Up to 25 registered players", "Attendance, balanced teams and one game per session",
     "Current season, standings and essential stats", "Results, winner photos and share cards",
@@ -510,7 +468,7 @@ export default async function LandingPage({
             </a>
           </div>
 
-          <p className="mt-8 text-center text-xs font-bold uppercase tracking-widest text-white/60">{isEnglish ? "Illustrative product preview" : "Beispielansicht · strikr im Einsatz"}</p>
+          <p className="mt-8 text-center text-xs font-bold uppercase tracking-widest text-white/60">{isEnglish ? "Illustrative product preview" : "Illustrative Beispielansicht"}</p>
           <ProductStage isEnglish={isEnglish} />
         </div>
       </section>
@@ -700,34 +658,6 @@ export default async function LandingPage({
           <Link href={demoHref} data-analytics-event="landing_cashbox_demo_click" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 underline underline-offset-4">{isEnglish ? "Explore in the demo" : "In der Demo entdecken"} <ArrowRight className="h-4 w-4"/></Link>
         </div>
       </section>
-      <section id="feature-more" className="relative scroll-mt-8 bg-[#05080e] py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="text-[10px] font-black uppercase tracking-[0.22em] text-violet-300">
-              {isEnglish ? "Feature 03 / Everything else" : "Feature 03 / Alle Möglichkeiten"}
-            </div>
-            <h2 className="mt-3 text-3xl font-black tracking-[-0.045em] sm:text-4xl">
-              {isEnglish ? "The rest of your session gets easier, too." : "Auch der Rest eures Trainings läuft einfacher."}
-            </h2>
-          </div>
-
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {localizedProductBlocks.map(({ title, text, icon: Icon }) => (
-              <div
-                key={title}
-                className="rounded-[25px] border border-white/9 bg-white/[0.045] p-5"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-300 via-blue-300 to-violet-400 text-slate-950 shadow-[0_0_30px_rgba(34,211,238,0.16)]">
-                  <Icon className="h-4.5 w-4.5" />
-                </div>
-                <h3 className="mt-4 text-lg font-black">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-white/50">{text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section aria-label={isEnglish ? "Press coverage" : "Pressebericht"} className="border-y border-white/10 bg-[#080d16] px-4 py-10 sm:px-6">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 text-center sm:flex-row sm:justify-center sm:gap-8 sm:text-left">
           <a
