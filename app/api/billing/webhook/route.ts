@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPushToUsers } from "@/lib/push/send-push";
 import {
   getStripeSubscription,
   getStripeSubscriptionSnapshot,
@@ -152,6 +153,42 @@ async function syncSubscription(
   }
 }
 
+// Only confirmed, non-zero live checkout payments trigger the operator alert.
+// The existing unique notification key also deduplicates Stripe webhook retries.
+async function notifyPowerUserOfPayment(object: Record<string, unknown>, clubId: string, subscriptionId: string) {
+  if (process.env.VERCEL_ENV !== "production" || object.livemode !== true || object.payment_status !== "paid") return;
+  const amount = object.amount_total;
+  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0 || object.currency !== "eur") return;
+  const db = createAdminClient();
+  const [{ data: roles, error: roleError }, { data: club, error: clubError }] = await Promise.all([
+    db.from("user_roles").select("user_id").eq("is_power_user", true),
+    db.from("clubs").select("name,display_name").eq("id", clubId).maybeSingle(),
+  ]);
+  if (roleError || clubError) throw new Error("Could not load billing alert recipients or club");
+  const title = "🎉 Ein neues zahlendes PRO-Team!";
+  const price = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(amount / 100);
+  const plan = getMetadata(object).plan_key;
+  const label = plan === "pro_yearly" ? "Jahresabo" : plan === "pro_monthly" ? "Monatsabo" : "PRO-Abo";
+  const body = `${club?.display_name || club?.name || "Ein Team"} · ${label} · ${price} bezahlt.`;
+  for (const role of roles ?? []) {
+    const { error } = await db.from("user_notifications").insert({
+      user_id: role.user_id, club_id: clubId, type: "club_announcement",
+      title, body, cta_href: "/power-user/pricing", cta_label: "PRO-Übersicht",
+      dedupe_key: `stripe_paid_checkout:${subscriptionId}:${role.user_id}`,
+    });
+    if (error?.code === "23505") continue;
+    if (error) throw new Error("Could not record paid checkout alert");
+    try {
+      const result = await sendPushToUsers({ userIds: [role.user_id], title, body, url: "/power-user/pricing" });
+      if (!result.sent) console.warn("Paid checkout alert stored; no push delivered", { failed: result.failed });
+    } catch (error) {
+      // The in-app record survives a push outage. Do not retry the charge or
+      // fail the billing webhook because of an optional notification.
+      console.error("Paid checkout push failed", error);
+    }
+  }
+}
+
 async function handleCheckoutCompleted(
   object: Record<string, unknown>,
   eventType: string,
@@ -190,6 +227,12 @@ async function handleCheckoutCompleted(
     eventType,
     clubId,
   );
+
+  try {
+    await notifyPowerUserOfPayment(object, clubId, subscriptionId);
+  } catch (error) {
+    console.error("Paid checkout alert failed", error);
+  }
 }
 
 async function handleEvent(event: StripeWebhookEvent) {
