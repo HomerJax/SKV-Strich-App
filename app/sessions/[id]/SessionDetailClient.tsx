@@ -13,6 +13,7 @@ import SessionMvpCard from "./SessionMvpCard";
 import SessionGameTimerLoader from "./SessionGameTimerLoader";
 import SessionTournamentCard from "./SessionTournamentCard";
 import SessionEndModal from "@/components/SessionEndModal";
+import TrainingCompletionSummary from "./TrainingCompletionSummary";
 import { updateSessionTypeAction } from "./session-type-actions";
 import type { Player, SessionGameResult, SessionRow, TeamMap } from "./session-types";
 import type { ClubSettings } from "./session-detail-helpers";
@@ -105,6 +106,10 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
   const { t } = useI18n();
   const [pilotView, setPilotView] = useState<"admin" | "leader" | "player">("admin");
   const [pilotFinished, setPilotFinished] = useState(false);
+  const [completionSummaryOpen, setCompletionSummaryOpen] = useState(false);
+  const [completionSaving, setCompletionSaving] = useState(false);
+  const [completionError, setCompletionError] = useState("");
+  const completionLock = useRef(false);
   const [pilotPhotoSkipped, setPilotPhotoSkipped] = useState(false);
   const [pilotStep, setPilotStep] = useState<"attendance" | "mode" | "teams" | "result" | "photo" | "winner">("attendance");
   useEffect(() => {
@@ -571,13 +576,14 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
             </div>
             <div className="space-y-4 p-4 sm:p-5">
 
+              {completionError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{completionError}</p> : null}
               {pilotFinished ? <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-800">✓ Session abgeschlossen. Du kannst alle Schritte weiterhin ansehen oder bearbeiten.</div> : null}
               {selected === "photo" && !isTournamentMode && hasResult ? <div className="overflow-hidden rounded-2xl bg-slate-950 p-5 text-center text-white shadow-lg"><div className="text-[10px] font-black uppercase tracking-[0.24em] text-teal-300">Spielergebnis</div><div className="mt-3 text-5xl font-black tabular-nums tracking-tight">{scoreAValue} <span className="text-teal-400">:</span> {scoreBValue}</div>{winnerPhotoUrl ? <img src={winnerPhotoUrl} alt="Siegerfoto" className="mx-auto mt-4 max-h-72 w-full rounded-xl object-contain" /> : null}<button type="button" onClick={() => setShowSessionEndModal(true)} className="mt-4 rounded-lg bg-teal-400 px-5 py-2.5 text-sm font-bold text-slate-950">{hasWinnerPhoto ? "Ergebnis und Siegerfoto teilen ↗" : "Ergebnis ohne Foto teilen ↗"}</button></div> : null}
               <div className="rounded-lg border-l-4 border-teal-500 bg-teal-50 p-2 shadow-[0_8px_28px_rgba(13,148,136,0.12)] sm:p-4">{renderStep(selected)}</div>
               {selected === "attendance" && (attendanceDirty || presentPlayers.length < 2) ? <p className="text-xs font-semibold text-amber-800">Zum Fortfahren mindestens zwei Teilnehmer auswählen und offene Änderungen speichern.</p> : null}
               {selected === "teams" && !teamsComplete ? <p className="text-xs font-semibold text-amber-800">Bitte zuerst beide Teams vollständig zusammenstellen.</p> : null}
               {selected === "teams" && teamsComplete && !teamsConfirmed ? <p className="text-xs font-semibold text-amber-800">Bitte die Teams zuerst in der Teamansicht bestätigen. Danach geht es bewusst mit „Fertig & weiter“ weiter.</p> : null}
-              <button type="button" onClick={async ()=>{if (selected === "mode" && !isTournamentMode) { if (setupWizardRef.current) { setupWizardRef.current.next(); } else { setPilotStep("teams"); } return; } if (selected === "result" && isTournamentMode && tournamentWizardStage === "teams") { tournamentWizardRef.current?.next(); return; } const next=steps[selectedIndex+1];if(next)setPilotStep(next.key);else { setPilotPhotoSkipped(!hasWinnerPhoto); try { const completion = new FormData(); completion.set("intent", "complete_training"); await fetch(`/api/sessions/${props.sessionId}`, { method: "POST", body: completion }); } catch { /* Tracking must not block the session flow. */ } setPilotFinished(true); router.push("/sessions"); }}} disabled={(selected === "attendance" && (attendanceDirty || presentPlayers.length < 2)) || (selected === "mode" && !isTournamentMode && setupWizardRef.current !== null && !setupWizardReady) || (selected === "teams" && !isTournamentMode && (!teamsComplete || !teamsConfirmed || saving || savingTeams)) || (selected === "result" && isTournamentMode && (tournamentWizardStage === "teams" ? !tournamentTeamsReady : !session.tournament_completed_at))} className="w-full rounded-xl bg-slate-950 px-5 py-4 text-sm font-bold text-white disabled:opacity-40">{selected === "mode" && !isTournamentMode ? (setupWizardRef.current?.label ?? "Fertig & weiter →") : selected === "result" && isTournamentMode && tournamentWizardStage === "teams" ? "Fertig · Turnier starten →" : selectedIndex === steps.length-1 ? "Session abschließen ✓" : "Fertig & weiter →"}</button>
+              <button type="button" onClick={async ()=>{if (selected === "mode" && !isTournamentMode) { if (setupWizardRef.current) { setupWizardRef.current.next(); } else { setPilotStep("teams"); } return; } if (selected === "result" && isTournamentMode && tournamentWizardStage === "teams") { tournamentWizardRef.current?.next(); return; } const next=steps[selectedIndex+1];if(next)setPilotStep(next.key);else { if(completionLock.current)return; completionLock.current=true;setCompletionSaving(true);setCompletionError("");try { const completion = new FormData(); completion.set("intent", "complete_training"); const response=await fetch(`/api/sessions/${props.sessionId}`, { method: "POST", body: completion }); if(!response.ok)throw new Error("Trainingsabschluss konnte nicht gespeichert werden.");setPilotPhotoSkipped(!hasWinnerPhoto);setPilotFinished(true);setCompletionSummaryOpen(true); } catch { setCompletionError("Trainingsabschluss konnte nicht bestätigt werden. Bitte erneut versuchen."); } finally {completionLock.current=false;setCompletionSaving(false);} }}} disabled={completionSaving || photoBusy || saving || (selectedIndex === steps.length-1 && !isTournamentMode && !hasResult) || (selected === "attendance" && (attendanceDirty || presentPlayers.length < 2)) || (selected === "mode" && !isTournamentMode && setupWizardRef.current !== null && !setupWizardReady) || (selected === "teams" && !isTournamentMode && (!teamsComplete || !teamsConfirmed || saving || savingTeams)) || (selected === "result" && isTournamentMode && (tournamentWizardStage === "teams" ? !tournamentTeamsReady : !session.tournament_completed_at))} className="w-full rounded-xl bg-slate-950 px-5 py-4 text-sm font-bold text-white disabled:opacity-40">{completionSaving ? "Abschluss wird gespeichert …" : selected === "mode" && !isTournamentMode ? (setupWizardRef.current?.label ?? "Fertig & weiter →") : selected === "result" && isTournamentMode && tournamentWizardStage === "teams" ? "Fertig · Turnier starten →" : selectedIndex === steps.length-1 ? "Session abschließen ✓" : "Fertig & weiter →"}</button>
 
             </div>
           </div>;
@@ -650,8 +656,9 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
 
       {!isTournamentMode && allowResult ? (
         <SessionEndModal
-          open={showSessionEndModal}
-          onClose={() => setShowSessionEndModal(false)}
+          open={showSessionEndModal || (completionSummaryOpen && hasResult)}
+          onClose={() => {setShowSessionEndModal(false);setCompletionSummaryOpen(false);}}
+          completionSummary={completionSummaryOpen && hasResult ? {attendance:presentPlayers.length,games:results.filter(r=>r.goals_team_a!=null&&r.goals_team_b!=null).length,winner:dayWinnerSide,onHome:()=>{setShowSessionEndModal(false);setCompletionSummaryOpen(false);router.push("/home");}} : undefined}
           scoreA={scoreAValue}
           scoreB={scoreBValue}
           wasUnderdog={false}
@@ -664,6 +671,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
           mvpVotingEnabled={mvpVotingEnabled}
         />
       ) : null}
+      {completionSummaryOpen && (isTournamentMode || !hasResult || !allowResult) ? <TrainingCompletionSummary sessionId={props.sessionId} attendance={presentPlayers.length} tournament={isTournamentMode} photoUrl={winnerPhotoUrl} onClose={()=>setCompletionSummaryOpen(false)} onHome={()=>{setCompletionSummaryOpen(false);router.push("/home");}}/> : null}
     </>
   );
 }

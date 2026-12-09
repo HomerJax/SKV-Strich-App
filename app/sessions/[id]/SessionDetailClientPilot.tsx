@@ -21,6 +21,7 @@ import type { TrainingClosingAnswers } from "./TrainingClosingCheck";
 import PilotTeamBalanceOverlay from "./PilotTeamBalanceOverlay";
 import { Clock3, Play, Sparkles } from "lucide-react";
 import SessionEndModal from "@/components/SessionEndModal";
+import TrainingCompletionSummary from "./TrainingCompletionSummary";
 import { updateSessionTypeAction } from "./session-type-actions";
 import type { Player, SessionGameResult, SessionRow, TeamMap } from "./session-types";
 import type { ClubSettings } from "./session-detail-helpers";
@@ -112,6 +113,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
   const { t } = useI18n();
   const [pilotView, setPilotView] = useState<"admin" | "leader" | "player">(props.initialIsClubAdmin ? "admin" : "leader");
   const [pilotFinished, setPilotFinished] = useState(false);
+  const [completionSummaryOpen, setCompletionSummaryOpen] = useState(false);
   const [pilotPhotoSkipped, setPilotPhotoSkipped] = useState(false);
   const [closeCheckReviewed, setCloseCheckReviewed] = useState(false);
   const [closeCheckReady, setCloseCheckReady] = useState(false);
@@ -499,8 +501,9 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
       return completionTrackingRecorded.current;
     })();
     completionTrackingRequest.current = request;
-    await request;
-    if (!completionTrackingRecorded.current) completionTrackingRequest.current = null;
+    const recorded = await request;
+    if (!recorded) completionTrackingRequest.current = null;
+    return recorded;
   }, [props.sessionId]);
 
   useEffect(() => {
@@ -551,10 +554,11 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
       try { window.localStorage.setItem("strikr-training-finished-" + props.initialClubId + "-" + props.sessionId, "true"); }
       catch { /* Optional. */ }
       setPilotFinalizingResult(false);
-      // Keep the finished session open instead of redirecting to /sessions.
+      // Open the summary only after successful result/photo and server-confirmed completion.
       setTrainingWizardOpen(false);
       setPilotEntryView("overview");
       setWizardManualSelection(false);
+      setCompletionSummaryOpen(true);
     })();
   }, [pilotFinalizingResult, hasResult, saving, photoBusy, photoUploadWorking,
     stagedPhotoFile, dayWinnerSide, router, props.initialClubId, props.sessionId,
@@ -973,6 +977,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
       setTrainingWizardOpen(false);
       setPilotEntryView("overview");
       setWizardManualSelection(false);
+      setCompletionSummaryOpen(true);
       router.refresh();
     } catch (error) {
       setProgressError(error instanceof Error ? error.message : "Trainingsabschluss fehlgeschlagen.");
@@ -1097,8 +1102,9 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
 
   const sessionEndModal = !isTournamentMode && allowResult ? (
     <SessionEndModal
-      open={showSessionEndModal}
-      onClose={() => setShowSessionEndModal(false)}
+      open={showSessionEndModal || (completionSummaryOpen && hasSavedNormalResult)}
+      onClose={() => {setShowSessionEndModal(false);setCompletionSummaryOpen(false);}}
+      completionSummary={completionSummaryOpen && hasSavedNormalResult ? {attendance:presentPlayers.length,games:results.filter(r=>r.goals_team_a!=null&&r.goals_team_b!=null).length,winner:dayWinnerSide,onHome:()=>{setShowSessionEndModal(false);setCompletionSummaryOpen(false);router.push("/home");}} : undefined}
       scoreA={scoreAValue}
       scoreB={scoreBValue}
       wasUnderdog={false}
@@ -1218,10 +1224,10 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
                     <span className="mt-1 block text-xs text-slate-600">Direkt zu Einstellungen, Teams, Abschlusscheck und Ergebnis</span></span>
                   <span aria-hidden="true">→</span>
                 </button>
-                {!isTournamentMode && hasResult ? (
-                  <button type="button" onClick={() => setShowSessionEndModal(true)}
+                {trainingCompleted ? (
+                  <button type="button" onClick={() => setCompletionSummaryOpen(true)}
                     className="min-h-12 w-full rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-900">
-                    Ergebnis teilen ↗
+                    Abschluss &amp; Zusammenfassung ansehen ↗
                   </button>
                 ) : null}
                 <button type="button" onClick={() => router.push("/sessions")}
@@ -1698,6 +1704,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
                   setTrainingWizardOpen(false);
                   setPilotEntryView("overview");
                   setWizardManualSelection(false);
+                  setCompletionSummaryOpen(true);
                 }
               }}
 
@@ -1882,6 +1889,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
         document.body
       ) : null}
       {!(trainingWizardOpen && isAdmin && isTrainingSession && !playerPreview) ? sessionEndModal : null}
+      {completionSummaryOpen && (isTournamentMode || !hasSavedNormalResult || !allowResult) ? <TrainingCompletionSummary sessionId={props.sessionId} attendance={presentPlayers.length} tournament={isTournamentMode} photoUrl={winnerPhotoUrl} pilotStoryEnabled={props.initialClubId === "12f0d9fe-9a79-4ea9-b8e9-c9d2cbba7c60"} onClose={()=>setCompletionSummaryOpen(false)} onHome={()=>{setCompletionSummaryOpen(false);router.push("/home");}}/> : null}
     </>
   );
 }
