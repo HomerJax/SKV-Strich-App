@@ -769,8 +769,8 @@ export default async function LandingPage({
               </div>
               <p className="relative mt-3 text-xs font-bold text-slate-600">{isEnglish ? "One subscription for the entire team" : "Ein PRO-Abo für die ganze Mannschaft"}</p>
             <div className="relative mt-4 flex flex-wrap items-end gap-4">
-                <div><span className="text-3xl font-black text-slate-950">{INTRO_PRICING.monthly.label}</span><span className="ml-1 text-sm font-bold text-slate-500">{INTRO_PRICING.monthly.suffix}</span></div>
-                <div className="text-sm font-bold text-violet-700">{isEnglish ? "or" : "oder"} {INTRO_PRICING.yearly.label} {INTRO_PRICING.yearly.suffix} · {isEnglish ? "save approx." : "ca."} {getAnnualSavingsPercent()}% {isEnglish ? "per year" : "sparen"}</div>
+                <div><span className="text-3xl font-black text-slate-950">{INTRO_PRICING.monthly.label}</span><span className="ml-1 text-sm font-bold text-slate-500">{isEnglish ? "/ month for the entire team" : INTRO_PRICING.monthly.suffix}</span></div>
+                <div className="text-sm font-bold text-violet-700">{isEnglish ? "or" : "oder"} {INTRO_PRICING.yearly.label} {isEnglish ? "/ year for the entire team" : INTRO_PRICING.yearly.suffix} · {isEnglish ? "save approx." : "ca."} {getAnnualSavingsPercent()}% {isEnglish ? "per year" : "sparen"}</div>
               </div>
               <div className="relative mt-5 space-y-2">
                 {proHighlights.map((feature) => (
