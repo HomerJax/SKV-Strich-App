@@ -96,7 +96,7 @@ export default function ProOnboardingFinish({ billing, preview, trialAvailableFo
               <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-violet-700" /> Mehr Spieler, Gäste und Kategorien</li>
               <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-violet-700" /> Flexible Zu-/Absagefristen</li>
               <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-violet-700" /> Turniere, Saisonarchiv und Karriere-Stats</li>
-              <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-violet-700" /> {INTRO_PRICING.monthly.label}/Monat oder {INTRO_PRICING.yearly.label}/Jahr</li>
+              <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-violet-700" /> {INTRO_PRICING.monthly.label} {INTRO_PRICING.monthly.suffix} oder {INTRO_PRICING.yearly.label} {INTRO_PRICING.yearly.suffix}</li>
             </ul>
           </div>
         </div>
