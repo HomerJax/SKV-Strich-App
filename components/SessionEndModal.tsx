@@ -22,6 +22,7 @@ type SessionEndModalProps = {
   pilotStoryEnabled?: boolean;
   mvpVotingEnabled?: boolean;
   showMvpVotingFollowup?: boolean;
+  completionSummary?: { attendance: number; games: number; winner: "A" | "B" | null; onHome: () => void };
 };
 
 function getHeadline(scoreA: number, scoreB: number, locale: AppLocale) {
@@ -143,6 +144,7 @@ export default function SessionEndModal({
   pilotStoryEnabled = false,
   mvpVotingEnabled = false,
   showMvpVotingFollowup = false,
+  completionSummary,
 }: SessionEndModalProps) {
   const { locale, t } = useI18n();
   const [showMvpFollowup, setShowMvpFollowup] = useState(false);
@@ -311,7 +313,7 @@ export default function SessionEndModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[1000]">
+    <div role="dialog" aria-modal="true" aria-label={t("sessionEnd.trainingComplete")} data-track-popup={completionSummary ? "training_completion_summary" : "session_result_share"} className="fixed inset-0 z-[1000]">
       <button
         type="button"
         aria-label={t("sessionEnd.closeModal")}
@@ -334,7 +336,7 @@ export default function SessionEndModal({
                   </h2>
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <Pill>{headline}</Pill>
+                    <Pill>{completionSummary ? (completionSummary.winner ? (locale === "en" ? `Team ${completionSummary.winner} wins` : `Team ${completionSummary.winner} gewinnt`) : (locale === "en" ? "Draw / no overall winner" : "Unentschieden / kein Gesamtsieger")) : headline}</Pill>
                     {wasUnderdog ? <Pill tone="warning">Underdog</Pill> : null}
                     {mvpVotingEnabled ? <Pill tone="success">{t("sessionEnd.mvpRunning")}</Pill> : null}
                   </div>
@@ -350,10 +352,11 @@ export default function SessionEndModal({
                 </button>
               </div>
 
+              {completionSummary ? <div className="mt-4 grid grid-cols-2 gap-2 text-center"><div className="rounded-xl bg-white/10 p-2"><div className="text-xl font-black">{completionSummary.attendance}</div><div className="text-[11px] text-white/70">{locale === "en" ? "Participants" : "Teilnehmer"}</div></div><div className="rounded-xl bg-white/10 p-2"><div className="text-xl font-black">{completionSummary.games}</div><div className="text-[11px] text-white/70">{locale === "en" ? "Games recorded" : "Spiele erfasst"}</div></div></div> : null}
               <div className="mt-4 grid grid-cols-[1fr_112px] gap-3">
                 <div className="rounded-[22px] border border-white/10 bg-white/10 px-4 py-4 backdrop-blur-sm">
                   <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
-                    {t("sessionEnd.finalScore")}
+                    {completionSummary && completionSummary.games > 1 ? (locale === "en" ? "Total goals" : "Tore gesamt") : t("sessionEnd.finalScore")}
                   </div>
                   <div className="mt-2 text-5xl font-black tracking-tight text-white sm:text-6xl">
                     {scoreA}:{scoreB}
@@ -421,9 +424,7 @@ export default function SessionEndModal({
             </div>
 
             <div className="shrink-0 border-t border-slate-200 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              <Button tone="secondary" onClick={handleCloseMain}>
-                {t("sessionEnd.close")}
-              </Button>
+              {completionSummary ? <div className="grid gap-2"><Button onClick={completionSummary.onHome}>{locale === "en" ? "Back to home" : "Zur Startseite"}</Button><Button tone="secondary" onClick={handleCloseMain}>{locale === "en" ? "View training" : "Training ansehen"}</Button></div> : <Button tone="secondary" onClick={handleCloseMain}>{t("sessionEnd.close")}</Button>}
             </div>
           </div>
         ) : (
