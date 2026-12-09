@@ -1293,10 +1293,10 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
           <Link href="/pro?source=home" data-track-event="pro_click_home" className="flex items-center justify-between gap-3 rounded-[22px] border border-violet-200 bg-white px-4 py-3 shadow-sm">
             <div className="min-w-0">
               <div className="text-[10px] font-black uppercase tracking-widest text-violet-700">strikr PRO</div>
-              <div className="mt-1 text-sm font-black text-slate-950">{locale === "de" ? "Mehr Möglichkeiten für euer Team" : "More possibilities for your team"}</div>
+              <div className="mt-1 text-sm font-black text-slate-950">{locale === "de" ? "Gönn deinem Team PRO!" : "Treat your team to PRO!"}</div>
               <div className="mt-1 text-xs text-slate-600">{locale === "de" ? "49,99 € / Jahr fürs gesamte Team" : "€49.99 / year for the whole team"}</div>
             </div>
-            <span className="shrink-0 rounded-xl bg-violet-700 px-3 py-2 text-xs font-bold text-white">{locale === "de" ? (isAdmin ? "PRO buchen" : "PRO entdecken") : (isAdmin ? "Get PRO" : "Explore PRO")} →</span>
+            <span className="shrink-0 rounded-xl bg-violet-700 px-3 py-2 text-xs font-bold text-white">{locale === "de" ? "PRO buchen" : "Get PRO"} →</span>
           </Link>
         ) : null}
 
