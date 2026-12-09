@@ -389,7 +389,7 @@ function TrainingView({
             <label className="text-xs font-bold text-zinc-600">Team A<input value={goalsA} onChange={(event) => setGoalsA(event.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" className="mt-1 block w-20 rounded-xl border border-zinc-300 px-3 py-2 text-center text-xl font-black" /></label>
             <div className="pb-2 text-xl font-black text-zinc-400">:</div>
             <label className="text-xs font-bold text-zinc-600">Team B<input value={goalsB} onChange={(event) => setGoalsB(event.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" className="mt-1 block w-20 rounded-xl border border-zinc-300 px-3 py-2 text-center text-xl font-black" /></label>
-            <button type="button" disabled={!goalsA || !goalsB} data-analytics-event="demo_result_save_click" onClick={() => onResult({ teams, goalsA: Number(goalsA), goalsB: Number(goalsB) })} className="min-h-12 w-full rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 sm:w-auto">{recording ? "Demo-Ergebnis speichern" : "Ergebnis speichern & Tabelle sehen"}</button>
+            <button type="button" disabled={!goalsA || !goalsB} data-analytics-event="demo_result_save_click" onClick={() => onResult({ teams, goalsA: Number(goalsA), goalsB: Number(goalsB) })} className="min-h-12 w-full rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 sm:w-auto">{recording ? "Demo-Ergebnis speichern" : "Ergebnis speichern & Training abschließen"}</button>
           </div>
           {match ? <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">✓ Ergebnis {match.goalsA}:{match.goalsB} in deiner Demo gespeichert.</div> : null}
         </section>
@@ -550,8 +550,33 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
   const [teams, setTeamsState] = useState<TeamMap | null>(null);
   const [match, setMatch] = useState<DemoMatch | null>(null);
   const [intro, setIntro] = useState(!recording);
+  const [summaryOpen,setSummaryOpen]=useState(false);
+  const [demoShareError,setDemoShareError]=useState("");
+  const [demoSharing,setDemoSharing]=useState(false);
   function goTo(next: DemoView) { setIntro(false); setView(next); window.scrollTo({top:0,behavior:"instant"}); }
-  function saveMatch(next: DemoMatch | null) { setMatch(next); if(next && !recording) goTo("standings"); }
+  function saveMatch(next: DemoMatch | null) { setMatch(next); setDemoShareError(""); setSummaryOpen(Boolean(next) && !recording); }
+  async function shareDemoCard(){
+    if(!match||demoSharing)return;
+    setDemoSharing(true);setDemoShareError("");
+    try {
+      const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;
+      const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Bild konnte nicht erstellt werden.");
+      ctx.fillStyle="#081522";ctx.fillRect(0,0,1080,1350);
+      ctx.fillStyle="#5eead4";ctx.font="bold 42px sans-serif";ctx.fillText("strikr. · DEMO",70,100);
+      ctx.fillStyle="#ffffff";ctx.font="bold 64px sans-serif";ctx.fillText("TRAINING",70,300);
+      ctx.font="bold 190px sans-serif";ctx.fillText(match.goalsA+" : "+match.goalsB,70,540);
+      ctx.font="bold 52px sans-serif";ctx.fillText(match.goalsA===match.goalsB?"Unentschieden":"Team "+(match.goalsA>match.goalsB?"A":"B")+" gewinnt",70,680);
+      ctx.font="40px sans-serif";ctx.fillText(Object.keys(match.teams).length+" Teilnehmer · 1 Spiel",70,790);
+      ctx.fillStyle="#5eead4";ctx.fillText("Euer Training. Eure eigene Liga.",70,1110);
+      ctx.fillStyle="#ffffff";ctx.fillText("Beispieldaten · strikr.team",70,1200);
+      const data=canvas.toDataURL("image/png");const bytes=Uint8Array.from(atob(data.split(",")[1]),ch=>ch.charCodeAt(0));
+      const file=new File([bytes],"strikr-demo-ergebnis.png",{type:"image/png"});
+      if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:"strikr Demo"});}
+      else{const url=URL.createObjectURL(file);const link=document.createElement("a");link.href=url;link.download=file.name;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    }catch(error){if(!(error instanceof Error&&error.name==="AbortError"))setDemoShareError("Beispielkarte konnte nicht geteilt werden. Bitte erneut versuchen.");}
+    finally{setDemoSharing(false);}
+  }
+  useEffect(()=>{if(!summaryOpen)return;const previous=document.body.style.overflow;document.body.style.overflow="hidden";const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")setSummaryOpen(false)};document.addEventListener("keydown",escape);return()=>{document.body.style.overflow=previous;document.removeEventListener("keydown",escape)}},[summaryOpen]);
 
   const [tour,setTour]=useState(false);
   const [scene,setScene]=useState("");
@@ -630,6 +655,7 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
         </div>
       </div>
 
+      {summaryOpen && match && !recording ? <div role="dialog" aria-modal="true" aria-labelledby="demo-summary-title" className="fixed inset-0 z-[1000] flex items-end justify-center bg-slate-950/60 p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:items-center"><div className="max-h-[calc(100dvh-2rem-env(safe-area-inset-bottom))] w-full max-w-lg overflow-y-auto rounded-[28px] bg-white shadow-2xl"><div className="relative bg-gradient-to-br from-slate-950 to-teal-950 p-5 text-white"><button type="button" onClick={()=>setSummaryOpen(false)} aria-label="Schließen" className="absolute right-4 top-4 h-10 w-10 rounded-full bg-white/10">✕</button><p className="text-xs font-black uppercase tracking-widest text-teal-300">✓ Demo · Ergebnis gespeichert</p><h2 id="demo-summary-title" className="mt-2 pr-10 text-2xl font-black">Training abgeschlossen!</h2><p className="mt-4 text-center text-6xl font-black tabular-nums">{match.goalsA} : {match.goalsB}</p><p className="mt-2 text-center font-bold text-teal-200">{match.goalsA===match.goalsB?"Unentschieden":"Team "+(match.goalsA>match.goalsB?"A":"B")+" gewinnt"}</p><div className="mt-4 grid grid-cols-2 gap-2 text-center"><div className="rounded-xl bg-white/10 p-3"><b className="text-xl">{Object.keys(match.teams).length}</b><p className="text-xs text-white/70">Teilnehmer</p></div><div className="rounded-xl bg-white/10 p-3"><b className="text-xl">1</b><p className="text-xs text-white/70">Spiel</p></div></div></div><div className="space-y-3 p-4"><p className="text-sm text-slate-600">Im echten Training kannst du hier auch euer Siegerfoto teilen. Diese Karte verwendet nur Beispieldaten.</p><button type="button" disabled={demoSharing} onClick={()=>void shareDemoCard()} className="min-h-12 w-full rounded-xl bg-teal-400 px-4 py-3 font-black text-slate-950 disabled:opacity-50">{demoSharing?"Beispielkarte wird erstellt …":"Beispiel-Siegercard teilen"}</button>{demoShareError?<p role="alert" className="text-sm text-red-700">{demoShareError}</p>:null}<button type="button" onClick={()=>{setSummaryOpen(false);goTo("standings")}} className="min-h-12 w-full rounded-xl bg-slate-950 px-4 py-3 font-black text-white">Aktualisierte Tabelle ansehen →</button><div className="grid grid-cols-2 gap-2"><button type="button" onClick={()=>{setSummaryOpen(false);goTo("home")}} className="min-h-12 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold">Zur Startseite</button><button type="button" onClick={()=>setSummaryOpen(false)} className="min-h-12 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold">Training ansehen</button></div></div></div></div>:null}
       {!recording && !intro && !["training","standings","season"].includes(view)?<Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_mobile_click" className="fixed bottom-24 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-black px-4 py-3 text-xs font-extrabold text-white shadow-xl sm:hidden">Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>:null}
     </main>
   );
