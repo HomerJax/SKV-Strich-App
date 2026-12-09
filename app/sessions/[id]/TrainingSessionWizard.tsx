@@ -127,7 +127,7 @@ export default function TrainingSessionWizard({
           {selectedIndex > 0 ? (
             <button
               type="button"
-              onClick={onBack}
+              data-track-feature="training_wizard" data-track-event="back" onClick={onBack}
               className="min-h-13 shrink-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-extrabold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-teal-500"
             >
               ← Zurück
@@ -136,7 +136,7 @@ export default function TrainingSessionWizard({
           {!hideNext ? <button
             type="button"
             disabled={nextDisabled}
-            onClick={onNext}
+            data-track-feature="training_wizard" data-track-event="next" onClick={onNext}
             className="min-h-14 min-w-0 flex-1 rounded-xl bg-teal-400 px-4 py-3 text-sm font-black text-slate-950 shadow-sm transition hover:bg-teal-300 focus-visible:outline-2 focus-visible:outline-teal-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
           >
             {nextLabel}
@@ -152,7 +152,7 @@ export default function TrainingSessionWizard({
   return createPortal(
     <div
       role="dialog"
-      aria-modal="true"
+      data-track-popup="training_wizard" aria-modal="true"
       aria-label="Training durchführen"
       ref={containerRef}
       className="fixed inset-0 z-[9999] overflow-y-auto overscroll-contain bg-slate-50"
@@ -169,7 +169,7 @@ export default function TrainingSessionWizard({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            data-track-event="dismiss" onClick={onClose}
             className="min-h-11 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-teal-500"
           >
             {completed ? "Zur Übersicht ×" : "Schließen ×"}

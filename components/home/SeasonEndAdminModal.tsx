@@ -23,7 +23,7 @@ export default function SeasonEndAdminModal({ clubId, userId, seasonId, seasonNa
   if (!ready || closed) return null;
   const dateLabel = new Date(endDate + "T12:00:00Z").toLocaleDateString("de-DE", {day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Berlin"});
   return (
-    <div role="dialog" aria-modal="true" aria-label="Saisonabschluss vorbereiten"
+    <div data-track-popup="season_end_admin" data-track-ignore={preview?true:undefined} role="dialog" aria-modal="true" aria-label="Saisonabschluss vorbereiten"
       className="fixed inset-0 z-[175] overflow-y-auto bg-[radial-gradient(ellipse_at_75%_5%,rgba(125,95,220,.11),transparent_45%),linear-gradient(180deg,#f8fafc,#eef2f8)] text-slate-950">
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pb-[calc(30px+env(safe-area-inset-bottom))] pt-[calc(20px+env(safe-area-inset-top))] sm:px-8 sm:pt-9">
         <div className="flex items-center justify-between">
@@ -31,7 +31,7 @@ export default function SeasonEndAdminModal({ clubId, userId, seasonId, seasonNa
             <Image src="/icon-dark.png" alt="strikr" width={38} height={38} className="rounded-xl"/>
             <span className="text-xl font-black tracking-tight">strikr</span>
           </div>
-          <button type="button" onClick={close} aria-label="Meldung schließen" className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm"><X className="h-5 w-5"/></button>
+          <button data-track-event="dismiss" type="button" onClick={close} aria-label="Meldung schließen" className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm"><X className="h-5 w-5"/></button>
         </div>
         <div className="flex flex-1 flex-col justify-center py-7">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[25px] bg-gradient-to-br from-[#182752] to-[#3d287a] shadow-[0_14px_40px_rgba(56,44,127,.25)]">
@@ -50,11 +50,11 @@ export default function SeasonEndAdminModal({ clubId, userId, seasonId, seasonNa
               <div><div className="text-sm font-black">{hasNextSeason ? "Neue Saison bereits geplant" : "Nächste Saison jetzt planen"}</div><p className="mt-1 text-xs leading-5 text-slate-600">Start, Ende und Trainingstage vorbereiten – die aktuelle Saison läuft normal weiter.</p></div>
             </div>
           </div>
-          <Link href={preview ? "/admin/season-transition" : "/admin/season-transition"} onClick={close} className="mt-6 flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-4 text-sm font-black text-white">
+          <Link data-track-event="prepare_season" href={preview ? "/admin/season-transition" : "/admin/season-transition"} onClick={close} className="mt-6 flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-4 text-sm font-black text-white">
             {hasNextSeason ? "Saisonplanung öffnen" : "Neue Saison planen"}
           </Link>
-          <Link href="/standings" onClick={close} className="mt-2 flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700">Tabelle prüfen</Link>
-          <button type="button" onClick={close} className="mt-2 rounded-2xl py-3 text-sm font-bold text-slate-500">Später erledigen</button>
+          <Link data-track-event="check_standings" href="/standings" onClick={close} className="mt-2 flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700">Tabelle prüfen</Link>
+          <button data-track-event="later" type="button" onClick={close} className="mt-2 rounded-2xl py-3 text-sm font-bold text-slate-500">Später erledigen</button>
         </div>
       </div>
     </div>

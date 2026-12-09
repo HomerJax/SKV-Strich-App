@@ -46,7 +46,7 @@ export default function AttendanceBadgeArtwork({badgeKey,px,grayscale=false,clas
   return <>
     <button ref={trigger} type="button" onClick={()=>setOpen(true)} className={`${base} cursor-zoom-in`} style={{width:px,height:px}} aria-label={`${label}${seasonLabel?` · ${seasonLabel}`:""} · ${locale==="de"?"groß anzeigen":"view large"}`} title={label}>{thumb}</button>
     {open&&typeof document!=="undefined"?createPortal(
-      <div role="dialog" aria-modal="true" aria-label={label} onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false)}} className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-2 bg-black/95 p-3 backdrop-blur-xl">
+      <div role="dialog" data-track-popup="attendance_badge" aria-modal="true" aria-label={label} onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false)}} className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-2 bg-black/95 p-3 backdrop-blur-xl">
         <button ref={close} type="button" onClick={()=>setOpen(false)} aria-label={locale==="de"?"Vollbild schließen":"Close fullscreen"} className="absolute right-4 top-[calc(1rem+env(safe-area-inset-top))] z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white"><X size={20}/></button>
         <img src={artwork.poster} alt={label} width={1254} height={1254} className="max-h-[calc(100dvh-100px)] max-w-full object-contain"/>
         {seasonLabel?<span className="rounded-full border border-white/20 bg-slate-900 px-4 py-2 text-sm font-bold tracking-wider text-white">{seasonLabel}</span>:null}

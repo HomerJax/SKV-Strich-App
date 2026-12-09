@@ -191,7 +191,7 @@ export default function BeerCheckoutCard({
       </form>
       {poolConfirmOpen ? (
         <div className="fixed inset-0 z-[120] flex items-end justify-center overflow-hidden bg-slate-950/65 p-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:items-center sm:p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="cashbox-paypal-pool-hint-title" className="max-h-[calc(100dvh-6.5rem-env(safe-area-inset-bottom))] w-full touch-pan-y overflow-y-auto overscroll-contain rounded-t-[28px] bg-white p-5 shadow-2xl [-webkit-overflow-scrolling:touch] sm:max-h-[calc(100dvh-2rem)] sm:max-w-sm sm:rounded-[28px]">
+          <div data-track-popup="cashbox_payment_hint" role="dialog" aria-modal="true" aria-labelledby="cashbox-paypal-pool-hint-title" className="max-h-[calc(100dvh-6.5rem-env(safe-area-inset-bottom))] w-full touch-pan-y overflow-y-auto overscroll-contain rounded-t-[28px] bg-white p-5 shadow-2xl [-webkit-overflow-scrolling:touch] sm:max-h-[calc(100dvh-2rem)] sm:max-w-sm sm:rounded-[28px]">
             <div className="text-[10px] font-black uppercase tracking-[.18em] text-[#0070ba]">
               {t("cashbox.paypalPool")}
             </div>
@@ -220,7 +220,7 @@ export default function BeerCheckoutCard({
               href={paypalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={preparePaypalPoolOpen}
+              data-track-event="open_payment" onClick={preparePaypalPoolOpen}
               className="mt-4 block w-full rounded-2xl bg-[#0070ba] px-4 py-4 text-center text-sm font-black text-white shadow-sm"
             >
               {t("cashbox.rememberPaypal", { price: formatEuro(totalCents + donationCents, locale) })}

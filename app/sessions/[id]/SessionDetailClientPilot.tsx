@@ -811,7 +811,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
             </div>
             <h3 className="mt-3 text-2xl font-black tracking-tight">Zwei Teams. Fair verteilt.</h3>
             <p className="mt-2 text-sm leading-6 text-white/70">strikr berücksichtigt die Spieler und eure Team-Einstellungen.</p>
-            <button type="button" onClick={() => { void runPilotTeamGeneration(); }}
+            <button type="button" data-track-feature="training" data-track-event="generate_teams" onClick={() => { void runPilotTeamGeneration(); }}
               disabled={saving || savingTeams || balanceGenerating || attendanceDirty || hasResult || presentPlayers.length < 2}
               className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-teal-300 px-4 text-base font-black text-slate-950 transition hover:bg-teal-200 disabled:opacity-50">
               <Sparkles className="h-5 w-5" aria-hidden="true" />
@@ -869,7 +869,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
               </div>
               {!teamsConfirmed ? (
                 <button type="button" disabled={saving || savingTeams || balanceSaving}
-                  onClick={() => { void acceptPilotTeams(); }}
+                  data-track-feature="training" data-track-event="accept_teams" onClick={() => { void acceptPilotTeams(); }}
                   className="mt-4 min-h-12 w-full rounded-xl bg-slate-950 px-4 text-sm font-black text-white disabled:opacity-50">
                   {balanceSaving ? "Speichere Teams …" : "Teams übernehmen →"}
                 </button>
@@ -878,7 +878,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
           ) : null}
           {teamsComplete && !teamsConfirmed && err ? <NoticeCard tone="error">{err}</NoticeCard> : null}
           {teamsComplete ? (
-            <button type="button" onClick={() => setPilotManualTeamsOpen(true)}
+            <button type="button" data-track-feature="training" data-track-event="manual_teams" onClick={() => setPilotManualTeamsOpen(true)}
               className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700">
               Spieler manuell anpassen
             </button>
@@ -1219,7 +1219,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
                   <span aria-hidden="true">→</span>
                 </button>
                 {!isTournamentMode && hasResult ? (
-                  <button type="button" onClick={() => setShowSessionEndModal(true)}
+                  <button type="button" data-track-feature="training" data-track-event="open_session_end" onClick={() => setShowSessionEndModal(true)}
                     className="min-h-12 w-full rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-900">
                     Ergebnis teilen ↗
                   </button>
@@ -1242,7 +1242,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
                   Du kannst jederzeit wechseln.
                 </p>
                 <div className="mt-6 space-y-3">
-                  <button type="button" onClick={enterTrainingWizard}
+                  <button type="button" data-track-feature="training" data-track-event="open_wizard" onClick={enterTrainingWizard}
                     className="group flex min-h-28 w-full items-center justify-between gap-4 rounded-2xl border-2 border-teal-400 bg-slate-950 px-5 py-5 text-left text-white shadow-md transition hover:bg-slate-900">
                     <span>
                       <span className="block text-lg font-black">✨ Geführter Trainingsstart</span>
@@ -1380,7 +1380,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
                           {timerChoice === "with" ? "✓ Ausgewählt" : "Zeit einstellen →"}
                         </span>
                       </button>
-                      <button type="button" onClick={startWithoutClock}
+                      <button type="button" data-track-feature="training" data-track-event="start_without_clock" onClick={startWithoutClock}
                         className="flex min-h-44 flex-col items-start rounded-[20px] border-2 border-slate-200 bg-white p-4 text-left text-slate-950 shadow-sm transition hover:border-teal-300">
                         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
                           <Play className="h-6 w-6" aria-hidden="true" />
@@ -1507,7 +1507,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
                       Turnier einrichten →
                     </button>
                   )
-                ) : <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50 p-3"><div className="text-sm font-black text-violet-900">🔒 Turniermodus mit PRO</div><p className="mt-1 text-xs text-violet-800">Free enthält ein Spiel pro Training. Der Turniermodus mit mehreren Spielen ist mit PRO verfügbar.</p><button type="button" onClick={() => setShowProInfo(true)} className="mt-2 inline-flex text-xs font-bold text-violet-900 underline underline-offset-2">PRO-Funktionen ansehen →</button></div>) : null}
+                ) : <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50 p-3"><div className="text-sm font-black text-violet-900">🔒 Turniermodus mit PRO</div><p className="mt-1 text-xs text-violet-800">Free enthält ein Spiel pro Training. Der Turniermodus mit mehreren Spielen ist mit PRO verfügbar.</p><button type="button" data-track-feature="training" data-track-event="open_pro_info" onClick={() => setShowProInfo(true)} className="mt-2 inline-flex text-xs font-bold text-violet-900 underline underline-offset-2">PRO-Funktionen ansehen →</button></div>) : null}
               </div>
             </div>;
                         if (key === "teams") return renderTeams();
@@ -1862,7 +1862,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
         <div className="fixed inset-0 z-[10050] flex items-center justify-center px-4 py-6">
           <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" aria-hidden="true"
             onClick={() => setShowProInfo(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="strikr-pro-dialog-title"
+          <div data-track-popup="training_pro_info" role="dialog" aria-modal="true" aria-labelledby="strikr-pro-dialog-title"
             className="relative w-full max-w-[420px] rounded-[26px] border border-violet-200 bg-white p-6 text-slate-950 shadow-[0_30px_90px_rgba(0,0,0,.45)]">
             <div className="inline-flex rounded-full bg-violet-100 px-3 py-1.5 text-xs font-black text-violet-800">strikr PRO</div>
             <h2 id="strikr-pro-dialog-title" className="mt-4 text-2xl font-black tracking-tight">Mehr Möglichkeiten für euer Team</h2>

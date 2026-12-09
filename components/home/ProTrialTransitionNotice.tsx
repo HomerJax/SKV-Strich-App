@@ -91,7 +91,7 @@ export default function ProTrialTransitionNotice({
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t.title[phase]}
+    <div data-track-popup={`pro_trial_${phase}`} data-track-ignore={preview?true:undefined} role="dialog" aria-modal="true" aria-label={t.title[phase]}
       className="fixed inset-0 z-[150] overflow-y-auto bg-[radial-gradient(ellipse_at_75%_5%,rgba(125,95,220,.11),transparent_45%),linear-gradient(180deg,#f8fafc,#eef2f8)] text-slate-950">
       <div className={`mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pt-[calc(20px+env(safe-area-inset-top))] sm:px-8 sm:pt-9 ${preview ? "pb-[calc(145px+env(safe-area-inset-bottom))]" : "pb-[calc(30px+env(safe-area-inset-bottom))]"}`}>
         <div className="flex items-center justify-between">
@@ -99,7 +99,7 @@ export default function ProTrialTransitionNotice({
             <Image src="/icon-dark.png" alt="strikr" width={38} height={38} className="rounded-xl" />
             <span className="text-xl font-black tracking-tight">strikr</span>
           </div>
-          <button type="button" onClick={dismiss} aria-label={t.close}
+          <button data-track-event="dismiss" type="button" onClick={dismiss} aria-label={t.close}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-100">
             <X className="h-5 w-5" />
           </button>
@@ -145,12 +145,12 @@ export default function ProTrialTransitionNotice({
               {after ? t.ctaAfter : t.cta}
             </div>
           ) : (
-            <Link href="/pro" onClick={dismiss}
+            <Link data-track-event="open_pro" href="/pro" onClick={dismiss}
               className="mt-4 flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-black text-white transition hover:bg-slate-800">
               {after ? t.ctaAfter : t.cta}
             </Link>
           )}
-          <button onClick={dismiss} type="button" className="mt-2.5 rounded-2xl py-3 text-sm font-bold text-slate-500 hover:bg-slate-100">{t.later}</button>
+          <button data-track-event="later" onClick={dismiss} type="button" className="mt-2.5 rounded-2xl py-3 text-sm font-bold text-slate-500 hover:bg-slate-100">{t.later}</button>
           <p className="mt-2 text-center text-[11px] leading-5 text-slate-500">{t.noCharge}</p>
         </div>
       </div>
