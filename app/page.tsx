@@ -13,7 +13,9 @@ import { INTRO_PRICING, getAnnualSavingsPercent } from "@/lib/billing/pricing";
 import { isProTrialEnabled } from "@/lib/billing/pro-trial";
 import {
   ArrowRight,
-  Bell,
+  Wallet,
+  Beer,
+  CircleDot,
   Camera,
   ChartColumn,
   Sparkles,
@@ -45,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const APP_STORE_URL = "https://apps.apple.com/app/strikr/id6789918875";
+const APP_STORE_URL = "https://apps.apple.com/de/app/strikr-team-training/id6789918875";
 const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=team.strikr.app";
 
@@ -80,7 +82,7 @@ const featureNavigation = [
   { href: "#feature-organisation", number: "01", title: "Organisation", hint: "Zusagen & Trainingsplanung", icon: Users },
   { href: "#feature-fair", number: "02", title: "Faire Teams", hint: "Ausgeglichen statt diskutieren", icon: Sparkles },
   { href: "#feature-stats", number: "03", title: "Stats & Badges", hint: "Jedes Training zählt weiter", icon: ChartColumn },
-  { href: "#feature-more", number: "04", title: "Mehr entdecken", hint: "Ergebnisse, Fotos & Updates", icon: Trophy },
+  { href: "#third-half", number: "04", title: "Mehr entdecken", hint: "Kasse, Glücksrad & Saison", icon: Trophy },
 ];
 
 const gameBlocks = [
@@ -104,70 +106,37 @@ const gameBlocks = [
   },
 ];
 
-const productBlocks = [
-  {
-    title: "Zusagen & Anwesenheit",
-    text: "Wer ist dabei? Wer fehlt? Gemeinsame Termine planen – ohne Chat-Chaos.",
-    icon: Users,
-  },
-  {
-    title: "Faire Teams",
-    text: "Aus den Zusagen möglichst ausgeglichene Teams erstellen und direkt loslegen.",
-    icon: Sparkles,
-  },
-  {
-    title: "Ergebnis & Siegerfoto",
-    text: "Ergebnis speichern, Sieger festhalten und Spielmomente teilen.",
-    icon: Camera,
-  },
-  {
-    title: "Tabelle & Wettbewerb",
-    text: "Aus euren Ergebnissen entsteht eine Tabelle – auch ohne Ligabetrieb.",
-    icon: Trophy,
-  },
-  {
-    title: "Stats & Trophäen",
-    text: "Persönliche Statistiken, Vergleiche und sammelbare Erfolge.",
-    icon: ChartColumn,
-  },
-  {
-    title: "Direkt aufs Smartphone",
-    text: "Push- und In-App-Benachrichtigungen halten euer Team auf dem Laufenden.",
-    icon: Bell,
-  },
-];
-
-function StoreButtons({ isEnglish }: { isEnglish: boolean }) {
+function StoreButtons({ isEnglish, hero = false }: { isEnglish: boolean; hero?: boolean }) {
   return (
-    <div className="flex w-full flex-wrap items-center justify-center gap-3">
+    <div className="mx-auto grid w-full max-w-[360px] grid-cols-2 items-center justify-center gap-2 sm:gap-3">
       <a
         href={APP_STORE_URL}
         target="_blank"
         rel="noreferrer"
-        data-analytics-event="landing_app_store_click"
+        data-analytics-event={hero ? "landing_hero_app_store_click" : "landing_app_store_click"}
         aria-label={isEnglish ? "Download strikr on the App Store" : "strikr im App Store laden"}
-        className="flex h-14 w-[168px] items-center justify-center transition hover:opacity-85"
+        className="flex h-14 min-w-0 items-center justify-center rounded-lg border border-white/15 bg-black transition hover:border-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
       >
         <img
           src={`https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/${isEnglish ? "en-us" : "de-de"}?size=250x83`}
           alt={isEnglish ? "Download on the App Store" : "Im App Store laden"}
-          className="max-h-12 max-w-[160px] object-contain"
-          style={{ width: "160px", height: "48px" }}
+          className="h-auto max-h-11 w-full max-w-[140px] object-contain px-1"
+          width={150} height={50}
         />
       </a>
       <a
         href={PLAY_STORE_URL}
         target="_blank"
         rel="noreferrer"
-        data-analytics-event="landing_play_store_click"
+        data-analytics-event={hero ? "landing_hero_play_store_click" : "landing_play_store_click"}
         aria-label={isEnglish ? "Get strikr on Google Play" : "strikr bei Google Play laden"}
-        className="flex h-14 w-[168px] items-center justify-center overflow-hidden transition hover:opacity-85"
+        className="flex h-14 min-w-0 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-black transition hover:border-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
       >
         <img
           src={`https://play.google.com/intl/en_us/badges/static/images/badges/${isEnglish ? "en" : "de"}_badge_web_generic.png`}
           alt={isEnglish ? "Get it on Google Play" : "Jetzt bei Google Play"}
-          className="object-contain"
-          style={{ width: "168px", height: "56px", objectFit: "contain" }}
+          className="h-auto max-h-14 w-full max-w-[160px] object-contain"
+          width={168} height={56}
         />
       </a>
     </div>
@@ -176,7 +145,7 @@ function StoreButtons({ isEnglish }: { isEnglish: boolean }) {
 
 function ProductStage({ isEnglish }: { isEnglish: boolean }) {
   return (
-    <div className="relative mx-auto mt-12 max-w-5xl">
+    <div className="relative mx-auto mt-4 max-w-5xl">
       <div className="pointer-events-none absolute -left-16 top-12 h-64 w-64 rounded-full bg-cyan-400/25 blur-3xl strikr-glow" />
       <div className="pointer-events-none absolute -right-16 bottom-0 h-72 w-72 rounded-full bg-violet-500/30 blur-3xl strikr-glow strikr-delay" />
 
@@ -187,10 +156,10 @@ function ProductStage({ isEnglish }: { isEnglish: boolean }) {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-300">
-                  {isEnglish ? "Thursday · 19:00" : "Donnerstag · 19:00"}
+                  {isEnglish ? "Example · Thursday" : "Beispiel · Donnerstag"}
                 </div>
                 <div className="mt-1 text-xl font-black tracking-tight text-white">
-                  {isEnglish ? "Training · 18 players" : "Training · 18 Spieler"}
+                  {isEnglish ? "Training · 6 players" : "Training · 6 Spieler"}
                 </div>
               </div>
               <div className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[10px] font-black text-emerald-200">
@@ -198,8 +167,8 @@ function ProductStage({ isEnglish }: { isEnglish: boolean }) {
               </div>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-[22px] border border-cyan-300/15 bg-cyan-300/[0.06] p-4">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
+              <div className="rounded-[18px] border border-cyan-300/15 bg-cyan-300/[0.06] p-3 sm:p-4">
                 <div className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-200/80">
                   Team A
                 </div>
@@ -209,7 +178,7 @@ function ProductStage({ isEnglish }: { isEnglish: boolean }) {
                   <div className="flex justify-between"><span>Marco</span><span className="text-white/35">6.8</span></div>
                 </div>
               </div>
-              <div className="rounded-[22px] border border-violet-300/15 bg-violet-300/[0.06] p-4">
+              <div className="rounded-[18px] border border-violet-300/15 bg-violet-300/[0.06] p-3 sm:p-4">
                 <div className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-200/80">
                   Team B
                 </div>
@@ -240,7 +209,7 @@ function ProductStage({ isEnglish }: { isEnglish: boolean }) {
               <div className="relative mt-2 flex items-end justify-between gap-4">
                 <div className="text-5xl font-black tracking-[-0.08em] text-white">5:3</div>
                 <div className="rounded-full bg-cyan-300 px-3 py-1 text-[10px] font-black text-slate-950">
-                  {isEnglish ? "+3 POINTS" : "+3 PUNKTE"}
+                  {isEnglish ? "+1 WIN" : "+1 SIEG"}
                 </div>
               </div>
               <div className="relative mt-4 text-xs font-semibold text-white/55">
@@ -252,14 +221,14 @@ function ProductStage({ isEnglish }: { isEnglish: boolean }) {
               <div className="strikr-float relative overflow-hidden rounded-[24px] border border-amber-300/20 bg-gradient-to-br from-amber-300/10 to-orange-500/5 p-3 text-center">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_15%,rgba(251,191,36,0.18),transparent_48%)]" />
                 <Image
-                  src="/badges/hero/gold.webp"
+                  src="/awards/season-podium-1.png"
                   alt={isEnglish ? "Gold trophy" : "Gold Trophäe"}
                   width={170}
                   height={170}
                   className="relative mx-auto h-24 w-24 object-contain sm:h-28 sm:w-28"
                 />
                 <div className="relative -mt-1 text-[10px] font-black uppercase tracking-[0.16em] text-amber-200">
-                  {isEnglish ? "Trophy earned" : "Trophäe verdient"}
+                  {isEnglish ? "Season award" : "Saisonpokal"}
                 </div>
               </div>
 
@@ -300,21 +269,13 @@ export default async function LandingPage({
     { href: "#feature-organisation", number: "01", title: "Organization", hint: "Attendance and planning", icon: Users },
     { href: "#feature-fair", number: "02", title: "Balanced teams", hint: "Fair sides, less debate", icon: Sparkles },
     { href: "#feature-stats", number: "03", title: "Stats and badges", hint: "Every session counts", icon: ChartColumn },
-    { href: "#feature-more", number: "04", title: "Explore more", hint: "Results, photos and updates", icon: Trophy },
+    { href: "#third-half", number: "04", title: "Explore more", hint: "Cashbox, fun wheel and season", icon: Trophy },
   ] : featureNavigation;
   const localizedGameBlocks = isEnglish ? [
     { eyebrow: "YOUR CAREER", title: "Stats that stay with you.", text: "Appearances, wins, streaks and career stats turn each session into part of your story.", icon: ChartColumn },
     { eyebrow: "TROPHIES", title: "Earn them as you play.", text: "Achievements and badges give players goals, progress and moments to celebrate.", icon: Trophy },
     { eyebrow: "TEAM TALK", title: "More to talk about.", text: "Who’s leading? Who’s on a streak? Friendly rivalries make every game more fun.", icon: Users },
   ] : gameBlocks;
-  const localizedProductBlocks = isEnglish ? [
-    { title: "Attendance and availability", text: "Who’s in? Who’s out? Plan sessions together without chat chaos.", icon: Users },
-    { title: "Balanced teams", text: "Build balanced teams from your RSVPs and start playing.", icon: Sparkles },
-    { title: "Results and winner photos", text: "Save the score, celebrate the winners and share the moment.", icon: Camera },
-    { title: "Standings and competition", text: "Turn your results into a table — no league needed.", icon: Trophy },
-    { title: "Stats and trophies", text: "Personal stats, comparisons and achievements to collect.", icon: ChartColumn },
-    { title: "On your phone", text: "Push and in-app notifications keep the team up to date.", icon: Bell },
-  ] : productBlocks;
   const freeHighlights = isEnglish ? [
     "Up to 25 registered players", "Attendance, balanced teams and one game per session",
     "Current season, standings and essential stats", "Results, winner photos and share cards",
@@ -326,6 +287,12 @@ export default async function LandingPage({
     "Advanced team and beer cashbox reports",
   ] : PRO_HIGHLIGHTS;
   const params = await searchParams;
+  const campaign = new URLSearchParams();
+  for (const key of ["utm_source","utm_medium","utm_campaign"] as const) {
+    const value = params[key];
+    if (typeof value === "string" && /^[a-zA-Z0-9._-]{1,120}$/.test(value)) campaign.set(key,value);
+  }
+  const demoHref = campaign.size ? `/demo?${campaign.toString()}` : "/demo";
   const code = typeof params.code === "string" ? params.code : "";
 
   if (code) {
@@ -422,7 +389,7 @@ export default async function LandingPage({
                 Login
               </Link>
               <Link
-                href="/demo"
+                href={demoHref}
                 data-analytics-event="landing_demo_click"
                 className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/8 px-4 py-2 text-xs font-black text-white backdrop-blur-md transition hover:bg-white/12"
               >
@@ -431,8 +398,8 @@ export default async function LandingPage({
             </div>
           </header>
 
-          <div className="mx-auto mt-7 max-w-4xl text-center sm:mt-14 lg:mt-16">
-            <div className="relative mx-auto mb-4 flex h-20 w-20 items-center justify-center sm:mb-6 sm:h-28 sm:w-28 lg:h-32 lg:w-32">
+          <div className="mx-auto mt-5 max-w-4xl text-center sm:mt-10 lg:mt-12">
+            <div className="relative mx-auto mb-4 hidden h-20 w-20 items-center justify-center sm:flex sm:mb-5 sm:h-24 sm:w-24">
               <div className="pointer-events-none absolute inset-[-34px] rounded-full bg-cyan-400/25 blur-3xl strikr-glow" />
               <div className="pointer-events-none absolute inset-[-18px] rounded-full bg-violet-500/20 blur-2xl strikr-glow strikr-delay" />
               <div className="pointer-events-none absolute inset-0 rounded-[34px] border border-cyan-200/15 bg-gradient-to-br from-cyan-300/10 via-white/[0.035] to-violet-400/10 shadow-[0_0_70px_rgba(34,211,238,0.16)]" />
@@ -448,37 +415,42 @@ export default async function LandingPage({
 
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-gradient-to-r from-cyan-300/[0.09] to-violet-400/[0.08] px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-100 shadow-[0_0_38px_rgba(34,211,238,0.13)]">
               <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_16px_rgba(103,232,249,1)]" />
-              {isEnglish ? "Your team. Your game." : "Dein Team. Dein Ding."}
+              {isEnglish ? "For recreational football teams" : "Für AH-, Hobby- & Freizeitkicker"}
             </div>
 
             <h1 className="mt-4 text-[2.7rem] font-black leading-[0.98] tracking-[-0.06em] text-white sm:mt-7 sm:text-7xl lg:text-[5.6rem]">
-              {isEnglish ? "Get more from every" : "Mehr aus jedem"}
+              {isEnglish ? "Your training." : "Euer Training."}
               <span className="block bg-gradient-to-r from-white via-cyan-200 to-violet-300 bg-clip-text text-transparent drop-shadow-[0_0_24px_rgba(103,232,249,0.12)]">
-                {isEnglish ? "training." : "Training."}
+                {isEnglish ? "Your own league." : "Eure eigene Liga."}
               </span>
             </h1>
 
             <p className="mx-auto mt-4 max-w-2xl text-sm font-medium leading-6 text-white/75 sm:mt-6 sm:text-lg sm:leading-8">
               {isEnglish
-                ? "strikr is your app for recreational teams. Organize attendance, create balanced teams, record results and keep everyone motivated with tables, stats and badges. No league required. No organizational chaos."
-                : "strikr ist eure App für Hobby- und Freizeitteams. Zusagen organisieren, faire Teams bilden, Ergebnisse festhalten und mit Tabellen, Stats und Badges für neue Motivation sorgen. Ohne Pflichtliga. Ohne Organisationschaos."}
+                ? "Attendance, balanced teams and your own standings. Turn your weekly kick into a season of personal records and team moments — without a formal league."
+                : "Zusagen organisieren. Faire Teams bilden. Um Siege kämpfen. Macht aus eurem wöchentlichen Kick eine eigene Saison mit Tabelle, Rekorden und echten Team-Momenten – ganz ohne Ligabetrieb."}
             </p>
 
-            <div className="mt-5 flex flex-col items-stretch justify-center gap-3 sm:mt-8 sm:flex-row sm:items-center">
+            <div id="download" className="mx-auto mt-5 max-w-md scroll-mt-6 rounded-2xl border border-cyan-300/25 bg-cyan-300/[0.06] px-3 py-3 sm:mt-7">
+              <p className="mb-1 text-sm font-black text-white">{isEnglish ? "Download strikr for free" : "Jetzt strikr kostenlos herunterladen"}</p>
+              <StoreButtons isEnglish={isEnglish} hero />
+              <p className="mt-1 text-[11px] font-semibold text-white/65">{isEnglish ? "iPhone & Android · also available on the web" : "iPhone & Android · auch im Browser nutzbar"}</p>
+            </div>
+            <div className="mt-3 flex flex-col items-stretch justify-center gap-2 sm:mt-5 sm:flex-row sm:items-center">
               <Link
-                href="/demo"
+                href={demoHref}
                 data-analytics-event="landing_demo_click"
-                className="group inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-white px-7 py-4 text-sm font-black text-slate-950 shadow-[0_0_42px_rgba(103,232,249,0.15)] transition hover:-translate-y-0.5 hover:bg-cyan-50"
+                className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_0_42px_rgba(103,232,249,0.15)] transition hover:-translate-y-0.5 hover:bg-cyan-50"
               >
-                {isEnglish ? "Try strikr for free" : "strikr kostenlos ausprobieren"}
+                {isEnglish ? "Try the live demo" : "Live-Demo ausprobieren"}
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </Link>
               <Link
                 href="/signup?next=%2Fclub-setup"
                 data-analytics-event="landing_signup_cta_click"
-                className="inline-flex min-h-13 items-center justify-center rounded-2xl border border-violet-300/20 bg-gradient-to-r from-white/[0.065] to-violet-400/[0.07] px-7 py-4 text-sm font-black text-white backdrop-blur-md transition hover:bg-white/10"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-violet-300/20 bg-gradient-to-r from-white/[0.065] to-violet-400/[0.07] px-6 py-3 text-sm font-black text-white backdrop-blur-md transition hover:bg-white/10"
               >
-                {isEnglish ? "Start your own team for free" : "Eigenes Team kostenlos starten"}
+                {isEnglish ? "Start a team on the web" : "Team im Browser starten"}
               </Link>
             </div>
 
@@ -496,6 +468,7 @@ export default async function LandingPage({
             </a>
           </div>
 
+          <p className="mt-8 text-center text-xs font-bold uppercase tracking-widest text-white/60">{isEnglish ? "Illustrative product preview" : "Illustrative Beispielansicht"}</p>
           <ProductStage isEnglish={isEnglish} />
         </div>
       </section>
@@ -574,7 +547,7 @@ export default async function LandingPage({
               <span className="rounded-full border border-white/15 px-3 py-2">{isEnglish ? "Build teams" : "Teams berechnen"}</span>
               <span className="rounded-full border border-white/15 px-3 py-2">{isEnglish ? "Start playing" : "Losspielen"}</span>
             </div>
-            <Link href="/demo" data-analytics-event="landing_fair_feature_demo_click"
+            <Link href={demoHref} data-analytics-event="landing_fair_feature_demo_click"
               className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-6 py-3 text-sm font-black text-slate-950 transition hover:bg-white">
               {isEnglish ? "Try it yourself" : "Selber ausprobieren"} <ArrowRight className="h-4 w-4" />
             </Link>
@@ -654,34 +627,37 @@ export default async function LandingPage({
         </div>
       </section>
 
-      <section id="feature-more" className="relative scroll-mt-8 bg-[#05080e] py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="text-[10px] font-black uppercase tracking-[0.22em] text-violet-300">
-              {isEnglish ? "Feature 03 / Everything else" : "Feature 03 / Alle Möglichkeiten"}
-            </div>
-            <h2 className="mt-3 text-3xl font-black tracking-[-0.045em] sm:text-4xl">
-              {isEnglish ? "The rest of your session gets easier, too." : "Auch der Rest eures Trainings läuft einfacher."}
-            </h2>
+      <section id="season-moments" className="relative bg-[#081522] py-12 sm:py-16">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_0.8fr] lg:px-8">
+          <div>
+            <p className="text-xs font-black uppercase tracking-widest text-amber-300">{isEnglish ? "Your season. Your moment." : "Eure Saison. Eure Momente."}</p>
+            <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">{isEnglish ? "Every session counts." : "Wer wird euer Saisonmeister?"}</h2>
+            <p className="mt-4 max-w-lg text-sm leading-7 text-white/75 sm:text-base">{isEnglish ? "Celebrate wins, discover personal records and look back on your season with badges, share cards and animated trophies." : "Jeder Sieg zählt. Feiert eure Saisonbesten, entdeckt persönliche Rekorde und erlebt euren Rückblick mit Badges, Siegercards und animierten Saisonpokalen."}</p>
+            <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-white/80">{(isEnglish ? ["Personal recap","Season trophies","Share cards"] : ["Persönlicher Rückblick","Saisonpokale","Siegercards"]).map(label=><span key={label} className="rounded-full border border-white/15 px-3 py-2">{label}</span>)}</div>
+            <Link href={demoHref} data-analytics-event="landing_season_demo_click" className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-black text-slate-950">{isEnglish ? "Experience the demo" : "Saisonmoment in der Demo erleben"} <ArrowRight className="h-4 w-4"/></Link>
           </div>
-
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {localizedProductBlocks.map(({ title, text, icon: Icon }) => (
-              <div
-                key={title}
-                className="rounded-[25px] border border-white/9 bg-white/[0.045] p-5"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-300 via-blue-300 to-violet-400 text-slate-950 shadow-[0_0_30px_rgba(34,211,238,0.16)]">
-                  <Icon className="h-4.5 w-4.5" />
-                </div>
-                <h3 className="mt-4 text-lg font-black">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-white/50">{text}</p>
-              </div>
-            ))}
+          <div className="mx-auto w-full max-w-[280px]">
+            <video src="/awards/season-podium-1.mp4" poster="/awards/season-podium-1.png" controls playsInline muted preload="none" className="aspect-square w-full rounded-2xl border border-amber-300/20 bg-[#080f1c] object-contain" aria-label={isEnglish ? "Original animated gold season trophy" : "Original animierter Gold-Saisonpokal"}/>
+            <p className="mt-2 text-center text-xs text-white/60">{isEnglish ? "Original strikr season trophy · example" : "Original strikr-Saisonpokal · Beispiel"}</p>
           </div>
         </div>
       </section>
-
+      <section id="third-half" className="bg-[#0a131e] py-12 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <p className="text-xs font-black uppercase tracking-widest text-cyan-300">{isEnglish ? "Beyond the pitch" : "Die dritte Halbzeit"}</p>
+          <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{isEnglish ? "The team stays together." : "Auch nach dem Abpfiff zählt das Team."}</h2>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">{(isEnglish ? [
+            {icon:Wallet,title:"Team cashbox",text:"Keep contributions, penalties and open items organized."},
+            {icon:Beer,title:"Beer cashbox",text:"Keep the team’s separate beer tab organized."},
+            {icon:CircleDot,title:"Fun wheel",text:"A playful extra for the dressing room."}
+          ] : [
+            {icon:Wallet,title:"Mannschaftskasse",text:"Beiträge, Strafen und offene Posten übersichtlich verwalten."},
+            {icon:Beer,title:"Bierkasse",text:"Eure separate Bierkasse im Blick behalten."},
+            {icon:CircleDot,title:"Glücksrad",text:"Ein bisschen zusätzlicher Kabinenspaß."}
+          ]).map(({icon:Icon,title,text})=><div key={title} className="rounded-2xl border border-white/10 bg-white/5 p-4"><Icon className="h-6 w-6 text-cyan-300"/><h3 className="mt-3 font-black">{title}</h3><p className="mt-1 text-sm leading-6 text-white/65">{text}</p></div>)}</div>
+          <Link href={demoHref} data-analytics-event="landing_cashbox_demo_click" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 underline underline-offset-4">{isEnglish ? "Explore in the demo" : "In der Demo entdecken"} <ArrowRight className="h-4 w-4"/></Link>
+        </div>
+      </section>
       <section aria-label={isEnglish ? "Press coverage" : "Pressebericht"} className="border-y border-white/10 bg-[#080d16] px-4 py-10 sm:px-6">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 text-center sm:flex-row sm:justify-center sm:gap-8 sm:text-left">
           <a
@@ -731,7 +707,7 @@ export default async function LandingPage({
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
-              href="/demo"
+              href={demoHref}
               data-analytics-event="landing_demo_click"
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-7 py-4 text-sm font-black text-slate-950 transition hover:bg-cyan-50"
             >
@@ -771,6 +747,7 @@ export default async function LandingPage({
             <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
               <div className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">FREE</div>
               <h3 className="mt-4 text-2xl font-black">{isEnglish ? "Everything for your next session." : "Alles für euren Trainingsabend."}</h3>
+              <p className="mt-3 text-3xl font-black">0 € <span className="text-sm font-bold text-slate-500">{isEnglish ? "per team" : "pro Team"}</span></p>
               <div className="mt-5 space-y-2">
                 {freeHighlights.map((feature) => (
                   <div key={feature} className="flex gap-3 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700">
@@ -790,7 +767,8 @@ export default async function LandingPage({
                 <h3 className="text-2xl font-black">{isEnglish ? "For teams ready for more." : "Für Teams, die mehr draus machen."}</h3>
                 <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-amber-800">{INTRO_PRICING.badge}</span>
               </div>
-              <div className="relative mt-4 flex flex-wrap items-end gap-4">
+              <p className="relative mt-3 text-xs font-bold text-slate-600">{isEnglish ? "One subscription for the entire team" : "Ein PRO-Abo für die ganze Mannschaft"}</p>
+            <div className="relative mt-4 flex flex-wrap items-end gap-4">
                 <div><span className="text-3xl font-black text-slate-950">{INTRO_PRICING.monthly.label}</span><span className="ml-1 text-sm font-bold text-slate-500">{INTRO_PRICING.monthly.suffix}</span></div>
                 <div className="text-sm font-bold text-violet-700">{isEnglish ? "or" : "oder"} {INTRO_PRICING.yearly.label} {INTRO_PRICING.yearly.suffix} · {isEnglish ? "save approx." : "ca."} {getAnnualSavingsPercent()}% {isEnglish ? "per year" : "sparen"}</div>
               </div>

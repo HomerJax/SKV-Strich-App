@@ -39,6 +39,8 @@ const ALLOWED_EVENTS = new Set([
   "landing_login_click", "landing_demo_click", "landing_signup_cta_click",
   "landing_fair_feature_demo_click", "landing_pro_click",
   "landing_app_store_click", "landing_play_store_click",
+  "landing_hero_app_store_click", "landing_hero_play_store_click",
+  "landing_season_demo_click", "landing_cashbox_demo_click",
   "landing_instagram_click", "landing_whatsapp_channel_click",
   "seo_demo_click", "seo_signup_click", "demo_generate_click",
   "demo_signup_after_teams_click", "demo_signup_header_click",

@@ -115,7 +115,12 @@ export default async function ThatsStrikrSection() {
   const { locale } = await getServerI18n();
   const isEnglish = locale === "en";
   const automaticReels = await getAutomaticallyPublishedReels();
-  const reels = automaticReels.length ? automaticReels : getManuallyConfiguredReels();
+  const configuredReels = getManuallyConfiguredReels();
+  const reels = automaticReels.length ? automaticReels : configuredReels.length ? configuredReels : [{
+    permalink: "https://www.instagram.com/reel/DgpcWHRMi0G/",
+    embedUrl: "https://www.instagram.com/reel/DgpcWHRMi0G/embed/",
+    title: isEnglish ? "strikr season recap" : "strikr Saisonrückblick",
+  }];
 
   return (
     <section id="thats-strikr" aria-labelledby="thats-strikr-heading" className="relative overflow-hidden border-y border-white/10 bg-[#070e17] py-16 sm:py-20">

@@ -11,11 +11,9 @@ function sendAnalyticsEvent(endpoint: string, payload: Record<string, unknown>) 
   const body = JSON.stringify(payload);
 
   if (navigator.sendBeacon) {
-    navigator.sendBeacon(
-      endpoint,
-      new Blob([body], { type: "application/json" })
-    );
-    return;
+    try {
+      if (navigator.sendBeacon(endpoint, new Blob([body], { type: "application/json" }))) return;
+    } catch { /* use fetch fallback */ }
   }
 
   void fetch(endpoint, {
@@ -46,10 +44,12 @@ export default function LandingPageTracker() {
       .toISOString()
       .slice(0, 10)}`;
 
-    if (!sessionStorage.getItem(visitKey)) {
-      sessionStorage.setItem(visitKey, "1");
-      sendAnalyticsEvent("/api/analytics/landing-visit", payload);
-    }
+    let shouldTrack = true;
+    try {
+      shouldTrack = !sessionStorage.getItem(visitKey);
+      if (shouldTrack) sessionStorage.setItem(visitKey, "1");
+    } catch { /* storage may be unavailable in embedded browsers */ }
+    if (shouldTrack) sendAnalyticsEvent("/api/analytics/landing-visit", payload);
 
     function handleClick(event: MouseEvent) {
       const target = event.target;
@@ -67,10 +67,10 @@ export default function LandingPageTracker() {
       });
     }
 
-    document.addEventListener("click", handleClick);
+    document.addEventListener("click", handleClick, true);
 
     return () => {
-      document.removeEventListener("click", handleClick);
+      document.removeEventListener("click", handleClick, true);
     };
   }, []);
 
