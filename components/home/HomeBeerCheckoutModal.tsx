@@ -192,7 +192,7 @@ export default function HomeBeerCheckoutModal({
         >
           <div
             role="dialog"
-            aria-modal="true"
+            data-track-popup="beer_checkout" aria-modal="true"
             aria-labelledby="beer-checkout-title"
             data-beer-checkout-scroll
             className="max-h-[calc(100dvh-2rem)] w-full touch-pan-y overflow-y-auto overscroll-contain rounded-t-[30px] border border-white/60 bg-white/80 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl shadow-slate-950/20 backdrop-blur-2xl [-webkit-overflow-scrolling:touch] sm:max-w-md sm:rounded-[30px] sm:p-6"
@@ -276,7 +276,7 @@ export default function HomeBeerCheckoutModal({
                 )}
 
                 {cashEnabled ? (
-                  <button type="button" onClick={handleCashPayment} disabled={cashSaving} className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-left text-slate-950 shadow-sm active:scale-[0.99] disabled:opacity-60">
+                  <button type="button" data-track-event="request_payment" onClick={handleCashPayment} disabled={cashSaving} className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-left text-slate-950 shadow-sm active:scale-[0.99] disabled:opacity-60">
                     <span className="flex items-center gap-2 text-base font-black"><Banknote className="h-5 w-5 text-emerald-700" />{cashSaving ? "Wird eingetragen …" : "Bar bezahlen"}</span><span className="font-black">→</span>
                   </button>
                 ) : (
@@ -311,7 +311,7 @@ export default function HomeBeerCheckoutModal({
 
       {successOpen ? (
         <div className="fixed inset-0 z-[1200] flex touch-none items-center justify-center overscroll-none bg-slate-950/55 p-5 backdrop-blur-md" onTouchMove={(event) => event.preventDefault()}>
-          <div role="dialog" aria-modal="true" className="w-full max-w-xs rounded-[28px] border border-white/60 bg-white/80 p-5 text-center shadow-2xl shadow-slate-950/25 backdrop-blur-2xl">
+          <div data-track-popup="beer_checkout_confirmation" role="dialog" aria-modal="true" className="w-full max-w-xs rounded-[28px] border border-white/60 bg-white/80 p-5 text-center shadow-2xl shadow-slate-950/25 backdrop-blur-2xl">
             <div className="text-4xl">🍻</div>
             <div className="mt-2 text-xl font-black text-slate-950">Danke!</div>
             <div className="mt-2 text-sm font-semibold leading-5 text-slate-600">
@@ -320,7 +320,7 @@ export default function HomeBeerCheckoutModal({
             <div className="mt-3 rounded-2xl bg-white/60 px-4 py-3 text-xs font-semibold leading-5 text-slate-600">
               Dein Kassenwart bestätigt die Zahlung noch. Erst danach wird sie in deiner Statistik als bezahlt gewertet.
             </div>
-            <button type="button" onClick={() => setSuccessOpen(false)} className="mt-4 w-full rounded-2xl bg-slate-950 px-4 py-3.5 text-sm font-black text-white active:scale-[0.99]">
+            <button type="button" data-track-event="acknowledge" onClick={() => setSuccessOpen(false)} className="mt-4 w-full rounded-2xl bg-slate-950 px-4 py-3.5 text-sm font-black text-white active:scale-[0.99]">
               Fertig
             </button>
           </div>
@@ -329,13 +329,13 @@ export default function HomeBeerCheckoutModal({
 
       {poolReminderOpen ? (
         <div className="fixed inset-0 z-[1100] flex touch-none items-center justify-center overscroll-none bg-slate-950/55 p-5 backdrop-blur-md" onMouseDown={(event) => { if (event.target === event.currentTarget) setPoolReminderOpen(false); }} onTouchMove={(event) => event.preventDefault()}>
-          <div role="dialog" aria-modal="true" className="w-full max-w-xs rounded-[28px] border border-white/60 bg-white/80 p-5 text-center shadow-2xl shadow-slate-950/25 backdrop-blur-2xl">
+          <div data-track-popup="beer_paypal_hint" role="dialog" aria-modal="true" className="w-full max-w-xs rounded-[28px] border border-white/60 bg-white/80 p-5 text-center shadow-2xl shadow-slate-950/25 backdrop-blur-2xl">
             <div className="text-[10px] font-black uppercase tracking-[.18em] text-[#0070ba]">PayPal Pool</div>
             <div className="mt-2 text-sm font-bold text-slate-500">Merk dir den Betrag</div>
             <div className="mt-1 text-4xl font-black tracking-tight text-slate-950">{formatEuro(totalCents + donationCents, locale)}</div>
             <div className="mt-1 text-xs font-medium text-slate-500">Diesen Betrag gleich im Pool eingeben.</div>
             <div className="mt-3 rounded-2xl bg-white/55 px-3 py-2.5 text-[11px] font-semibold leading-4 text-slate-600">Der Eintrag wird in strikr vorgemerkt. Dein Kassenwart bestätigt die Zahlung anschließend – erst dann zählt sie in deiner Statistik als bezahlt.</div>
-            <a href={paypalUrl} onClick={preparePaypalPoolOpen} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0070ba] px-4 py-3.5 text-base font-black text-white active:scale-[0.99]">
+            <a href={paypalUrl} data-track-event="open_payment" onClick={preparePaypalPoolOpen} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0070ba] px-4 py-3.5 text-base font-black text-white active:scale-[0.99]">
               Zu PayPal <span>→</span>
             </a>
             <button type="button" onClick={() => setPoolReminderOpen(false)} className="mt-2 px-4 py-2 text-xs font-black text-slate-500">Abbrechen</button>
