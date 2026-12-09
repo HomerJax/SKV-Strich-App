@@ -68,7 +68,7 @@ export default async function PowerUserPricingMatrixPage() {
           <div className="rounded-[24px] border border-amber-200 bg-amber-50 p-4">
             <div className="flex items-center gap-2 text-sm font-black text-amber-950"><CreditCard className="h-4 w-4" /> Checkout</div>
             <div className="mt-2 text-sm font-semibold text-emerald-800">✓ Stripe-Test erfolgreich</div>
-            <p className="mt-1 text-xs leading-5 text-emerald-700">4,99 € monatlich und 49,99 € jährlich sind im Stripe-Testmodus angelegt. Testzahlung, aktives Abo und Kundenportal funktionieren.</p>
+            <p className="mt-1 text-xs leading-5 text-emerald-700">{INTRO_PRICING.monthly.label} {INTRO_PRICING.monthly.suffix} und {INTRO_PRICING.yearly.label} {INTRO_PRICING.yearly.suffix} sind im Stripe-Testmodus angelegt. Testzahlung, aktives Abo und Kundenportal funktionieren.</p>
           </div>
         </section>
 

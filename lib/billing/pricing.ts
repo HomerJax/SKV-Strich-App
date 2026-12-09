@@ -2,12 +2,12 @@ export const INTRO_PRICING = {
   monthly: {
     cents: 499,
     label: "4,99 €",
-    suffix: "/ Monat",
+    suffix: "/ Monat fürs gesamte Team",
   },
   yearly: {
     cents: 4999,
     label: "49,99 €",
-    suffix: "/ Jahr",
+    suffix: "/ Jahr fürs gesamte Team",
   },
   badge: "Einführungspreis",
   note: "Preis für frühe Teams zum Start von strikr PRO.",

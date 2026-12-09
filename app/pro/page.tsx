@@ -215,7 +215,7 @@ export default async function ProPage({
                         disabled={!monthlyConfigured}
                         className="inline-flex w-full items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-black text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        {monthlyConfigured ? `${INTRO_PRICING.monthly.label} monatlich` : `${INTRO_PRICING.monthly.label} · noch nicht live`}
+                        {monthlyConfigured ? `${INTRO_PRICING.monthly.label} ${INTRO_PRICING.monthly.suffix}` : `${INTRO_PRICING.monthly.label} ${INTRO_PRICING.monthly.suffix} · noch nicht live`}
                       </button>
                     </form>
                     <form method="post" action="/api/billing/checkout">
@@ -224,7 +224,7 @@ export default async function ProPage({
                         disabled={!yearlyConfigured}
                         className="inline-flex w-full items-center justify-center rounded-xl bg-violet-500 px-4 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        {yearlyConfigured ? `${INTRO_PRICING.yearly.label} jährlich` : `${INTRO_PRICING.yearly.label} · noch nicht live`}
+                        {yearlyConfigured ? `${INTRO_PRICING.yearly.label} ${INTRO_PRICING.yearly.suffix}` : `${INTRO_PRICING.yearly.label} ${INTRO_PRICING.yearly.suffix} · noch nicht live`}
                       </button>
                     </form>
                   </div>
