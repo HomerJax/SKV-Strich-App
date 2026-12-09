@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { trackProductEvent } from "@/components/ProductAnalyticsTracker";
+import type { InteractionEvent } from "@/lib/analytics/interaction-events";
 import { Film, Share2, Download, X } from "lucide-react";
 import { toCanvas } from "html-to-image";
 
@@ -134,7 +136,7 @@ async function nativeShare(file:File){
  return true;
 }
 
-export default function ChampionStoryExport({card,disabled=false}:{card:RefObject<HTMLDivElement|null>;disabled?:boolean}){
+export default function ChampionStoryExport({card,disabled=false,analytics=false}:{card:RefObject<HTMLDivElement|null>;disabled?:boolean;analytics?:boolean}){
  const [stage,setStage]=useState<Stage>("idle");
  const [progress,setProgress]=useState(0);
  const [message,setMessage]=useState("");
@@ -142,35 +144,36 @@ export default function ChampionStoryExport({card,disabled=false}:{card:RefObjec
  const [url,setUrl]=useState("");
  const [sharing,setSharing]=useState(false);
  const controller=useRef<AbortController|null>(null);
+ function record(event:InteractionEvent,format="video"){if(analytics)trackProductEvent(event,{feature:"season_podium",format});}
  useEffect(()=>()=>controller.current?.abort(),[]);
  useEffect(()=>{if(!file){setUrl("");return;}const objectUrl=URL.createObjectURL(file);setUrl(objectUrl);return()=>URL.revokeObjectURL(objectUrl);},[file]);
- function close(){controller.current?.abort();controller.current=null;setStage("idle");setFile(null);setMessage("");}
+ function close(){if(stage==="recording")record("export_cancelled");controller.current?.abort();controller.current=null;setStage("idle");setFile(null);setMessage("");}
  async function prepare(){
   if(!card.current||stage==="recording")return;
   controller.current?.abort();const current=new AbortController();controller.current=current;
-  setMessage("");setFile(null);setProgress(0);setStage("recording");
-  try{const generated=await renderStory(card.current,current.signal,setProgress);if(!current.signal.aborted){setFile(generated);setStage("ready");}}
-  catch(e){if(!current.signal.aborted){setMessage(e instanceof Error?e.message:"Video konnte nicht erstellt werden.");setStage("error");}}
+  setMessage("");setFile(null);setProgress(0);setStage("recording");record("export_started");
+  try{const generated=await renderStory(card.current,current.signal,setProgress);if(!current.signal.aborted){setFile(generated);setStage("ready");record("export_ready",generated.type==="video/mp4"?"mp4":"webm");}}
+  catch(e){if(!current.signal.aborted){setMessage(e instanceof Error?e.message:"Video konnte nicht erstellt werden.");setStage("error");record("export_failed");}}
  }
  async function share(){
   if(!file||sharing)return;
-  setSharing(true);setMessage("");
+  setSharing(true);setMessage("");record("share_requested",file.type==="video/mp4"?"mp4":"webm");
   try{
    // Native first, so Capacitor saves the video with the correct extension.
    const native=Boolean((window as Window&{Capacitor?:{isNativePlatform?:()=>boolean}}).Capacitor?.isNativePlatform?.());
-   if(native&&await nativeShare(file))return;
-   if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:"strikr Saisonpodest"});return;}
-   setMessage("Direktes Teilen ist hier nicht verfügbar. Speichere das Video und öffne es in WhatsApp oder Instagram.");
-  }catch(e){if(!(e instanceof Error&&e.name==="AbortError"))setMessage("Teilen war nicht möglich. Du kannst das Video stattdessen speichern.");}
+   if(native&&await nativeShare(file)){record("share_returned");return;}
+   if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:"strikr Saisonpodest"});record("share_returned");return;}
+   record("share_failed");setMessage("Direktes Teilen ist hier nicht verfügbar. Speichere das Video und öffne es in WhatsApp oder Instagram.");
+  }catch(e){record(e instanceof Error&&e.name==="AbortError"?"share_cancelled":"share_failed");if(!(e instanceof Error&&e.name==="AbortError"))setMessage("Teilen war nicht möglich. Du kannst das Video stattdessen speichern.");}
   finally{setSharing(false);}
  }
  return <>
   <button type="button" onClick={prepare} disabled={disabled||stage==="recording"} className="mb-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-300 px-4 py-3 text-sm font-black text-slate-950 disabled:opacity-40"><Film size={19}/>Animierte Story erstellen</button>
-  {stage!=="idle"&&<div role="dialog" aria-modal="true" aria-label="Animierte Sieger-Story" className="fixed inset-0 z-[10050] flex items-center justify-center bg-[#080f1c]/95 p-4 text-white">
+  {stage!=="idle"&&<div data-track-popup="champion_story_export" data-track-ignore={!analytics?true:undefined} role="dialog" aria-modal="true" aria-label="Animierte Sieger-Story" className="fixed inset-0 z-[10050] flex items-center justify-center bg-[#080f1c]/95 p-4 text-white">
    <div className="flex max-h-[90dvh] w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-3xl border border-white/15 bg-slate-900 p-5 shadow-2xl">
     <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-black text-amber-200">Dein Sieger-Moment.</h2><button type="button" onClick={close} aria-label="Schließen" className="rounded-full bg-white/10 p-2"><X size={20}/></button></div>
     {stage==="recording"&&<><p className="text-sm text-slate-300">Deine Story wird mit dem rotierenden Pokal aufgenommen. Bleibe bitte in strikr.</p><div role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-amber-300" style={{width:progress+"%"}}/></div><p className="text-center text-sm font-bold">{progress} %</p></>}
-    {stage==="ready"&&file&&<>{url&&<video src={url} controls playsInline muted loop className="mx-auto max-h-[48dvh] w-auto max-w-full rounded-xl bg-black"/>}<p className="text-xs text-slate-300">{file.type==="video/mp4"?"MP4 · 9:16 · Originalanimation":"WebM · 9:16 · Originalanimation. MP4 wird auf diesem Gerät nicht unterstützt; Instagram kann WebM ablehnen."}</p><button type="button" disabled={sharing} onClick={share} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-300 font-black text-slate-950 disabled:opacity-50"><Share2 size={18}/>{sharing?"Teilen …":"Story teilen"}</button>{url&&<a href={url} download={file.name} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 text-sm font-bold"><Download size={17}/>Video speichern</a>}</>}
+    {stage==="ready"&&file&&<>{url&&<video src={url} controls playsInline muted loop className="mx-auto max-h-[48dvh] w-auto max-w-full rounded-xl bg-black"/>}<p className="text-xs text-slate-300">{file.type==="video/mp4"?"MP4 · 9:16 · Originalanimation":"WebM · 9:16 · Originalanimation. MP4 wird auf diesem Gerät nicht unterstützt; Instagram kann WebM ablehnen."}</p><button type="button" disabled={sharing} onClick={share} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-300 font-black text-slate-950 disabled:opacity-50"><Share2 size={18}/>{sharing?"Teilen …":"Story teilen"}</button>{url&&<a onClick={()=>record("download_requested",file.type==="video/mp4"?"mp4":"webm")} href={url} download={file.name} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 text-sm font-bold"><Download size={17}/>Video speichern</a>}</>}
     {message&&<p role="status" className="text-sm text-slate-300">{message}</p>}
     {stage==="error"&&<button type="button" onClick={prepare} className="min-h-12 rounded-xl bg-amber-300 font-black text-slate-950">Erneut versuchen</button>}
     <button type="button" onClick={close} className="min-h-10 text-sm font-semibold text-slate-400">{stage==="recording"?"Abbrechen":"Später"}</button>
