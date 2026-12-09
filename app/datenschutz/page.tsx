@@ -175,6 +175,20 @@ export default function DatenschutzPage() {
                     Die Zuordnung kann daher keine einzelne Registrierung einer
                     Werbequelle zuordnen.
                   </p>
+                  <p className="mt-2">
+                    Davon getrennt erfassen wir bei angemeldeten Teammitgliedern
+                    ausgewählte Produktinteraktionen, etwa Ansichten von Pop-ups,
+                    Schritte im Saisonrückblick und ausgelöste Export- oder
+                    Teilen-Funktionen. Diese Ereignisse können dem Nutzerkonto
+                    und dem aktiven Verein zugeordnet werden. Sie dienen der
+                    Verbesserung der Bedienbarkeit und der Erkennung von
+                    Funktionsproblemen und werden im geschützten
+                    Power-User-Bereich ausgewertet. Das erweiterte Tracking
+                    erfasst keine Nachrichteninhalte, Formulartexte,
+                    Zahlungsbeträge oder exportierten Dateien. Ein Teilen-Aufruf
+                    belegt nicht, dass eine Veröffentlichung auf einem externen
+                    Dienst erfolgt ist.
+                  </p>
                   <a
                     href="https://vercel.com/legal/privacy-notice"
                     target="_blank"
