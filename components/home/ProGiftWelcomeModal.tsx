@@ -31,14 +31,14 @@ export default function ProGiftWelcomeModal({ clubId, userId, trialEnd, locale =
   }
 
   return (
-    <div className="fixed inset-0 z-[160] overflow-y-auto bg-[radial-gradient(ellipse_at_75%_5%,rgba(125,95,220,.11),transparent_45%),linear-gradient(180deg,#f8fafc,#eef2f8)] text-slate-950" role="dialog" aria-modal="true" aria-label={de ? "28 Tage PRO geschenkt" : "28 days of PRO free"}>
+    <div className="fixed inset-0 z-[160] overflow-y-auto bg-[radial-gradient(ellipse_at_75%_5%,rgba(125,95,220,.11),transparent_45%),linear-gradient(180deg,#f8fafc,#eef2f8)] text-slate-950" data-track-popup="pro_welcome" data-track-ignore={preview?true:undefined} role="dialog" aria-modal="true" aria-label={de ? "28 Tage PRO geschenkt" : "28 days of PRO free"}>
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pb-[calc(30px+env(safe-area-inset-bottom))] pt-[calc(20px+env(safe-area-inset-top))] sm:px-8 sm:pt-9">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Image src="/icon-dark.png" alt="strikr" width={38} height={38} className="rounded-xl"/>
             <span className="text-xl font-black tracking-tight">strikr</span>
           </div>
-          <button onClick={dismiss} type="button" aria-label={de ? "Schließen" : "Close"} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm"><X className="h-5 w-5"/></button>
+          <button data-track-event="dismiss" onClick={dismiss} type="button" aria-label={de ? "Schließen" : "Close"} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm"><X className="h-5 w-5"/></button>
         </div>
 
         <div className="flex flex-1 flex-col justify-center py-7 text-center">
@@ -60,10 +60,10 @@ export default function ProGiftWelcomeModal({ clubId, userId, trialEnd, locale =
           </div>
           <p className="mt-5 text-sm font-bold text-violet-800">{de ? "Kostenlos bis " : "Free until "}{ends}</p>
           <p className="mt-1 text-xs text-slate-500">{de ? "Danach automatisch Free. Ohne Abo oder Zahlung." : "Then automatically Free. No subscription or payment."}</p>
-          <button onClick={dismiss} className="mt-6 flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-4 text-sm font-black text-white">
+          <button data-track-event="continue" onClick={dismiss} className="mt-6 flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-4 text-sm font-black text-white">
             {de ? "PRO entdecken" : "Explore PRO"}
           </button>
-          <Link href={preview ? "#" : "/pro"} onClick={(event) => { if (preview) event.preventDefault(); dismiss(); }} className="mt-3 py-2 text-xs font-bold text-violet-700 underline">{de ? "Free und PRO vergleichen" : "Compare Free and PRO"}</Link>
+          <Link data-track-event="compare_pro" href={preview ? "#" : "/pro"} onClick={(event) => { if (preview) event.preventDefault(); dismiss(); }} className="mt-3 py-2 text-xs font-bold text-violet-700 underline">{de ? "Free und PRO vergleichen" : "Compare Free and PRO"}</Link>
         </div>
       </div>
     </div>
