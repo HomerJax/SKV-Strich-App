@@ -58,7 +58,7 @@ export default function CareerWinArtwork({ badgeKey, px, grayscale=false, classN
   }
 
   const modal = open ? (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/95 p-0 backdrop-blur-xl" role="dialog" aria-modal="true" aria-label={definition?.title??badgeKey} onMouseDown={e=>{if(e.currentTarget===e.target)setOpen(false)}}>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/95 p-0 backdrop-blur-xl" role="dialog" data-track-popup="career_win_badge" aria-modal="true" aria-label={definition?.title??badgeKey} onMouseDown={e=>{if(e.currentTarget===e.target)setOpen(false)}}>
       <button type="button" onClick={()=>setOpen(false)} className="absolute right-4 top-[calc(1rem+env(safe-area-inset-top))] z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur" aria-label={closeLabel}><X className="h-5 w-5"/></button>
       <img src={c.artwork} alt={`${c.value} ${winsLabel} · ${c.tier}`} className="max-h-[100dvh] max-w-full object-contain"/>
     </div>
