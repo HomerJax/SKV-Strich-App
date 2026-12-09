@@ -17,7 +17,7 @@ export default function SessionAnnouncementPicker({ sessions, clubName }: { sess
         <span className="mt-1 block text-xs font-normal text-slate-500">Kommenden Termin auswählen und teilen</span>
       </button>
       {open ? (
-        <div role="dialog" aria-modal="true" aria-label="Termin ankündigen"
+        <div role="dialog" data-track-popup="session_announcement_picker" aria-modal="true" aria-label="Termin ankündigen"
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-3"
           onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
           <section className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-slate-50 p-4 shadow-xl">
