@@ -105,11 +105,11 @@ export default function ProOnboardingFinish({ billing, preview, trialAvailableFo
             <Info className="mt-0.5 h-4 w-4 shrink-0" /> Dies ist nur die Vorschau. Der echte Tarif eines neuen Vereins hängt von der zum Gründungszeitpunkt aktiven Testphase ab. Hier wird nichts gebucht.
           </p>
         ) : !isPaidOrFounderPro ? (
-          <Link href="/pro" className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-3 text-sm font-bold text-violet-800 hover:bg-violet-50">
-            PRO-Details und Preise ansehen (optional)
+          <Link href="/pro?source=onboarding" data-track-event="pro_click_onboarding" className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-3 text-sm font-bold text-violet-800 hover:bg-violet-50">
+            PRO buchen · Preise fürs gesamte Team
           </Link>
         ) : (
-          <Link href="/pro" className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50">
+          <Link href="/pro?source=onboarding" data-track-event="pro_click_onboarding" className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50">
             PRO-Status und Abo verwalten
           </Link>
         )}
