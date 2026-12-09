@@ -264,7 +264,7 @@ export default function PenaltyFunWheel({ penaltyId }: { penaltyId: number }) {
             )}
           </div>
         ) : (
-          <button type="button" disabled={busy || loading || !!error} onClick={() => void spin()}
+          <button type="button" disabled={busy || loading || !!error} data-track-feature="fun_wheel" data-track-event="spin_requested" onClick={() => void spin()}
             className="w-full rounded-xl bg-cyan-300 px-4 py-3.5 text-sm font-black text-slate-950 shadow-[0_8px_25px_rgba(34,211,238,.22)] transition hover:bg-white disabled:opacity-50">
             {loading ? "Rad wird geladen …" : busy ? "Ergebnis wird gespeichert …" : "🎡 JETZT DREHEN"}
           </button>
@@ -292,7 +292,7 @@ export default function PenaltyFunWheel({ penaltyId }: { penaltyId: number }) {
           <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-8">
             <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-md"
               onClick={closeResult} aria-hidden="true" />
-            <div role="dialog" aria-modal="true" aria-labelledby="wheel-result-title"
+            <div data-track-popup="wheel_result" role="dialog" aria-modal="true" aria-labelledby="wheel-result-title"
               aria-describedby="wheel-result-description"
               data-strikr-wheel-result
               className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto rounded-[28px] border border-cyan-200/50 bg-white text-center shadow-[0_24px_90px_rgba(0,0,0,.48)]">
@@ -317,7 +317,7 @@ export default function PenaltyFunWheel({ penaltyId }: { penaltyId: number }) {
                 <p className="text-[11px] leading-5 text-slate-500">
                   Das Ergebnis bestimmt die endgültige Strafe. Melde danach deine Zahlung oder Erfüllung – der Kassenwart bestätigt sie.
                 </p>
-                <button ref={closeButtonRef} type="button" onClick={closeResult}
+                <button ref={closeButtonRef} data-track-event="dismiss" type="button" onClick={closeResult}
                   className="mt-2 w-full rounded-xl bg-cyan-600 px-4 py-3.5 text-sm font-black text-white transition hover:bg-cyan-700">
                   Alles klar! 🙌
                 </button>
