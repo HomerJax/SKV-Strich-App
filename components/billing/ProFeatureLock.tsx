@@ -82,12 +82,13 @@ export default function ProFeatureLock({
         </div>
       ) : null}
 
+      <p className="mt-3 text-xs font-semibold text-slate-600">49,99 € / Jahr · gesamtes Team / whole team</p>
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
         <Link
-          href="/pro"
+          href="/pro?source=feature_lock" data-track-event="pro_click_feature_lock"
           className="inline-flex items-center justify-center rounded-2xl bg-slate-950 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-800"
         >
-          PRO ansehen
+          PRO entdecken
         </Link>
 
         <a
