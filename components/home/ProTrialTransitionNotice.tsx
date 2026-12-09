@@ -145,7 +145,7 @@ export default function ProTrialTransitionNotice({
               {after ? t.ctaAfter : t.cta}
             </div>
           ) : (
-            <Link href="/pro" onClick={dismiss}
+            <Link href="/pro?source=trial_notice" data-track-event="pro_click_trial_notice" onClick={dismiss}
               className="mt-4 flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-black text-white transition hover:bg-slate-800">
               {after ? t.ctaAfter : t.cta}
             </Link>
