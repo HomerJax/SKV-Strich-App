@@ -129,7 +129,7 @@ export default async function ProPage({
           <div className="mb-5 rounded-2xl border border-amber-300/20 bg-amber-300/10 px-4 py-3 text-sm font-bold text-amber-100">
             PRO konnte gerade nicht gestartet werden. Bitte später erneut versuchen.
           </div>
-        ) : billingState === "failed" ? (
+        ) : ["failed", "payer_only"].includes(billingState) ? (
           <div className="mb-5 rounded-2xl border border-amber-300/20 bg-amber-300/10 px-4 py-3 text-sm font-bold text-amber-100">
             Das Abo-Portal konnte gerade nicht geöffnet werden. Nur der zahlende Nutzer kann sein Abo verwalten.
           </div>
@@ -179,7 +179,7 @@ export default async function ProPage({
                 <div><span className="text-3xl font-black">{INTRO_PRICING.monthly.label}</span><span className="ml-1 text-sm font-bold text-white/45">{INTRO_PRICING.monthly.suffix}</span></div>
                 <div className="text-sm font-black text-violet-200">{INTRO_PRICING.yearly.label} {INTRO_PRICING.yearly.suffix} · ca. {getAnnualSavingsPercent()}% günstiger</div>
               </div>
-              <p className="mt-2 text-xs leading-5 text-white/45">Günstiger Startpreis für die ersten Teams. Für spätere Neukunden kann der Preis steigen.</p>
+              <p className="mt-2 text-xs leading-5 text-white/45">Preis für das gesamte Team, nicht pro Spieler. Günstiger Startpreis für die ersten Teams. Für spätere Neukunden kann der Preis steigen.</p>
             </div>
             <div className="relative mt-5 space-y-2">
               {PRO_HIGHLIGHTS.map((feature) => (
@@ -207,7 +207,8 @@ export default async function ProPage({
                 </div>
               ) : canBuyForActiveClub ? (
                 <div>
-                  <div className="text-center text-sm font-black">PRO für euren Club freischalten</div>
+                  <div className="text-center text-sm font-black">PRO für euer Team freischalten</div>
+                  <p className="mt-2 text-center text-xs leading-5 text-white/70">{locale === "en" ? "Any team member can subscribe. You pay, the whole team benefits. Only you manage your subscription." : "Jedes Teammitglied darf buchen – auch ohne Admin-Rechte. Du zahlst, das gesamte Team profitiert. Nur du verwaltest dein Abo."}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     <form method="post" action="/api/billing/checkout">
                       <input type="hidden" name="plan" value="pro_monthly" />
