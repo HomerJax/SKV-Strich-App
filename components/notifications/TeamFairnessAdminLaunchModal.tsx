@@ -53,7 +53,7 @@ export default function TeamFairnessAdminLaunchModal() {
 
   if (!visible) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="fairness-launch-title" className="fixed inset-0 z-[1100] flex min-h-[100dvh] flex-col overflow-y-auto bg-slate-950 text-white">
+    <div data-track-popup="team_fairness_announcement" role="dialog" aria-modal="true" aria-labelledby="fairness-launch-title" className="fixed inset-0 z-[1100] flex min-h-[100dvh] flex-col overflow-y-auto bg-slate-950 text-white">
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 py-12">
         <div className="mb-7 text-sm font-black uppercase tracking-[0.2em] text-amber-300">Neu bei strikr · Teamgenerator</div>
         <h1 id="fairness-launch-title" className="text-4xl font-black leading-tight sm:text-5xl">Noch fairere Teams. Für alle.</h1>
@@ -65,7 +65,7 @@ export default function TeamFairnessAdminLaunchModal() {
           <h2 className="text-xl font-black">Gemeinsam kicken – auch wenn die Beine nicht mehr ganz so wollen</h2>
           <p className="mt-3 leading-7 text-white/75">Optional kannst du in den Vereinseinstellungen einen Spieler bestimmen, der bei ungerader Teilnehmerzahl automatisch im größeren Team spielt. So bleibt das Spiel für alle angenehm. Stärken, Kategorien und Positionen berücksichtigt der Generator weiterhin.</p>
         </section>
-        <button type="button" disabled={saving} onClick={() => void dismiss()} className="mt-9 min-h-14 rounded-2xl bg-amber-300 px-8 text-base font-black text-slate-950 disabled:opacity-60">{saving ? "Wird gespeichert …" : "Verstanden"}</button>
+        <button data-track-event="acknowledge" type="button" disabled={saving} onClick={() => void dismiss()} className="mt-9 min-h-14 rounded-2xl bg-amber-300 px-8 text-base font-black text-slate-950 disabled:opacity-60">{saving ? "Wird gespeichert …" : "Verstanden"}</button>
       </div>
     </div>
   );
