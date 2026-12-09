@@ -41,8 +41,9 @@ export default function ProductAnalyticsTracker(){
   const selector='[data-track-popup], [role="dialog"][aria-modal="true"], dialog[open]';
   const scan=()=>{
    frame=0;
+   if(document.visibilityState!=="visible")return;
    const now=new Map<HTMLElement,string>();
-   if(document.visibilityState==="visible")for(const element of document.querySelectorAll<HTMLElement>(selector)){
+   for(const element of document.querySelectorAll<HTMLElement>(selector)){
     if(element.closest('[data-track-ignore]')||element.closest('[hidden],[aria-hidden="true"]'))continue;
     const rect=element.getBoundingClientRect(), style=getComputedStyle(element);
     if(!rect.width||!rect.height||style.display==="none"||style.visibility==="hidden"||rect.bottom<=0||rect.right<=0||rect.top>=innerHeight||rect.left>=innerWidth)continue;
@@ -64,9 +65,11 @@ export default function ProductAnalyticsTracker(){
    if(!(target instanceof Element)||target.closest('[data-track-ignore]'))return;
    const tracked=target.closest<HTMLElement>("[data-track-event]");
    const popup=target.closest<HTMLElement>('[data-track-popup]');
+   const feature=tracked?.dataset.trackFeature;
    const action=tracked?.dataset.trackEvent;
    if(!action||!/^[a-z0-9_]{2,60}$/.test(action))return;
    if(popup)send("popup_action",pathname,{feature:popup.dataset.trackPopup,action});
+   else if(feature)send("feature_action",pathname,{feature,action});
    else send("ui_action",pathname,{action});
   };
   document.addEventListener("click",onClick,true);
