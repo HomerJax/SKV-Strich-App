@@ -269,7 +269,7 @@ export default async function LandingPage({
     { href: "#feature-organisation", number: "01", title: "Organization", hint: "Attendance and planning", icon: Users },
     { href: "#feature-fair", number: "02", title: "Balanced teams", hint: "Fair sides, less debate", icon: Sparkles },
     { href: "#feature-stats", number: "03", title: "Stats and badges", hint: "Every session counts", icon: ChartColumn },
-    { href: "#feature-more", number: "04", title: "Explore more", hint: "Cashbox, fun wheel and season", icon: Trophy },
+    { href: "#third-half", number: "04", title: "Explore more", hint: "Cashbox, fun wheel and season", icon: Trophy },
   ] : featureNavigation;
   const localizedGameBlocks = isEnglish ? [
     { eyebrow: "YOUR CAREER", title: "Stats that stay with you.", text: "Appearances, wins, streaks and career stats turn each session into part of your story.", icon: ChartColumn },
