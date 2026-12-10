@@ -24,6 +24,10 @@ import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
 import LandingPageTracker from "@/components/analytics/LandingPageTracker";
 import TeamBalanceReveal from "./TeamBalanceReveal";
 import SeasonChampionTrophy from "@/components/awards/SeasonChampionTrophy";
+import { addRanks } from "@/app/standings/standings-ui";
+import { generateBalancedTeamMap } from "@/lib/team-generator/server-balanced";
+import { playerGeneratorScore } from "@/app/sessions/[id]/session-ui";
+import type { Player } from "@/app/sessions/[id]/session-types";
 import {
   DEFAULT_PRESENT_IDS,
   DEMO_BADGES,
@@ -41,18 +45,25 @@ type TeamSide = "A" | "B";
 type TeamMap = Record<number, TeamSide>;
 type DemoMatch = { teams: TeamMap; goalsA: number; goalsB: number };
 
-// Illustrative demo scoring only. A single local result replaces the previous one.
-function updatedStandings(match: DemoMatch | null): DemoStanding[] {
-  if (!match) return DEMO_STANDINGS;
+// One completed example training, one game, no database writes.
+type DemoRank = DemoStanding & { rank: number };
+function updatedStandings(match: DemoMatch | null): DemoRank[] {
   const rows = new Map(DEMO_STANDINGS.map(row => [row.playerId, { ...row }]));
-  const winner = match.goalsA === match.goalsB ? null : match.goalsA > match.goalsB ? "A" : "B";
-  for (const [id, side] of Object.entries(match.teams)) {
-    const playerId = Number(id);
-    const row = rows.get(playerId) ?? { playerId, appearances: 0, wins: 0, points: 0, streak: 0 };
-    const won = winner === side;
-    rows.set(playerId, { ...row, appearances: row.appearances + 1, wins: row.wins + Number(won), points: row.points + (won ? 3 : winner === null ? 1 : 0), streak: won ? row.streak + 1 : 0 });
+  if (match) {
+    const winner = match.goalsA === match.goalsB ? null : match.goalsA > match.goalsB ? "A" : "B";
+    for (const [id, side] of Object.entries(match.teams)) {
+      const playerId = Number(id);
+      const row = rows.get(playerId) ?? { playerId, appearances: 0, wins: 0, points: 0, streak: 0 };
+      const won = winner === side;
+      rows.set(playerId, { ...row, appearances: row.appearances + 1, wins: row.wins + Number(won), streak: winner === null ? row.streak : won ? row.streak + 1 : 0 });
+    }
   }
-  return [...rows.values()].sort((a,b) => b.points-a.points || b.wins-a.wins || b.appearances-a.appearances );
+  const ranked = addRanks([...rows.values()].map(row => ({
+    player_id: row.playerId, name: getDemoPlayer(row.playerId)?.name ?? "",
+    wins: row.wins, sessions: row.appearances, mvps: 0, currentWinStreak: row.streak,
+    currentLossStreak: 0, currentAttendanceStreak: 0
+  })));
+  return ranked.map(row => ({ ...rows.get(row.player_id)!, rank: row.rank }));
 }
 
 function scrollToDemo(id: string) {
@@ -83,105 +94,28 @@ function positionLabel(position: DemoPlayer["position"]) {
   return "Vorne";
 }
 
+// Adapt only public example players to the production calculation engine.
+const DEMO_BALANCE_OPTIONS = { useStrength: true, useCategories: true, balanceCategories: [
+  { key: "u32", label: "Ü32", isStrong: true },
+  { key: "ah", label: "AH", isStrong: false },
+] };
+function toGeneratorPlayer(player: DemoPlayer): Player {
+  return { id: player.id, name: player.name, age_group: player.category,
+    category_key: player.category === "Ü32" ? "u32" : "ah",
+    preferred_position: player.position, strength: player.strength,
+    balance_group: player.balanceGroup ?? null, is_active: true };
+}
 function playerScore(player: DemoPlayer) {
-  return player.strength + (player.category === "Ü32" ? 5 : 0);
+  return playerGeneratorScore(toGeneratorPlayer(player), DEMO_BALANCE_OPTIONS);
 }
-
-function shuffle<T>(items: T[]) {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]];
-  }
-  return copy;
-}
-
-function teamPositionPenalty(a: DemoPlayer[], b: DemoPlayer[]) {
-  const count = (team: DemoPlayer[], position: DemoPlayer["position"]) =>
-    team.filter((player) => player.position === position).length;
-
-  return (
-    Math.abs(count(a, "goalkeeper") - count(b, "goalkeeper")) * 5 +
-    Math.abs(count(a, "defense") - count(b, "defense")) * 2 +
-    Math.abs(count(a, "attack") - count(b, "attack")) * 2
-  );
-}
-
-function balanceGroupPenalty(a: DemoPlayer[], b: DemoPlayer[]) {
-  const groups = new Set(
-    [...a, ...b]
-      .map((player) => player.balanceGroup)
-      .filter((group): group is string => Boolean(group))
-  );
-
-  let penalty = 0;
-  for (const group of groups) {
-    const countA = a.filter((player) => player.balanceGroup === group).length;
-    const countB = b.filter((player) => player.balanceGroup === group).length;
-    penalty += Math.abs(countA - countB);
-  }
-  return penalty;
-}
-
-function buildBalancedTeams(players: DemoPlayer[]) {
-  const targetA = Math.ceil(players.length / 2);
-  const targetB = Math.floor(players.length / 2);
-  const keepers = players.filter((player) => player.position === "goalkeeper");
-  const field = players.filter((player) => player.position !== "goalkeeper");
-
-  let bestA: DemoPlayer[] = [];
-  let bestB: DemoPlayer[] = [];
-  let bestQuality: [number, number, number] | null = null;
-
-  const compare = (left: [number, number, number], right: [number, number, number]) => {
-    for (let index = 0; index < left.length; index += 1) {
-      if (left[index] !== right[index]) return left[index] - right[index];
-    }
-    return 0;
-  };
-
-  for (let attempt = 0; attempt < 1600; attempt += 1) {
-    const a: DemoPlayer[] = [];
-    const b: DemoPlayer[] = [];
-
-    for (const keeper of shuffle(keepers)) {
-      if (a.length >= targetA) b.push(keeper);
-      else if (b.length >= targetB) a.push(keeper);
-      else if (a.filter((p) => p.position === "goalkeeper").length <= b.filter((p) => p.position === "goalkeeper").length) a.push(keeper);
-      else b.push(keeper);
-    }
-
-    const mixedField = shuffle(field);
-    const remainingA = targetA - a.length;
-    a.push(...mixedField.slice(0, remainingA));
-    b.push(...mixedField.slice(remainingA));
-
-    if (a.length !== targetA || b.length !== targetB) continue;
-
-    const strengthDiff = Math.abs(
-      a.reduce((sum, player) => sum + playerScore(player), 0) -
-        b.reduce((sum, player) => sum + playerScore(player), 0)
-    );
-    const quality: [number, number, number] = [
-      strengthDiff,
-      balanceGroupPenalty(a, b),
-      teamPositionPenalty(a, b),
-    ];
-
-    if (!bestQuality || compare(quality, bestQuality) < 0) {
-      bestA = a;
-      bestB = b;
-      bestQuality = quality;
-    }
-  }
-
+function buildBalancedTeams(players: DemoPlayer[]): TeamMap {
+  if (players.length < 2) return {};
+  const { teams } = generateBalancedTeamMap(players.map(toGeneratorPlayer), DEMO_BALANCE_OPTIONS);
   const map: TeamMap = {};
-  bestA.forEach((player) => {
-    map[player.id] = "A";
-  });
-  bestB.forEach((player) => {
-    map[player.id] = "B";
-  });
+  for (const player of players) {
+    const side = teams[player.id];
+    if (side === "A" || side === "B") map[player.id] = side;
+  }
   return map;
 }
 
@@ -455,7 +389,7 @@ function TrainingView({
             <label className="text-xs font-bold text-zinc-600">Team A<input value={goalsA} onChange={(event) => setGoalsA(event.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" className="mt-1 block w-20 rounded-xl border border-zinc-300 px-3 py-2 text-center text-xl font-black" /></label>
             <div className="pb-2 text-xl font-black text-zinc-400">:</div>
             <label className="text-xs font-bold text-zinc-600">Team B<input value={goalsB} onChange={(event) => setGoalsB(event.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" className="mt-1 block w-20 rounded-xl border border-zinc-300 px-3 py-2 text-center text-xl font-black" /></label>
-            <button type="button" disabled={!goalsA || !goalsB} data-analytics-event="demo_result_save_click" onClick={() => onResult({ teams, goalsA: Number(goalsA), goalsB: Number(goalsB) })} className="min-h-12 w-full rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 sm:w-auto">{recording ? "Demo-Ergebnis speichern" : "Ergebnis speichern & Tabelle sehen"}</button>
+            <button type="button" disabled={!goalsA || !goalsB} data-analytics-event="demo_result_save_click" onClick={() => onResult({ teams, goalsA: Number(goalsA), goalsB: Number(goalsB) })} className="min-h-12 w-full rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 sm:w-auto">{recording ? "Demo-Ergebnis speichern" : "Ergebnis speichern & Training abschließen"}</button>
           </div>
           {match ? <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">✓ Ergebnis {match.goalsA}:{match.goalsB} in deiner Demo gespeichert.</div> : null}
         </section>
@@ -466,10 +400,14 @@ function TrainingView({
 
 function StandingsView({ match, onSeason }: { match: DemoMatch | null; onSeason?: () => void }) {
   const standings = updatedStandings(match);
-  const oldRanks = new Map(DEMO_STANDINGS.map((row,index) => [row.playerId,index+1]));
-  const movement = standings.map((row,index) => ({row, rank:index+1, previous:oldRanks.get(row.playerId), delta:(oldRanks.get(row.playerId) ?? index+1)-(index+1)})).filter(item => item.previous !== undefined && item.delta !== 0);
+  const oldRanks = new Map(updatedStandings(null).map(row => [row.playerId,row.rank]));
+  const movement = standings.map(row => ({row, rank:row.rank, previous:oldRanks.get(row.playerId), delta:(oldRanks.get(row.playerId) ?? row.rank)-row.rank})).filter(item => item.previous !== undefined && item.delta !== 0);
   const risers = movement.filter(item=>item.delta>0).sort((a,b)=>b.delta-a.delta).slice(0,3);
   const fallers = movement.filter(item=>item.delta<0).sort((a,b)=>a.delta-b.delta).slice(0,2);
+  const participants = standings.filter(row=>match?.teams[row.playerId]);
+  const [pickedPlayer,setPickedPlayer] = useState<number|null>(null);
+  const personal = participants.find(row=>row.playerId===pickedPlayer) ?? participants[0];
+  const delta = personal ? (oldRanks.get(personal.playerId) ?? personal.rank)-personal.rank : 0;
   return (
     <section className="rounded-[28px] border border-black/10 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-3">
@@ -480,25 +418,33 @@ function StandingsView({ match, onSeason }: { match: DemoMatch | null; onSeason?
         <div className="rounded-2xl bg-[#081522] p-4 text-white">
           <div className="text-xs font-black uppercase tracking-widest text-cyan-300">Dein Ergebnis zählt</div>
           <div className="mt-2 text-3xl font-black tabular-nums">{match.goalsA} : {match.goalsB}</div>
-          <p className="mt-2 text-sm text-white/75">Teilnahmen, Siege und Rangliste wurden für deine Beispielspieler neu berechnet. Demo-Punkte: Sieg +3, Unentschieden +1.</p>
+          <p className="mt-2 text-sm text-white/75">{match.goalsA===match.goalsB?"Unentschieden – kein zusätzlicher Sieg.":`Team ${match.goalsA>match.goalsB?"A":"B"} gewinnt. Jeder Spieler des Siegerteams erhält einen Sieg.`} Die Tabelle sortiert wie in strikr nach Siegen und Teilnahmen.</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">{[...risers,...fallers].map(item=><div key={item.row.playerId} className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 p-3"><span className="font-bold">{getDemoPlayer(item.row.playerId)?.name}</span><span className={item.delta>0?"font-black text-emerald-700":"font-black text-rose-700"}>{item.delta>0?"↑":"↓"} {Math.abs(item.delta)} · Platz {item.rank}</span></div>)}</div>
-        {!movement.length?<p className="rounded-xl bg-zinc-100 p-3 text-sm text-zinc-700">Diesmal bleiben die bisherigen Platzierungen gleich. Punkte und Teilnahmen sind trotzdem aktualisiert.</p>:null}
-        <div className="rounded-2xl border border-zinc-200 p-3"><div className="mb-2 text-xs font-black uppercase tracking-widest text-zinc-500">Aktuelle Top 5</div>{standings.slice(0,5).map((row,index)=><div key={row.playerId} className="flex items-center justify-between gap-2 border-b border-zinc-100 py-2 text-sm last:border-0"><span className="font-bold">{index+1}. {getDemoPlayer(row.playerId)?.name}</span><b className="tabular-nums">{row.points} Pkt.</b></div>)}</div>
+        {!movement.length?<p className="rounded-xl bg-zinc-100 p-3 text-sm text-zinc-700">Diesmal bleiben die bisherigen Platzierungen gleich. Siege und Teilnahmen sind trotzdem aktualisiert.</p>:null}
+        <div className="rounded-2xl border border-zinc-200 p-3"><div className="mb-2 text-xs font-black uppercase tracking-widest text-zinc-500">Aktuelle Top 5</div>{standings.slice(0,5).map(row=><div key={row.playerId} className="flex items-center justify-between gap-2 border-b border-zinc-100 py-2 text-sm last:border-0"><span className="font-bold">{row.rank}. {getDemoPlayer(row.playerId)?.name}</span><b className="tabular-nums">{row.wins} Siege</b></div>)}</div>
+        {personal?<section className="rounded-2xl bg-slate-950 p-4 text-white">
+          <p className="text-xs font-black uppercase tracking-widest text-cyan-300">Dein persönlicher Trainingsmoment</p>
+          <label className="mt-3 block text-xs text-white/70">Schlüpfe in die Rolle eines Spielers<select value={personal.playerId} onChange={e=>setPickedPlayer(Number(e.target.value))} className="mt-1 block w-full rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-950">{participants.map(row=><option key={row.playerId} value={row.playerId}>{getDemoPlayer(row.playerId)?.name}</option>)}</select></label>
+          <div className="mt-4 flex items-center justify-between"><div><div className="text-2xl font-black">{getDemoPlayer(personal.playerId)?.name}</div><div className="mt-1 text-sm text-white/70">{match.goalsA===match.goalsB?"Unentschieden":match.teams[personal.playerId]===(match.goalsA>match.goalsB?"A":"B")?"Heute gewonnen!":"Heute leider verloren."}</div></div><div className="text-right"><div className="text-3xl font-black">#{personal.rank}</div><div className={delta>0?"font-bold text-emerald-300":delta<0?"font-bold text-rose-300":"text-sm text-white/60"}>{oldRanks.has(personal.playerId)?delta>0?"↑ +"+delta:delta<0?"↓ "+Math.abs(delta):"Unverändert":"Neu in der Tabelle"}</div></div></div>
+          <div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-white/10 p-3"><div className="text-xs text-white/60">Saisonsiege</div><div className="text-xl font-black">{personal.wins}</div></div><div className="rounded-xl bg-white/10 p-3"><div className="text-xs text-white/60">Teilnahmen</div><div className="text-xl font-black">{personal.appearances}</div></div></div>
+          <p className="mt-3 text-xs text-white/60">Beispielansicht deiner persönlichen Entwicklung.</p>
+        </section>:null}
         {onSeason?<button type="button" data-analytics-event="demo_season_click" onClick={onSeason} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 font-black text-slate-950">Saisonmoment erleben <ArrowRight className="h-4 w-4"/></button>:null}
       </div>:null}
       <div className="mt-5 overflow-x-auto">
-        <table className="w-full min-w-[620px] text-sm">
-          <thead><tr className="border-b border-zinc-200 text-left text-[11px] font-bold uppercase tracking-wide text-zinc-500"><th className="py-3 pr-3">#</th><th className="py-3 pr-3">Spieler</th><th className="py-3 pr-3 text-right">Teilnahmen</th><th className="py-3 pr-3 text-right">Siege</th><th className="py-3 pr-3 text-right">Siegquote</th><th className="py-3 text-right">Punkte</th></tr></thead>
+        <table className="w-full min-w-[270px] text-xs sm:text-sm">
+          <thead><tr className="border-b border-zinc-200 text-left text-[11px] font-bold uppercase tracking-wide text-zinc-500"><th className="py-3 pr-3">#</th><th className="py-3 pr-3">Spieler</th><th className="py-3 pr-2 text-right">Siege</th><th className="py-3 pr-2 text-right">Teiln.</th><th className="hidden py-3 text-right sm:table-cell">Quote*</th></tr></thead>
           <tbody>
-            {standings.map((row, index) => {
+            {standings.map(row => {
               const player = getDemoPlayer(row.playerId);
               if (!player) return null;
               const quote = row.appearances ? Math.round((row.wins / row.appearances) * 100) : 0;
-              return <tr key={row.playerId} className="border-b border-zinc-100 last:border-0"><td className="py-3 pr-3 font-black text-zinc-500">{index + 1}{match && (oldRanks.get(row.playerId) ?? index+1) > index+1 ? <span className="ml-1 text-emerald-700">↑</span> : match && (oldRanks.get(row.playerId) ?? index+1) < index+1 ? <span className="ml-1 text-rose-700">↓</span> : null}</td><td className="py-3 pr-3 font-bold text-zinc-950">{player.name}</td><td className="py-3 pr-3 text-right text-zinc-600">{row.appearances}</td><td className="py-3 pr-3 text-right font-semibold text-zinc-800">{row.wins}</td><td className="py-3 pr-3 text-right text-zinc-600">{quote}%</td><td className="py-3 text-right font-black text-zinc-950">{row.points}</td></tr>;
+              return <tr key={row.playerId} className="border-b border-zinc-100 last:border-0"><td className="py-3 pr-3 font-black text-zinc-500">{row.rank}{match && (oldRanks.get(row.playerId) ?? row.rank) > row.rank ? <span className="ml-1 text-emerald-700">↑</span> : match && (oldRanks.get(row.playerId) ?? row.rank) < row.rank ? <span className="ml-1 text-rose-700">↓</span> : null}</td><td className="py-3 pr-3 font-bold text-zinc-950">{player.name}</td><td className="py-3 pr-2 text-right font-black text-zinc-950">{row.wins}</td><td className="py-3 pr-2 text-right text-zinc-600">{row.appearances}</td><td className="hidden py-3 text-right text-zinc-600 sm:table-cell">{quote}%</td></tr>;
             })}
           </tbody>
         </table>
+        <p className="mt-3 text-xs text-zinc-500">Gleiche Siege und Teilnahmen ergeben den gleichen Rang. <span className="hidden sm:inline">*Beispielquote bei einem Spiel pro Training.</span></p>
       </div>
     </section>
   );
@@ -527,8 +473,8 @@ function StatsView({ match }: { match: DemoMatch | null }) {
       <div className="grid gap-3 sm:grid-cols-4">
         <MetricCard label="Teilnahmen" value={String(standing?.appearances ?? 0)} hint="Saison 2026" />
         <MetricCard label="Siege" value={String(standing?.wins ?? 0)} hint="gewonnene Trainings" />
-        <MetricCard label="Siegquote" value={`${winRate}%`} hint="Siege / Teilnahmen" />
-        <MetricCard label="Punkte" value={String(standing?.points ?? 0)} hint="für die Tabelle" />
+        <MetricCard label="Siegquote" value={`${winRate}%`} hint="Beispiel: ein Spiel pro Training" />
+        <MetricCard label="Tabellenplatz" value={String(standing?.rank ?? "–")} hint="nach Siegen und Teilnahmen" />
       </div>
       <section className="rounded-[24px] border border-black/10 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2"><Activity className="h-5 w-5 text-zinc-500" /><h2 className="font-black text-zinc-950">Form · Beispielverlauf</h2></div>
@@ -582,14 +528,15 @@ function CashboxDemo({scene}:{scene?:string}) {
 }
 
 function SeasonMoment({ match, onExplore }: { match: DemoMatch | null; onExplore: () => void }) {
-  const leader = updatedStandings(match)[0];
-  const player = getDemoPlayer(leader.playerId);
+  const leaders = updatedStandings(match).filter(row=>row.rank===1);
+  const leader = leaders[0];
+  const names = leaders.map(row=>getDemoPlayer(row.playerId)?.name ?? "Spieler").join(" & ");
   return <section className="overflow-hidden rounded-[28px] bg-[#081522] p-5 text-white shadow-xl sm:p-8">
     <p className="text-xs font-black uppercase tracking-widest text-cyan-300">Beispiel · Saisonrückblick</p>
     <h1 className="mt-3 text-3xl font-black tracking-tight">Aus einem Kick wird eine Saison.</h1>
-    <p className="mt-2 text-sm leading-6 text-white/70">So könnte euer Saisonmeister am Ende des Jahres gefeiert werden. Dein Demo-Ergebnis allein beendet keine Saison.</p>
+    <p className="mt-2 text-sm leading-6 text-white/70">So könnte euer Saisonmeister am Ende des Jahres gefeiert werden. Das ist eine Vorschau auf eine abgeschlossene Saison, keine echte Saisonwertung.</p>
     <div className="mt-5"><SeasonChampionTrophy year="2026" place={1}/></div>
-    <div className="mt-4 text-center"><div className="text-xs font-bold uppercase tracking-widest text-amber-300">Beispiel-Saisonmeister</div><div className="mt-1 text-3xl font-black">{player?.name ?? "Spieler"}</div><div className="mt-1 text-sm text-white/70">{leader.wins} Siege · {leader.appearances} Teilnahmen · {leader.points} Punkte</div></div>
+    <div className="mt-4 text-center"><div className="text-xs font-bold uppercase tracking-widest text-amber-300">{leaders.length>1?"Geteilter 1. Platz":"Beispiel-Saisonmeister"}</div><div className="mt-1 text-3xl font-black">{names}</div><div className="mt-1 text-sm text-white/70">{leader.wins} Siege · {leader.appearances} Teilnahmen</div></div>
     <p className="mt-5 text-center text-sm text-white/75">Persönliche Siegercards, Saisonpokale, Statistiken und Badges – Erinnerungen für eure Mannschaft.</p>
     <Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_season_click" className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950">Eure eigene Liga kostenlos starten <ArrowRight className="h-5 w-5"/></Link>
     <p className="mt-3 text-center text-xs text-white/60">28 Tage PRO testen · keine automatische Verlängerung</p>
@@ -603,8 +550,33 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
   const [teams, setTeamsState] = useState<TeamMap | null>(null);
   const [match, setMatch] = useState<DemoMatch | null>(null);
   const [intro, setIntro] = useState(!recording);
+  const [summaryOpen,setSummaryOpen]=useState(false);
+  const [demoShareError,setDemoShareError]=useState("");
+  const [demoSharing,setDemoSharing]=useState(false);
   function goTo(next: DemoView) { setIntro(false); setView(next); window.scrollTo({top:0,behavior:"instant"}); }
-  function saveMatch(next: DemoMatch | null) { setMatch(next); if(next && !recording) goTo("standings"); }
+  function saveMatch(next: DemoMatch | null) { setMatch(next); setDemoShareError(""); setSummaryOpen(Boolean(next) && !recording); }
+  async function shareDemoCard(){
+    if(!match||demoSharing)return;
+    setDemoSharing(true);setDemoShareError("");
+    try {
+      const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;
+      const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Bild konnte nicht erstellt werden.");
+      ctx.fillStyle="#081522";ctx.fillRect(0,0,1080,1350);
+      ctx.fillStyle="#5eead4";ctx.font="bold 42px sans-serif";ctx.fillText("strikr. · DEMO",70,100);
+      ctx.fillStyle="#ffffff";ctx.font="bold 64px sans-serif";ctx.fillText("TRAINING",70,300);
+      ctx.font="bold 190px sans-serif";ctx.fillText(match.goalsA+" : "+match.goalsB,70,540);
+      ctx.font="bold 52px sans-serif";ctx.fillText(match.goalsA===match.goalsB?"Unentschieden":"Team "+(match.goalsA>match.goalsB?"A":"B")+" gewinnt",70,680);
+      ctx.font="40px sans-serif";ctx.fillText(Object.keys(match.teams).length+" Teilnehmer · 1 Spiel",70,790);
+      ctx.fillStyle="#5eead4";ctx.fillText("Euer Training. Eure eigene Liga.",70,1110);
+      ctx.fillStyle="#ffffff";ctx.fillText("Beispieldaten · strikr.team",70,1200);
+      const data=canvas.toDataURL("image/png");const bytes=Uint8Array.from(atob(data.split(",")[1]),ch=>ch.charCodeAt(0));
+      const file=new File([bytes],"strikr-demo-ergebnis.png",{type:"image/png"});
+      if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:"strikr Demo"});}
+      else{const url=URL.createObjectURL(file);const link=document.createElement("a");link.href=url;link.download=file.name;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    }catch(error){if(!(error instanceof Error&&error.name==="AbortError"))setDemoShareError("Beispielkarte konnte nicht geteilt werden. Bitte erneut versuchen.");}
+    finally{setDemoSharing(false);}
+  }
+  useEffect(()=>{if(!summaryOpen)return;const previous=document.body.style.overflow;document.body.style.overflow="hidden";const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")setSummaryOpen(false)};document.addEventListener("keydown",escape);return()=>{document.body.style.overflow=previous;document.removeEventListener("keydown",escape)}},[summaryOpen]);
 
   const [tour,setTour]=useState(false);
   const [scene,setScene]=useState("");
@@ -655,11 +627,11 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
         {recording?<div className={tour?"hidden":"mb-3 flex flex-wrap items-center gap-2"}><select aria-label="Präsentation auswählen" value={mode} disabled={tour} onChange={e=>setMode(e.target.value)} className="rounded-xl border bg-white p-2 text-sm"><option value="all">Kompletter Überblick</option><option value="training">Training & Tabelle</option><option value="cashbox">Zahlungen</option><option value="beer">Bier & Glücksrad</option><option value="dues">Mitgliedsbeiträge</option></select><button type="button" onClick={()=>{setFinished(false);setTour(v=>!v)}} className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold">{tour?<Square className="h-4 w-4"/>:<Play className="h-4 w-4"/>}{tour?"Präsentation stoppen":"Präsentation starten"}</button></div>:null}{tour?<div className={recording?"sticky top-14 z-20 mb-4 rounded-xl bg-slate-950 p-3 text-center text-base font-black text-white":"sticky top-32 z-20 mb-4 rounded-xl bg-slate-950 p-3 text-center text-base font-black text-white"}>{caption}</div>:null}
         {recording&&!tour&&finished?<section className="rounded-3xl bg-slate-950 p-8 text-center text-white"><p className="text-4xl font-black">strikr.</p><p className="mt-4 text-xl font-black">Euer Training. Eure Liga.</p><p className="mt-5 text-sky-300 font-bold">Kostenlos ausprobieren · strikr.team</p></section>:null}
         {!recording && intro ? <section className="rounded-[28px] bg-[#081522] p-5 text-white shadow-xl sm:p-8">
-          <p className="text-xs font-black uppercase tracking-widest text-cyan-300">Interaktive Live-Demo · ca. 60 Sekunden</p>
+          <p className="text-xs font-black uppercase tracking-widest text-cyan-300">Interaktive Live-Demo · mit Beispieldaten</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">Euer Training.<br/>Eure eigene Liga.</h1>
-          <p className="mt-3 text-sm leading-6 text-white/75 sm:text-base">Teile faire Teams ein, entscheide das Ergebnis und erlebe, wie jeder Trainingskick eure Tabelle verändert.</p>
-          <button type="button" data-analytics-event="demo_tour_start_click" onClick={()=>goTo("training")} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950 sm:w-auto">Jetzt ausprobieren <ArrowRight className="h-5 w-5"/></button>
-          <p className="mt-3 text-xs text-white/60">Kostenlos · ohne Account · nur Beispieldaten</p>
+          <p className="mt-3 text-sm leading-6 text-white/75 sm:text-base">Wer ist bei euch der Trainingsmeister? Erlebe einen Trainingsabend: Anwesenheit, faire Teams, Ergebnis und eure persönliche Tabelle.</p>
+          <button type="button" data-analytics-event="demo_tour_start_click" onClick={()=>goTo("training")} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950 sm:w-auto">Trainingsabend erleben <ArrowRight className="h-5 w-5"/></button>
+          <p className="mt-3 text-xs text-white/60">Kostenlos · ohne Anmeldung · keine echten Vereinsdaten verändert</p>
           <button type="button" onClick={()=>goTo("home")} className="mt-3 text-sm font-bold text-white/85 underline underline-offset-4">Lieber frei erkunden</button>
         </section> : null}
         {!recording && !intro && ["training","standings","season"].includes(view) ? <div className="mb-4 grid grid-cols-3 gap-1 text-center text-[11px] font-bold" aria-label="Demo-Fortschritt">{["Teams","Ergebnis & Tabelle","Saisonmoment"].map((label,i)=><div key={label} className={"rounded-lg p-2 "+(i<=(view==="season"?2:view==="standings"?1:0)?"bg-cyan-100 text-cyan-950":"bg-white text-zinc-500")}>{i+1}. {label}</div>)}</div>:null}
@@ -683,6 +655,7 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
         </div>
       </div>
 
+      {summaryOpen && match && !recording ? <div role="dialog" aria-modal="true" aria-labelledby="demo-summary-title" className="fixed inset-0 z-[1000] flex items-end justify-center bg-slate-950/60 p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:items-center"><div className="max-h-[calc(100dvh-2rem-env(safe-area-inset-bottom))] w-full max-w-lg overflow-y-auto rounded-[28px] bg-white shadow-2xl"><div className="relative bg-gradient-to-br from-slate-950 to-teal-950 p-5 text-white"><button type="button" onClick={()=>setSummaryOpen(false)} aria-label="Schließen" className="absolute right-4 top-4 h-10 w-10 rounded-full bg-white/10">✕</button><p className="text-xs font-black uppercase tracking-widest text-teal-300">✓ Demo · Ergebnis gespeichert</p><h2 id="demo-summary-title" className="mt-2 pr-10 text-2xl font-black">Training abgeschlossen!</h2><p className="mt-4 text-center text-6xl font-black tabular-nums">{match.goalsA} : {match.goalsB}</p><p className="mt-2 text-center font-bold text-teal-200">{match.goalsA===match.goalsB?"Unentschieden":"Team "+(match.goalsA>match.goalsB?"A":"B")+" gewinnt"}</p><div className="mt-4 grid grid-cols-2 gap-2 text-center"><div className="rounded-xl bg-white/10 p-3"><b className="text-xl">{Object.keys(match.teams).length}</b><p className="text-xs text-white/70">Teilnehmer</p></div><div className="rounded-xl bg-white/10 p-3"><b className="text-xl">1</b><p className="text-xs text-white/70">Spiel</p></div></div></div><div className="space-y-3 p-4"><p className="text-sm text-slate-600">Im echten Training kannst du hier auch euer Siegerfoto teilen. Diese Karte verwendet nur Beispieldaten.</p><button type="button" disabled={demoSharing} onClick={()=>void shareDemoCard()} className="min-h-12 w-full rounded-xl bg-teal-400 px-4 py-3 font-black text-slate-950 disabled:opacity-50">{demoSharing?"Beispielkarte wird erstellt …":"Beispiel-Siegercard teilen"}</button>{demoShareError?<p role="alert" className="text-sm text-red-700">{demoShareError}</p>:null}<button type="button" onClick={()=>{setSummaryOpen(false);goTo("standings")}} className="min-h-12 w-full rounded-xl bg-slate-950 px-4 py-3 font-black text-white">Aktualisierte Tabelle ansehen →</button><div className="grid grid-cols-2 gap-2"><button type="button" onClick={()=>{setSummaryOpen(false);goTo("home")}} className="min-h-12 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold">Zur Startseite</button><button type="button" onClick={()=>setSummaryOpen(false)} className="min-h-12 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold">Training ansehen</button></div></div></div></div>:null}
       {!recording && !intro && !["training","standings","season"].includes(view)?<Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_mobile_click" className="fixed bottom-24 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-black px-4 py-3 text-xs font-extrabold text-white shadow-xl sm:hidden">Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>:null}
     </main>
   );
