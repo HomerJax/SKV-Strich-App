@@ -249,6 +249,7 @@ async function loadSessionBase(sessionId: number, t: Translate) {
     .from("sessions")
     .select("id, club_id, date, season_id, mvp_voting_finalized_at")
     .eq("id", sessionId)
+    .is("cancelled_at", null)
     .maybeSingle<SessionRow>();
 
   if (sessionError) {
@@ -679,6 +680,7 @@ async function finalizeMvpIfNeeded(params: {
     })
     .eq("id", session.id)
     .is("mvp_voting_finalized_at", null)
+    .is("cancelled_at", null)
     .select("id");
 
   if (finalizeError) {

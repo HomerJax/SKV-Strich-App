@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CancelledSessionCard from "@/components/sessions/CancelledSessionCard";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireClub } from "@/lib/auth/guards";
@@ -23,6 +24,9 @@ type Season = {
 };
 
 type SessionRow = {
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  start_time: string | null;
   id: number;
   date: string;
   notes: string | null;
@@ -103,7 +107,7 @@ export default async function ArchivedSeasonDetailPage({ params }: PageProps) {
       .maybeSingle<Season>(),
     supabase
       .from("sessions")
-      .select("id, date, notes, season_id")
+      .select("id, date, notes, season_id, cancelled_at, cancellation_reason, start_time")
       .eq("club_id", clubId)
       .eq("season_id", parsedSeasonId)
       .order("date", { ascending: false }),
@@ -189,7 +193,7 @@ export default async function ArchivedSeasonDetailPage({ params }: PageProps) {
             </div>
 
             <div className="space-y-3">
-              {sessions.map((session) => (
+              {sessions.map((session) => session.cancelled_at ? <CancelledSessionCard key={session.id} id={session.id} date={session.date} startTime={session.start_time} reason={session.cancellation_reason} locale={locale}/> : (
                 <Link
                   key={session.id}
                   href={`/sessions/${session.id}`}

@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
+import CancelledSessionCard from "@/components/sessions/CancelledSessionCard";
 import {useState} from "react";
 import {ChevronDown,CheckCircle2,XCircle,Clock3} from "lucide-react";
 import NextSessionAttendanceCard from "@/components/home/NextSessionAttendanceCard";
 type Person={id:number;name:string;photoUrl:string|null;photoPositionX:number|null;photoPositionY:number|null;photoZoom:number|null};
-type Session={id:number;date:string;start_time:string|null;notes:string|null;type:"training"|"event"|null;event_kind?:"event"|"match"|null;event_title?:string|null;event_score_for?:number|null;event_score_against?:number|null;status:"in"|"out"|"open";comment:string|null;rsvp_deadline_minutes_before:number|null;participants:(Person&{comment:string|null})[];absentPlayers:(Person&{reason:string|null})[]};
+type Session={cancelled_at?:string|null;cancellation_reason?:string|null;id:number;date:string;start_time:string|null;notes:string|null;type:"training"|"event"|null;event_kind?:"event"|"match"|null;event_title?:string|null;event_score_for?:number|null;event_score_against?:number|null;status:"in"|"out"|"open";comment:string|null;rsvp_deadline_minutes_before:number|null;participants:(Person&{comment:string|null})[];absentPlayers:(Person&{reason:string|null})[]};
 export default function PilotSessionsList({sessions,locale,isAdmin,canCreateTraining,readOnly,clubDeadline,requireAbsenceReason}:{sessions:Session[];locale:"de"|"en";isAdmin:boolean;canCreateTraining:boolean;readOnly:boolean;clubDeadline:number;requireAbsenceReason:boolean}){
  const [tab,setTab]=useState<"future"|"past">("future");
  const [openId,setOpenId]=useState<number|null>(null);
@@ -15,6 +16,7 @@ export default function PilotSessionsList({sessions,locale,isAdmin,canCreateTrai
  <div className="flex gap-2 rounded-2xl bg-slate-200/70 p-1"><button onClick={()=>setTab("future")} className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold ${tab==="future"?"bg-white text-slate-950 shadow-sm":"text-slate-600"}`}>{locale==="de"?"Anstehend":"Upcoming"}</button><button onClick={()=>setTab("past")} className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold ${tab==="past"?"bg-white text-slate-950 shadow-sm":"text-slate-600"}`}>{locale==="de"?"Vergangen":"Past"}</button></div>
  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
  {filtered.length===0?<p className="px-4 py-8 text-center text-sm text-slate-500">{locale==="de"?"Keine Termine vorhanden.":"No sessions found."}</p>:filtered.map((s,i)=>{
+ if(s.cancelled_at)return <div key={s.id} className="p-2"><CancelledSessionCard id={s.id} date={s.date} startTime={s.start_time} reason={s.cancellation_reason} locale={locale}/></div>;
  const date=new Date(s.date+"T12:00:00");
  const weekday=date.toLocaleDateString(locale==="de"?"de-DE":"en-GB",{weekday:"short"});
  const day=date.toLocaleDateString(locale==="de"?"de-DE":"en-GB",{day:"2-digit",month:"short"});

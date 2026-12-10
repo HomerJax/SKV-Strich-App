@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
     const { data: sessionsData, error: sessionsError } = await supabase
       .from("sessions")
       .select("id, club_id, date, start_time, type")
-      .eq("date", targetDate);
+      .eq("date", targetDate).is("cancelled_at",null);
 
     if (sessionsError) {
       throw new Error(`Trainings konnten nicht geladen werden: ${sessionsError.message}`);

@@ -746,6 +746,7 @@ export async function GET(request: NextRequest) {
           .select("id,date")
           .eq("club_id", clubId)
           .eq("type", "training")
+          .is("cancelled_at", null)
           .gte("date", getTodayInBerlin())
           .lte("date", seasonEndDate)
           .eq("season_id", Number(selected));

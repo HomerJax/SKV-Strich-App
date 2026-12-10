@@ -2,6 +2,7 @@ import Image from "next/image";
 import PersonalWinnerCard from "@/components/share/PersonalWinnerCard";
 import { getPersonalWin } from "@/lib/share/personal-win";
 import Link from "next/link";
+import CancelledSessionCard from "@/components/sessions/CancelledSessionCard";
 import type { ReactNode } from "react";
 import { CalendarDays, Medal, Star, TrendingUp, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -50,6 +51,8 @@ type ClubRow = {
 };
 
 type SessionRow = {
+  cancelled_at?: string | null;
+  cancellation_reason?: string | null;
   id: number;
   date: string;
   start_time: string | null;
@@ -543,7 +546,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       .eq("club_id", clubId),
     supabase
       .from("sessions")
-      .select("id, date, start_time, rsvp_deadline_minutes_before, notes")
+      .select("id, date, start_time, rsvp_deadline_minutes_before, notes, cancelled_at, cancellation_reason")
       .eq("club_id", clubId)
       .gte("date", today)
       .order("date", { ascending: true })
@@ -551,7 +554,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       .maybeSingle<SessionRow>(),
     supabase
       .from("sessions")
-      .select("id, date, start_time, rsvp_deadline_minutes_before, notes")
+      .select("id, date, start_time, rsvp_deadline_minutes_before, notes, cancelled_at, cancellation_reason")
       .eq("club_id", clubId)
       .order("date", { ascending: false })
       .limit(12),
@@ -611,7 +614,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   let upcomingHomeSessions: (SessionRow & { status: "in"|"out"|"open"; comment:string|null; presentCount:number; absentCount:number; participants: {id:number;name:string;comment:string|null;photoUrl:string|null;photoPositionX:number|null;photoPositionY:number|null;photoZoom:number|null}[]; absentPlayers:{id:number;name:string;reason:string|null;photoUrl:string|null;photoPositionX:number|null;photoPositionY:number|null;photoZoom:number|null}[] })[] = [];
   if (isHomeRsvpPilot && homeSessionRsvpEnabled && nextSession) {
     const {data: futureRows} = await supabase.from("sessions")
-      .select("id,date,start_time,notes,rsvp_deadline_minutes_before")
+      .select("id,date,start_time,notes,rsvp_deadline_minutes_before,cancelled_at,cancellation_reason")
       .eq("club_id",clubId).gte("date",today).neq("id",nextSession.id)
       .order("date",{ascending:true}).order("start_time",{ascending:true}).limit(10);
     const future=(futureRows??[]) as SessionRow[];
@@ -1016,7 +1019,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   let personalWin: Awaited<ReturnType<typeof getPersonalWin>> = null;
   if(player && !isSupportView){
     try{
-      const latest=recentSessions.filter(s=>s.date<=today && s.date>=addDays(today,-7)).slice(0,3);
+      const latest=recentSessions.filter(s=>!s.cancelled_at&&s.date<=today && s.date>=addDays(today,-7)).slice(0,3);
       for(const s of latest){personalWin=await getPersonalWin(supabase,clubId,player,s.id);if(personalWin)break;}
     }catch{ /* Sharing must never prevent Home from loading. */ }
   }
@@ -1176,7 +1179,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
         ) : null}
 
         {nextSession ? (
-          homeSessionRsvpEnabled ? (
+          nextSession.cancelled_at ? <CancelledSessionCard id={nextSession.id} date={nextSession.date} startTime={nextSession.start_time} reason={nextSession.cancellation_reason} locale={locale}/> : homeSessionRsvpEnabled ? (
             <NextSessionAttendanceCard
               sessionId={nextSession.id}
               title={formatSessionTitle(nextSession.date, nextSession.start_time, locale)}
