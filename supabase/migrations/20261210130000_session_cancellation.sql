@@ -47,6 +47,12 @@ grant execute on function public.cancel_club_session(bigint,uuid,uuid,text) to s
 -- Protect cancellation state from ordinary API clients; direct server-only RPC controls it.
 create or replace function public.guard_session_cancellation_state() returns trigger language plpgsql security invoker set search_path='' as $$
 begin
+  if tg_op='INSERT' then
+    if new.cancelled_at is not null or new.cancelled_by is not null or new.cancellation_reason is not null then
+      raise exception 'Terminabsage nur für bestehende Termine.' using errcode='42501';
+    end if;
+    return new;
+  end if;
   if current_user not in ('service_role','postgres','supabase_admin') and
      (new.cancelled_at is distinct from old.cancelled_at or new.cancelled_by is distinct from old.cancelled_by or new.cancellation_reason is distinct from old.cancellation_reason) then
     raise exception 'Keine Berechtigung zur Terminabsage.' using errcode='42501';
@@ -56,7 +62,7 @@ begin
   end if;
   return new;
 end; $$;
-create trigger guard_session_cancellation_state before update on public.sessions for each row execute function public.guard_session_cancellation_state();
+create trigger guard_session_cancellation_state before insert or update on public.sessions for each row execute function public.guard_session_cancellation_state();
 -- Refuse new results, RSVP/attendance changes and attendance penalties from stale tabs.
 -- A row lock serializes these writes with cancellation.
 create schema if not exists private;
@@ -79,3 +85,4 @@ create trigger guard_cancelled_session_child before insert or update on public.p
 create trigger guard_cancelled_session_child before insert or update on public.tournament_matches for each row execute function private.guard_cancelled_session_child();
 create trigger guard_cancelled_session_child before insert or update on public.training_wizard_progress for each row execute function private.guard_cancelled_session_child();
 create trigger guard_cancelled_session_child before insert or update on public.session_event_exclusions for each row execute function private.guard_cancelled_session_child();
+create trigger guard_cancelled_session_child before insert or update on public.session_rsvp_first_ins for each row execute function private.guard_cancelled_session_child();

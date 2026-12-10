@@ -17,8 +17,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: First-run safeguards
-        run: node --test scripts/first-run-qa.test.mjs
+      - name: First-run and cancellation safeguards
+        run: node --test scripts/first-run-qa.test.mjs scripts/session-cancellation.test.mjs
       - name: Install dependencies without changing lockfile
         run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund
       - name: Type check
