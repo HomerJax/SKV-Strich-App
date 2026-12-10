@@ -35,6 +35,7 @@ import { hasGuidedTrainingAssistant } from "@/lib/training-wizard-pilots";
 type SessionDetailClientProps = {
   sessionId: number;
   announcementSlot?: React.ReactNode;
+  cancellationSlot?: React.ReactNode;
   initialSession: SessionRow;
   initialPlayers: Player[];
   initialPresentIds: number[];
@@ -1247,6 +1248,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
                   Beide Ansichten verwenden dieselben gespeicherten Trainingsdaten.
                   Du kannst jederzeit wechseln.
                 </p>
+                {props.cancellationSlot ? <div className="mt-4">{props.cancellationSlot}</div> : null}
                 <div className="mt-6 space-y-3">
                   <button type="button" onClick={enterTrainingWizard}
                     className="group flex min-h-28 w-full items-center justify-between gap-4 rounded-2xl border-2 border-teal-400 bg-slate-950 px-5 py-5 text-left text-white shadow-md transition hover:bg-slate-900">
@@ -1292,6 +1294,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
                 </p>
               </div>
             )}
+            {pilotEntryView === "overview" && !trainingCompleted && !hasResult && props.cancellationSlot ? <div className="rounded-2xl border border-slate-200 bg-white p-3">{props.cancellationSlot}</div> : null}
           </section>
         ) : (() => {
           const steps = [

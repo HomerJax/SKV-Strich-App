@@ -3,6 +3,7 @@ import PersonalWinnerCard from "@/components/share/PersonalWinnerCard";
 import { getPersonalWin } from "@/lib/share/personal-win";
 import Link from "next/link";
 import CancelledSessionCard from "@/components/sessions/CancelledSessionCard";
+import CancelSessionButton from "@/components/sessions/CancelSessionButton";
 import type { ReactNode } from "react";
 import { CalendarDays, Medal, Star, TrendingUp, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -53,6 +54,10 @@ type ClubRow = {
 type SessionRow = {
   cancelled_at?: string | null;
   cancellation_reason?: string | null;
+  completed_at?: string | null;
+  tournament_completed_at?: string | null;
+  event_score_for?: number | null;
+  event_score_against?: number | null;
   id: number;
   date: string;
   start_time: string | null;
@@ -470,6 +475,9 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     isSupportView,
   } = clubAccess;
   const supabase = await createClient();
+  const {data: cancellationLeader} = !isSupportView && player?.id ? await supabase.from("players").select("can_lead_training").eq("id",player.id).eq("club_id",clubId).maybeSingle() : {data:null};
+  const canCancelSessions = !isSupportView && (membership.role==="admin" || membership.role==="owner" || cancellationLeader?.can_lead_training===true);
+  const canCancel = (s:SessionRow) => canCancelSessions && !s.cancelled_at && !s.completed_at && !s.tournament_completed_at && s.event_score_for == null && s.event_score_against == null;
   const { data: pilotParentClub } = isCashboxPilotClub(clubId) && !isSupportView
     ? await createAdminClient().from("pilot_parent_clubs")
       .select("name,admin_user_ids").eq("owner_club_id", clubId).maybeSingle()
@@ -546,7 +554,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       .eq("club_id", clubId),
     supabase
       .from("sessions")
-      .select("id, date, start_time, rsvp_deadline_minutes_before, notes, cancelled_at, cancellation_reason")
+      .select("id, date, start_time, rsvp_deadline_minutes_before, notes, cancelled_at, cancellation_reason, completed_at, tournament_completed_at, event_score_for, event_score_against")
       .eq("club_id", clubId)
       .gte("date", today)
       .order("date", { ascending: true })
@@ -554,7 +562,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       .maybeSingle<SessionRow>(),
     supabase
       .from("sessions")
-      .select("id, date, start_time, rsvp_deadline_minutes_before, notes, cancelled_at, cancellation_reason")
+      .select("id, date, start_time, rsvp_deadline_minutes_before, notes, cancelled_at, cancellation_reason, completed_at, tournament_completed_at, event_score_for, event_score_against")
       .eq("club_id", clubId)
       .order("date", { ascending: false })
       .limit(12),
@@ -614,7 +622,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   let upcomingHomeSessions: (SessionRow & { status: "in"|"out"|"open"; comment:string|null; presentCount:number; absentCount:number; participants: {id:number;name:string;comment:string|null;photoUrl:string|null;photoPositionX:number|null;photoPositionY:number|null;photoZoom:number|null}[]; absentPlayers:{id:number;name:string;reason:string|null;photoUrl:string|null;photoPositionX:number|null;photoPositionY:number|null;photoZoom:number|null}[] })[] = [];
   if (isHomeRsvpPilot && homeSessionRsvpEnabled && nextSession) {
     const {data: futureRows} = await supabase.from("sessions")
-      .select("id,date,start_time,notes,rsvp_deadline_minutes_before,cancelled_at,cancellation_reason")
+      .select("id,date,start_time,notes,rsvp_deadline_minutes_before,cancelled_at,cancellation_reason,completed_at,tournament_completed_at,event_score_for,event_score_against")
       .eq("club_id",clubId).gte("date",today).neq("id",nextSession.id)
       .order("date",{ascending:true}).order("start_time",{ascending:true}).limit(10);
     const future=(futureRows??[]) as SessionRow[];
@@ -1182,6 +1190,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
           nextSession.cancelled_at ? <CancelledSessionCard id={nextSession.id} date={nextSession.date} startTime={nextSession.start_time} reason={nextSession.cancellation_reason} locale={locale}/> : homeSessionRsvpEnabled ? (
             <NextSessionAttendanceCard
               sessionId={nextSession.id}
+              canCancelSession={canCancel(nextSession)}
               title={formatSessionTitle(nextSession.date, nextSession.start_time, locale)}
               text={
                 nextSession.notes?.trim()
@@ -1230,8 +1239,10 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
           />
         )}
 
+        {nextSession && !homeSessionRsvpEnabled && canCancel(nextSession) ? <CancelSessionButton id={nextSession.id} locale={locale} compact/> : null}
+
         {isHomeRsvpPilot && homeSessionRsvpEnabled && upcomingHomeSessions.length > 0 ? (
-          <UpcomingHomeAccordion items={upcomingHomeSessions.slice(0,2)} locale={locale} clubDeadline={rsvpDeadlineMinutesBefore} requireAbsenceReason={requireRsvpReasonOnAbsence} readOnly={isSupportView} supportViewLabel={supportViewLabel}/>
+          <UpcomingHomeAccordion items={upcomingHomeSessions.slice(0,2).map(s=>({...s,canCancelSession:canCancel(s)}))} locale={locale} clubDeadline={rsvpDeadlineMinutesBefore} requireAbsenceReason={requireRsvpReasonOnAbsence} readOnly={isSupportView} supportViewLabel={supportViewLabel}/>
         ) : null}
 
         {currentPlayerId || !isPowerUser ? (

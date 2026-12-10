@@ -20,7 +20,7 @@ import { formatDateOnly } from "@/lib/date-only";
 type SessionsPageProps = { searchParams?: Promise<{ success?: string }> };
 type Season = { id: number; name: string; start_date: string | null; end_date: string | null };
 type SessionType = "training" | "event";
-type SessionRow = { id: number; date: string; start_time: string | null; rsvp_deadline_minutes_before: number | null; notes: string | null; season_id: number | null; type: SessionType | null; event_kind: "event" | "match" | null; event_title: string | null; event_score_for: number | null; event_score_against: number | null; cancelled_at: string | null; cancellation_reason: string | null };
+type SessionRow = { id: number; date: string; start_time: string | null; rsvp_deadline_minutes_before: number | null; notes: string | null; season_id: number | null; type: SessionType | null; event_kind: "event" | "match" | null; event_title: string | null; event_score_for: number | null; event_score_against: number | null; cancelled_at: string | null; cancellation_reason: string | null; completed_at: string | null; tournament_completed_at: string | null };
 type ClubRow = { id: string; display_name: string | null; primary_color: string | null };
 type PresenceStatus = "in" | "out" | "open";
 
@@ -141,7 +141,7 @@ export default async function SessionsPage({ searchParams }: SessionsPageProps) 
   ] = await Promise.all([
     supabase.from("clubs").select("id, display_name, primary_color").eq("id", clubId).maybeSingle<ClubRow>(),
     supabase.from("seasons").select("id, name, start_date, end_date").eq("club_id", clubId).order("start_date", { ascending: false }),
-    supabase.from("sessions").select("id, date, start_time, rsvp_deadline_minutes_before, notes, season_id, type, event_kind, event_title, event_score_for, event_score_against, cancelled_at, cancellation_reason").eq("club_id", clubId).order("date", { ascending: false }),
+    supabase.from("sessions").select("id, date, start_time, rsvp_deadline_minutes_before, notes, season_id, type, event_kind, event_title, event_score_for, event_score_against, cancelled_at, cancellation_reason, completed_at, tournament_completed_at").eq("club_id", clubId).order("date", { ascending: false }),
     supabase.from("club_settings").select("rsvp_deadline_minutes_before, require_rsvp_reason_on_absence").eq("club_id", clubId).maybeSingle(),
   ]);
 
@@ -206,6 +206,7 @@ export default async function SessionsPage({ searchParams }: SessionsPageProps) 
     const isAdmin = auth.isPowerUser || membership?.role === "admin";
     const { data: leaderRecord } = viewPlayer?.id ? await supabase.from("players").select("can_lead_training").eq("id", viewPlayer.id).eq("club_id", clubId).maybeSingle() : { data: null };
     const canCreateTraining = !isSupportView && (isAdmin || leaderRecord?.can_lead_training === true);
+    const canCancelSessions = !isSupportView && !!membership && (membership.role === "admin" || membership.role === "owner" || leaderRecord?.can_lead_training === true);
     type PilotPerson={id:number;name:string|null;first_name:string|null;last_name:string|null;photo_path:string|null;photo_position_x:number|null;photo_position_y:number|null;photo_zoom:number|null};
     type PilotMember={session_id:number;player_id:number;players:PilotPerson|PilotPerson[]|null};
     type PilotReply={session_id:number;player_id:number;status:string;reason:string|null};
@@ -239,7 +240,7 @@ export default async function SessionsPage({ searchParams }: SessionsPageProps) 
     return <main className="min-h-screen bg-neutral-100"><section className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 sm:px-6">
       <PageHero eyebrow={locale === "de" ? "Übersicht" : "Overview"} title={locale === "de" ? "Termine" : "Sessions"} description={locale === "de" ? "Alle Trainings und Spiele auf einen Blick." : "All training sessions and matches."} primaryColorKey={club?.primary_color} backLabel={t("session.back")} backHref="/" compact/>
       {canCreateTraining ? <SessionAnnouncementPicker clubName={club?.display_name || "Dein Team"} sessions={sessions.filter(s => !s.cancelled_at && s.date >= todayIso && (s.type !== "event" || s.event_kind === "match")).sort(sortAscByDate).map(s => ({ id: s.id, date: s.date, startTime: s.start_time, title: s.event_kind === "match" ? (s.event_title || "Spiel") : "Training", kind: s.event_kind === "match" ? "match" as const : "training" as const }))} /> : null}
-      <PilotSessionsList locale={locale} isAdmin={isAdmin} canCreateTraining={canCreateTraining} readOnly={isSupportView} clubDeadline={clubDeadlineMinutes} requireAbsenceReason={requireAbsenceReason} sessions={sessions.map(s=>{
+      <PilotSessionsList locale={locale} isAdmin={isAdmin} canCreateTraining={canCreateTraining} canCancelSessions={canCancelSessions} readOnly={isSupportView} clubDeadline={clubDeadlineMinutes} requireAbsenceReason={requireAbsenceReason} sessions={sessions.map(s=>{
         const members=membersBySession.get(s.id) ?? [];
         const replies=repliesBySession.get(s.id) ?? [];
         const memberByPlayer=new Map(members.map(p=>[p.player_id,p]));

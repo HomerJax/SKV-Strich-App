@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import LateRsvpModal from "@/components/sessions/LateRsvpModal";
+import CancelSessionButton from "@/components/sessions/CancelSessionButton";
 import { getSessionDeadlineEpochMs } from "@/lib/session-rsvp-deadline";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import type { AppLocale } from "@/lib/i18n/config";
@@ -38,6 +39,7 @@ type NextSessionAttendanceCardProps = {
   readOnly?: boolean;
   supportViewLabel?: string | null;
   compact?: boolean;
+  canCancelSession?: boolean;
 };
 
 type AttendanceAvatarPlayer = { name: string; photoUrl: string | null; photoPositionX: number | null; photoPositionY: number | null; photoZoom: number | null };
@@ -131,6 +133,7 @@ export default function NextSessionAttendanceCard({
   readOnly = false,
   supportViewLabel = null,
   compact = false,
+  canCancelSession = false,
 }: NextSessionAttendanceCardProps) {
   const router = useRouter();
   const { locale, t } = useI18n();
@@ -504,6 +507,7 @@ export default function NextSessionAttendanceCard({
         onClose={() => setLatePenaltyMessage(null)}
       />
 
+      {canCancelSession && !readOnly ? <div className="mt-3 border-t border-slate-200 pt-3"><CancelSessionButton id={sessionId} locale={locale} compact/></div> : null}
       <div className="relative mt-3 flex justify-end">
         <Link href={href} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-slate-600 shadow-[0_8px_18px_rgba(15,23,42,0.05)] transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700">{t("session.openTraining")}<ArrowRight className="h-3.5 w-3.5" /></Link>
       </div>

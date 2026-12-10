@@ -26,6 +26,7 @@ import { useI18n } from "@/components/i18n/I18nProvider";
 type SessionDetailClientProps = {
   sessionId: number;
   announcementSlot?: React.ReactNode;
+  cancellationSlot?: React.ReactNode;
   initialSession: SessionRow;
   initialPlayers: Player[];
   initialPresentIds: number[];

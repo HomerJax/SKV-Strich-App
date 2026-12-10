@@ -270,9 +270,11 @@ export default async function SessionDetailPage({ params }: PageProps) {
 
   const personalWin = hasResult ? await getPersonalWin(supabase,clubId,player,sessionId) : null;
   const {locale}=await getServerI18n();
+  const canCancelSession = !isSupportView && (isAdminRole(membership.role) || membership.role === "owner" || canLeadTraining) && !session.completed_at && !session.tournament_completed_at && !hasResult && session.event_score_for == null && session.event_score_against == null && session.date >= new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const useCancellationInOverview = useGuidedTrainingAssistant && !isEvent;
   return (
     <HomePullToRefresh>
-      {!isSupportView && (isAdminRole(membership.role) || membership.role === "owner" || canLeadTraining) && !session.completed_at && !session.tournament_completed_at && !hasResult && session.event_score_for == null && session.event_score_against == null && session.date >= new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) ? <div className="mx-auto max-w-5xl px-4 pt-3"><CancelSessionButton id={sessionId} locale={locale}/></div>:null}
+      {canCancelSession && !useCancellationInOverview ? <div className="mx-auto max-w-5xl px-4 pt-3"><CancelSessionButton id={sessionId} locale={locale}/></div> : null}
       {personalWin && player ? <div className="mx-auto max-w-5xl px-4 pt-3"><PersonalWinnerCard sessionId={sessionId} playerId={player.id} locale={locale}/></div> : null}
       {(isPowerUser || isAdminRole(membership.role) || canLeadTraining) && !(useGuidedTrainingAssistant && session.type === "training") && (
         <div className="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 pt-3">
@@ -290,6 +292,7 @@ export default async function SessionDetailPage({ params }: PageProps) {
         }).format(new Date()) ? <ConfirmPlayedTrainingButton sessionId={sessionId} /> : null}
       <TrainingDetailComponent
       announcementSlot={null}
+      cancellationSlot={canCancelSession && useCancellationInOverview ? <CancelSessionButton id={sessionId} locale={locale} compact/> : null}
       sessionId={sessionId}
       initialSession={sessionForClient}
       initialPlayers={players}
