@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/components/i18n/I18nProvider";
 import Link from "next/link";
+import { INTRO_PRICING } from "@/lib/billing/pricing";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 type ProFeatureLockProps = {
@@ -44,7 +45,7 @@ export default function ProFeatureLock({
   featureList = [],
   compact = false,
 }: ProFeatureLockProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const resolvedTitle = title ?? t("pro.defaultTitle");
   const resolvedDescription = description ?? t("pro.defaultDescription");
 
@@ -82,7 +83,7 @@ export default function ProFeatureLock({
         </div>
       ) : null}
 
-      <p className="mt-3 text-xs font-semibold text-slate-600">49,99 € / Jahr · gesamtes Team / whole team</p>
+      <div className="mt-4 rounded-2xl border border-violet-200 bg-violet-50 p-3 text-violet-950"><div className="flex flex-wrap items-baseline gap-x-2"><span className="text-2xl font-black">{INTRO_PRICING.yearly.label}</span><span className="text-sm font-bold">{locale === "en" ? "/ year" : "/ Jahr"}</span></div><p className="mt-0.5 text-sm font-black">{locale === "en" ? "For the whole team, not per player." : "Für die ganze Mannschaft. Nicht pro Spieler."}</p></div>
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
         <Link
           href="/pro?source=feature_lock" data-track-event="pro_click_feature_lock"

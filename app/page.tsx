@@ -769,8 +769,7 @@ export default async function LandingPage({
               </div>
               <p className="relative mt-3 text-xs font-bold text-slate-600">{isEnglish ? "One subscription for the entire team" : "Ein PRO-Abo für die ganze Mannschaft"}</p>
             <div className="relative mt-4 flex flex-wrap items-end gap-4">
-                <div><span className="text-3xl font-black text-slate-950">{INTRO_PRICING.monthly.label}</span><span className="ml-1 text-sm font-bold text-slate-500">{INTRO_PRICING.monthly.suffix}</span></div>
-                <div className="text-sm font-bold text-violet-700">{isEnglish ? "or" : "oder"} {INTRO_PRICING.yearly.label} {INTRO_PRICING.yearly.suffix} · {isEnglish ? "save approx." : "ca."} {getAnnualSavingsPercent()}% {isEnglish ? "per year" : "sparen"}</div>
+                <div className="w-full rounded-2xl border border-violet-200 bg-white/90 p-4"><div className="flex flex-wrap items-baseline gap-x-2"><span className="text-4xl font-black tracking-tight text-violet-800">{INTRO_PRICING.yearly.label}</span><span className="text-base font-bold text-violet-800">{isEnglish ? "/ year" : "/ Jahr"}</span></div><p className="mt-1 text-base font-black text-slate-950">{isEnglish ? "For the entire team. One full year." : "Für die ganze Mannschaft. Ein ganzes Jahr."}</p><p className="mt-1 text-sm font-semibold text-slate-600">{isEnglish ? "Not per player." : "Nicht pro Spieler."} · {isEnglish ? "Save approx." : "Ca."} {getAnnualSavingsPercent()}% {isEnglish ? "vs. monthly" : "sparen"}</p><p className="mt-2 border-t border-violet-100 pt-2 text-sm text-slate-600">{isEnglish ? "Alternatively" : "Alternativ"} {INTRO_PRICING.monthly.label} {isEnglish ? "/ month for the whole team" : "/ Monat fürs gesamte Team"}</p></div>
               </div>
               <div className="relative mt-5 space-y-2">
                 {proHighlights.map((feature) => (

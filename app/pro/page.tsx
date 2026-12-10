@@ -175,11 +175,11 @@ export default async function ProPage({
             <h2 className="relative mt-2 text-2xl font-black">Mehr Tiefe für euer Team.</h2>
             <div className="relative mt-4 rounded-2xl border border-violet-300/15 bg-violet-300/[0.08] p-4">
               <div className="text-[10px] font-black uppercase tracking-[0.16em] text-amber-200">{INTRO_PRICING.badge}</div>
-              <div className="mt-2 flex flex-wrap items-end gap-x-5 gap-y-2">
-                <div><span className="text-3xl font-black">{INTRO_PRICING.monthly.label}</span><span className="ml-1 text-sm font-bold text-white/45">{INTRO_PRICING.monthly.suffix}</span></div>
-                <div className="text-sm font-black text-violet-200">{INTRO_PRICING.yearly.label} {INTRO_PRICING.yearly.suffix} · ca. {getAnnualSavingsPercent()}% günstiger</div>
-              </div>
-              <p className="mt-2 text-xs leading-5 text-white/45">Preis für das gesamte Team, nicht pro Spieler. Günstiger Startpreis für die ersten Teams. Für spätere Neukunden kann der Preis steigen.</p>
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2"><span className="text-4xl font-black tracking-tight">{INTRO_PRICING.yearly.label}</span><span className="text-base font-bold text-violet-200">{locale === "en" ? "/ year" : "/ Jahr"}</span></div>
+              <p className="mt-1 text-base font-black text-white">{locale === "en" ? "For the entire team. One full year." : "Für die ganze Mannschaft. Ein ganzes Jahr."}</p>
+              <p className="mt-1 text-sm font-semibold text-violet-200">{locale === "en" ? "Not per player." : "Nicht pro Spieler."} · {locale === "en" ? "Save approx." : "Ca."} {getAnnualSavingsPercent()}% {locale === "en" ? "vs. monthly" : "sparen"}</p>
+              <p className="mt-3 border-t border-white/15 pt-3 text-sm text-white/80">{locale === "en" ? "Alternatively" : "Alternativ"} {INTRO_PRICING.monthly.label} {locale === "en" ? "/ month for the whole team" : "/ Monat fürs gesamte Team"}</p>
+              <p className="mt-2 text-xs leading-5 text-white/60">{locale === "en" ? "Introductory price. Prices for future new customers may increase." : "Günstiger Startpreis für die ersten Teams. Für spätere Neukunden kann der Preis steigen."}</p>
             </div>
             <div className="relative mt-5 space-y-2">
               {PRO_HIGHLIGHTS.map((feature) => (
@@ -216,7 +216,7 @@ export default async function ProPage({
                         disabled={!monthlyConfigured}
                         className="inline-flex w-full items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-black text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        {monthlyConfigured ? `${INTRO_PRICING.monthly.label} monatlich` : `${INTRO_PRICING.monthly.label} · noch nicht live`}
+                        {monthlyConfigured ? `${INTRO_PRICING.monthly.label} / Monat · Team` : `${INTRO_PRICING.monthly.label} · noch nicht live`}
                       </button>
                     </form>
                     <form method="post" action="/api/billing/checkout">
@@ -225,7 +225,7 @@ export default async function ProPage({
                         disabled={!yearlyConfigured}
                         className="inline-flex w-full items-center justify-center rounded-xl bg-violet-500 px-4 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        {yearlyConfigured ? `${INTRO_PRICING.yearly.label} jährlich` : `${INTRO_PRICING.yearly.label} · noch nicht live`}
+                        {yearlyConfigured ? `${INTRO_PRICING.yearly.label} / Jahr · gesamtes Team` : `${INTRO_PRICING.yearly.label} · noch nicht live`}
                       </button>
                     </form>
                   </div>

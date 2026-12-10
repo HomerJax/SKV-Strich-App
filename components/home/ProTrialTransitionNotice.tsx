@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Check, Crown, X } from "lucide-react";
+import { INTRO_PRICING } from "@/lib/billing/pricing";
 import { useEffect, useState } from "react";
 
 export type ProTrialNoticePhase = "three_days" | "one_day" | "free";
@@ -137,7 +138,8 @@ export default function ProTrialTransitionNotice({
             )}
           </div>
 
-          <p className="mt-5 text-center text-[13px] font-semibold text-slate-700">
+          <div className="mt-5 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-center text-violet-950"><div className="flex flex-wrap items-baseline justify-center gap-x-2"><span className="text-3xl font-black">{INTRO_PRICING.yearly.label}</span><span className="text-sm font-bold">{locale === "en" ? "/ year" : "/ Jahr"}</span></div><p className="mt-1 text-sm font-black">{locale === "en" ? "For the entire team. Not per player." : "Für die ganze Mannschaft. Nicht pro Spieler."}</p></div>
+          <p className="mt-3 text-center text-[13px] font-semibold text-slate-700">
             {role === "admin" ? t.adminSponsor : t.sponsor}
           </p>
           {preview ? (

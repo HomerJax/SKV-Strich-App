@@ -1308,7 +1308,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
             <div className="min-w-0">
               <div className="text-[10px] font-black uppercase tracking-widest text-violet-700">strikr PRO</div>
               <div className="mt-1 text-sm font-black text-slate-950">{locale === "de" ? "Gönn deinem Team PRO!" : "Treat your team to PRO!"}</div>
-              <div className="mt-1 text-xs text-slate-600">{locale === "de" ? "49,99 € / Jahr fürs gesamte Team" : "€49.99 / year for the whole team"}</div>
+              <div className="mt-1 text-base font-black text-violet-800">{locale === "de" ? "49,99 € / Jahr" : "€49.99 / year"}</div><div className="text-xs font-bold text-slate-700">{locale === "de" ? "Für die ganze Mannschaft" : "For the whole team"}</div>
             </div>
             <span className="shrink-0 rounded-xl bg-violet-700 px-3 py-2 text-xs font-bold text-white">{locale === "de" ? "PRO buchen" : "Get PRO"} →</span>
           </Link>

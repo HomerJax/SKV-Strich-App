@@ -1883,6 +1883,7 @@ export default function SessionDetailClient(props: SessionDetailClientProps) {
             <p className="mt-3 rounded-xl bg-violet-50 p-3 text-sm font-bold text-violet-800">
               Du bleibst hier im Wizard. Dein Training bleibt unverändert.
             </p>
+            <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50 p-3 text-violet-950"><p className="text-2xl font-black">49,99 € <span className="text-sm">/ Jahr</span></p><p className="text-sm font-black">Für die ganze Mannschaft. Nicht pro Spieler.</p></div>
             <button type="button" onClick={() => setShowProInfo(false)}
               className="mt-5 min-h-12 w-full rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-slate-800">
               Verstanden · zurück zum Training
