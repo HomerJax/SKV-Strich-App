@@ -1,15 +1,17 @@
 "use client";
 import Link from "next/link";
+import CancelledSessionCard from "@/components/sessions/CancelledSessionCard";
 import {useState} from "react";
 import {ChevronDown} from "lucide-react";
 import NextSessionAttendanceCard from "@/components/home/NextSessionAttendanceCard";
 type Person={id:number;name:string;photoUrl:string|null;photoPositionX:number|null;photoPositionY:number|null;photoZoom:number|null};
-type Item={id:number;date:string;start_time:string|null;notes:string|null;rsvp_deadline_minutes_before:number|null;status:"in"|"out"|"open";comment:string|null;presentCount:number;absentCount:number;participants:(Person&{comment:string|null})[];absentPlayers:(Person&{reason:string|null})[]};
+type Item={cancelled_at?:string|null;cancellation_reason?:string|null;id:number;date:string;start_time:string|null;notes:string|null;rsvp_deadline_minutes_before:number|null;status:"in"|"out"|"open";comment:string|null;presentCount:number;absentCount:number;participants:(Person&{comment:string|null})[];absentPlayers:(Person&{reason:string|null})[]};
 export default function UpcomingHomeAccordion({items,locale,clubDeadline,requireAbsenceReason,readOnly,supportViewLabel}:{items:Item[];locale:"de"|"en";clubDeadline:number;requireAbsenceReason:boolean;readOnly:boolean;supportViewLabel:string|null}){
  const [openId,setOpenId]=useState<number|null>(null);
  return <section className="space-y-2">
  <h2 className="px-1 text-base font-bold text-slate-950">{locale==="de"?"Weitere Termine":"Upcoming sessions"}</h2>
  {items.map(s=>{
+ if(s.cancelled_at)return <CancelledSessionCard key={s.id} id={s.id} date={s.date} startTime={s.start_time} reason={s.cancellation_reason} locale={locale}/>;
  const open=openId===s.id;
  const date=new Date(s.date+"T12:00:00").toLocaleDateString(locale==="de"?"de-DE":"en-GB",{weekday:"short",day:"2-digit",month:"2-digit"});
  const status=s.status==="in"?(locale==="de"?"Zugesagt":"Going"):s.status==="out"?(locale==="de"?"Abgesagt":"Declined"):(locale==="de"?"Noch offen":"Not answered");

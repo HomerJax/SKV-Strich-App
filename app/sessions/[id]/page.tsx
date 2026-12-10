@@ -3,6 +3,8 @@ import { getPersonalWin } from "@/lib/share/personal-win";
 import { getServerI18n } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import CancelSessionButton from "@/components/sessions/CancelSessionButton";
+import CancelledSessionCard from "@/components/sessions/CancelledSessionCard";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireClub } from "@/lib/auth/guards";
@@ -70,7 +72,7 @@ type PageProps = { params: Promise<{ id: string }> };
 export default async function SessionDetailPage({ params }: PageProps) {
   const resolvedParams = await params;
   const sessionId = Number(resolvedParams.id);
-  const { clubId, membership, isPowerUser, player } = await requireClub();
+  const { clubId, membership, isPowerUser, player, isSupportView } = await requireClub();
   const supabase = await createClient();
   const mayReadIndividualStrength = isPowerUser || isAdminRole(membership.role);
   const playerQuery = mayReadIndividualStrength
@@ -114,7 +116,7 @@ export default async function SessionDetailPage({ params }: PageProps) {
       .maybeSingle(),
     supabase
       .from("sessions")
-      .select("id, date, notes, type, winner_photo_path, event_kind, event_title, event_score_for, event_score_against, event_report, event_photo_path, start_time, rsvp_deadline_minutes_before, series_id, series_index, club_id, session_mode, tournament_team_count, tournament_match_minutes, tournament_winner_team_id, tournament_completed_at, completed_at")
+      .select("id, date, notes, type, winner_photo_path, event_kind, event_title, event_score_for, event_score_against, event_report, event_photo_path, start_time, rsvp_deadline_minutes_before, series_id, series_index, club_id, session_mode, tournament_team_count, tournament_match_minutes, tournament_winner_team_id, tournament_completed_at, completed_at, cancelled_at, cancellation_reason")
       .eq("id", sessionId)
       .eq("club_id", clubId)
       .single(),
@@ -149,7 +151,11 @@ export default async function SessionDetailPage({ params }: PageProps) {
   const useFieldView = featureFlags.use_field_view === true;
   const homeSessionRsvpEnabled = featureFlags.home_session_rsvp === true;
   const sessionTypesEnabled = featureFlags.session_types === true;
-  const session = sessionData as SessionRow & { completed_at: string | null };
+  const session = sessionData as SessionRow & { completed_at: string | null; cancelled_at: string | null; cancellation_reason: string | null };
+  if (session.cancelled_at) {
+    const {locale}=await getServerI18n();
+    return <main className="mx-auto max-w-5xl px-4 py-6"><CancelledSessionCard id={sessionId} date={session.date} startTime={session.start_time} reason={session.cancellation_reason} locale={locale} detail/></main>;
+  }
 
   const clubSettings: ClubSettings = {
     ...DEFAULT_CLUB_SETTINGS,
@@ -266,6 +272,7 @@ export default async function SessionDetailPage({ params }: PageProps) {
   const {locale}=await getServerI18n();
   return (
     <HomePullToRefresh>
+      {!isSupportView && (isAdminRole(membership.role) || membership.role === "owner" || canLeadTraining) && !session.completed_at && !session.tournament_completed_at && !hasResult && session.event_score_for == null && session.event_score_against == null && session.date >= new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) ? <div className="mx-auto max-w-5xl px-4 pt-3"><CancelSessionButton id={sessionId} locale={locale}/></div>:null}
       {personalWin && player ? <div className="mx-auto max-w-5xl px-4 pt-3"><PersonalWinnerCard sessionId={sessionId} playerId={player.id} locale={locale}/></div> : null}
       {(isPowerUser || isAdminRole(membership.role) || canLeadTraining) && !(useGuidedTrainingAssistant && session.type === "training") && (
         <div className="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 pt-3">

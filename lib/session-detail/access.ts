@@ -18,6 +18,7 @@ export type SessionRow = {
   tournament_winner_team_id: number | null;
   tournament_completed_at: string | null;
   club_id: string;
+  cancelled_at: string | null;
 };
 
 type SessionAccessMembership = {
@@ -82,7 +83,7 @@ export async function requireSessionAccess(sessionId: number) {
 
   const { data: sessionData, error: sessionError } = await userSupabase
     .from("sessions")
-    .select("id, date, notes, type, winner_photo_path, start_time, rsvp_deadline_minutes_before, session_mode, tournament_team_count, tournament_match_minutes, tournament_winner_team_id, tournament_completed_at, club_id")
+    .select("id, date, notes, type, winner_photo_path, start_time, rsvp_deadline_minutes_before, session_mode, tournament_team_count, tournament_match_minutes, tournament_winner_team_id, tournament_completed_at, club_id, cancelled_at")
     .eq("id", sessionId)
     .eq("club_id", ctx.activeClubId)
     .maybeSingle();
@@ -94,6 +95,8 @@ export async function requireSessionAccess(sessionId: number) {
   if (!sessionData) {
     return { error: "Session nicht gefunden.", status: 404 as const };
   }
+
+  if (sessionData.cancelled_at) return { error: "Dieser Termin wurde abgesagt.", status: 409 as const };
 
   const adminSupabase = createServiceRoleClient();
 

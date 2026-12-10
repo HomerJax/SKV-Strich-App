@@ -12,6 +12,7 @@ type SessionScheduleRow = {
   start_time: string | null;
   series_id: string | null;
   winner_photo_path: string | null;
+  cancelled_at: string | null;
 };
 
 function isDate(value: string) {
@@ -52,9 +53,9 @@ async function getTargetSessions(params: {
 
   let query = admin
     .from("sessions")
-    .select("id,date,start_time,series_id,winner_photo_path")
+    .select("id,date,start_time,series_id,winner_photo_path,cancelled_at")
     .eq("club_id", clubId)
-    .eq("series_id", current.series_id!)
+    .eq("series_id", current.series_id!).is("cancelled_at",null)
     .order("date", { ascending: true });
 
   if (scope === "future") {
@@ -81,7 +82,7 @@ async function requireAdminSession(sessionId: number) {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("sessions")
-    .select("id,date,start_time,series_id,winner_photo_path")
+    .select("id,date,start_time,series_id,winner_photo_path,cancelled_at")
     .eq("id", sessionId)
     .eq("club_id", ctx.clubId)
     .maybeSingle<SessionScheduleRow>();
@@ -94,6 +95,7 @@ async function requireAdminSession(sessionId: number) {
     return { error: t("scheduleApi.notFound"), status: 404 as const };
   }
 
+  if(data.cancelled_at) return {error:"Termin wurde abgesagt.",status:409 as const};
   return { ctx, admin, session: data };
 }
 
