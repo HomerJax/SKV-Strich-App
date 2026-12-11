@@ -27,11 +27,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getServerI18n();
   const isEnglish = locale === "en";
   const title = isEnglish
-    ? "strikr – Football training app and balanced teams"
-    : "strikr – Fußball-Trainings-App und faire Teams";
+    ? "strikr – Team & Training"
+    : "strikr – Team & Training";
   const description = isEnglish
-    ? "Organize attendance, create balanced teams, record results and follow standings and stats with strikr — for recreational football teams, with no league required."
-    : "Trainings organisieren, Zusagen sammeln, faire Teams bilden und Ergebnisse festhalten: strikr ist die Fußball-App für Hobby- und Freizeitteams – ganz ohne Ligabetrieb.";
+    ? "Organize training, build balanced teams, play your own league and celebrate your highlights. More than team management — for recreational teams across sports."
+    : "Organisiert euer Training. Spielt eure eigene Liga. Feiert eure Highlights. Mehr als nur Mannschaftsorganisation – für Freizeitteams jeder Sportart.";
   return {
     title,
     description,
