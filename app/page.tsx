@@ -387,7 +387,7 @@ export default async function LandingPage({
               <Link
                 href="/login"
                 data-analytics-event="landing_login_click"
-                className="inline-flex rounded-full px-2 py-2 text-xs font-bold text-white/75 transition hover:text-white sm:px-4"
+                className="hidden rounded-full px-2 py-2 text-xs font-bold text-white/75 transition hover:text-white sm:inline-flex sm:px-4"
               >
                 Login
               </Link>

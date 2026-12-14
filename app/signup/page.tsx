@@ -1,10 +1,14 @@
 import SignupForm from "./SignupForm";
+import { normalizeCampaign } from "@/lib/analytics/campaign";
 
 type SignupPageProps = {
   searchParams?: Promise<{
     email?: string;
     error?: string;
     next?: string;
+    utm_source?: string | string[];
+    utm_medium?: string | string[];
+    utm_campaign?: string | string[];
   }>;
 };
 
@@ -19,6 +23,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
       initialEmail={email}
       initialError={error}
       initialNext={next}
+      initialCampaign={normalizeCampaign(resolvedSearchParams ?? {})}
     />
   );
 }

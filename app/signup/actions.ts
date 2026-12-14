@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { recordGrowthEvent } from "@/lib/analytics/growth-funnel";
+import { recordGrowthEvent, recordCampaignRegistration } from "@/lib/analytics/growth-funnel";
+import { CAMPAIGN_KEYS, normalizeCampaign } from "@/lib/analytics/campaign";
 import { hasNewAuthIdentity } from "@/lib/analytics/growth-funnel-guards";
 
 export type SignupState = {
@@ -71,6 +72,7 @@ export async function signupAction(
   // avoid account enumeration; do not count that as a new registration.
   if (hasNewAuthIdentity(signUpData.user.identities)) {
     await recordGrowthEvent("registration_completed");
+    await recordCampaignRegistration(normalizeCampaign(Object.fromEntries(CAMPAIGN_KEYS.map(key => [key, formData.get(key)]))));
   }
 
   try {
