@@ -1,3 +1,4 @@
+import { getSeasonYearLabel } from "@/lib/seasons/year-label";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -94,6 +95,14 @@ export async function GET() {
     );
   }
 
+  const seasonYears = new Map<string,string|null>();
+  await Promise.all(rows.filter(row=>row.type==="badge_unlocked" && row.club_id).map(async row=>{
+    const payload=row.payload as {seasonRef?:string}|null;
+    const match=/^season:(\d+)$/.exec(payload?.seasonRef??"");
+    if(!match)return;
+    const {data}=await supabase.from("seasons").select("start_date,end_date").eq("club_id",row.club_id!).eq("id",Number(match[1])).maybeSingle();
+    if(data)seasonYears.set(String(row.id),getSeasonYearLabel(data.start_date,data.end_date));
+  }));
   const notifications = rows.map((notification) => {
     const clubName = notification.club_id
       ? clubNameById.get(notification.club_id) ?? null
@@ -107,6 +116,7 @@ export async function GET() {
     return {
       ...notification,
       body,
+      payload: seasonYears.has(String(notification.id)) ? {...(notification.payload as Record<string,unknown>),seasonYear:seasonYears.get(String(notification.id))} : notification.payload,
       cta_href: buildClubAwareHref(notification.club_id, notification.cta_href),
     };
   });
