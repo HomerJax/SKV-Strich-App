@@ -1,5 +1,6 @@
 "use client";
 
+import BadgeUnlockMoment from "@/components/badges/BadgeUnlockMoment";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import MvpShareImage from "@/components/share/mvp-share/MvpShareImage";
@@ -29,6 +30,9 @@ type BadgeUpgrade = {
 };
 
 type NotificationPayload = {
+  badgeKey?: string;
+  seasonYear?: string | null;
+  scope?: string;
   sessionId?: number;
   clubName?: string;
   clubLogoUrl?: string | null;
@@ -466,6 +470,11 @@ export function NotificationToastCenter() {
 
   if (loading || visibleNotifications.length === 0) {
     return null;
+  }
+
+  const badgeNotification = visibleNotifications[0];
+  if (badgeNotification.type === "badge_unlocked" && badgeNotification.payload?.scope === "season" && badgeNotification.payload.badgeKey) {
+    return <BadgeUnlockMoment key={badgeNotification.id} badgeKey={badgeNotification.payload.badgeKey} title={badgeNotification.title} description={badgeNotification.body} seasonYear={badgeNotification.payload.seasonYear ?? null} remaining={queuedCount} onClose={() => void dismissNotification(badgeNotification.id)} onView={() => void handleCta(badgeNotification)} />;
   }
 
   return (
