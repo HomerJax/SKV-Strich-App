@@ -96,6 +96,7 @@ export default async function TeamFeedPage() {
                       </div>
                     </div>
                   </Link>
+                  {(item.badgeKeys?.length??0)>1&&<div className="flex flex-wrap gap-2 px-4 pb-2">{item.badgeKeys?.map((key,i)=><AchievementBadgeVisual key={key+":"+i} badgeKey={key} size="lg" interactive={false}/>)}</div>}
                   <TeamFeedComments feedId={item.id}/>
                   </div>
                 );
