@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getTeamFeedItems } from "@/lib/team-feed";
 import { getServerI18n } from "@/lib/i18n/server";
 import type { AppLocale } from "@/lib/i18n/config";
+import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
 import TeamFeedComments from "@/components/team-feed/TeamFeedComments";
 
 export const dynamic = "force-dynamic";
@@ -80,7 +81,7 @@ export default async function TeamFeedPage() {
                           : "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600"
                       }
                     >
-                      <Icon className="h-5 w-5" />
+                      {item.kind==="badge"&&item.badgeKey?<AchievementBadgeVisual badgeKey={item.badgeKey} size="lg" interactive={false}/>:<Icon className="h-5 w-5" />}
                     </div>
 
                     <div className="min-w-0 flex-1">
