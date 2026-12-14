@@ -27,8 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getServerI18n();
   const isEnglish = locale === "en";
   const title = isEnglish
-    ? "strikr – Team & Training"
-    : "strikr – Team & Training";
+    ? "strikr – Team management, training & your own league"
+    : "strikr – Training organisieren, faire Teams & Mannschaftskasse";
   const description = isEnglish
     ? "Organize training, build balanced teams, play your own league and celebrate your highlights. More than team management — for recreational teams across sports."
     : "Organisiert euer Training. Spielt eure eigene Liga. Feiert eure Highlights. Mehr als nur Mannschaftsorganisation – für Freizeitteams jeder Sportart.";
@@ -293,6 +293,9 @@ export default async function LandingPage({
     if (typeof value === "string" && /^[a-zA-Z0-9._-]{1,120}$/.test(value)) campaign.set(key,value);
   }
   const demoHref = campaign.size ? `/demo?${campaign.toString()}` : "/demo";
+  const signupParams = new URLSearchParams({ next: "/club-setup" });
+  campaign.forEach((value, key) => signupParams.set(key, value));
+  const signupHref = `/signup?${signupParams.toString()}`;
   const code = typeof params.code === "string" ? params.code : "";
 
   if (code) {
@@ -311,7 +314,7 @@ export default async function LandingPage({
   if (user) redirect("/home");
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#04070d] text-white">
+    <main className="min-h-screen overflow-hidden bg-[#04070d] pb-20 text-white md:pb-0">
       <RecoveryLandingRedirect />
       <NativeAppEntryRedirect />
       <LandingPageTracker />
@@ -384,7 +387,7 @@ export default async function LandingPage({
               <Link
                 href="/login"
                 data-analytics-event="landing_login_click"
-                className="hidden rounded-full px-4 py-2 text-xs font-bold text-white/60 transition hover:text-white sm:inline-flex"
+                className="inline-flex rounded-full px-2 py-2 text-xs font-bold text-white/75 transition hover:text-white sm:px-4"
               >
                 Login
               </Link>
@@ -415,7 +418,7 @@ export default async function LandingPage({
 
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-gradient-to-r from-cyan-300/[0.09] to-violet-400/[0.08] px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-100 shadow-[0_0_38px_rgba(34,211,238,0.13)]">
               <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_16px_rgba(103,232,249,1)]" />
-              {isEnglish ? "For recreational football teams" : "Für AH-, Hobby- & Freizeitkicker"}
+              {isEnglish ? "For amateur and recreational teams" : "Für AH-, Amateur- & Freizeitteams"}
             </div>
 
             <h1 className="mt-4 text-[2.7rem] font-black leading-[0.98] tracking-[-0.06em] text-white sm:mt-7 sm:text-7xl lg:text-[5.6rem]">
@@ -425,50 +428,58 @@ export default async function LandingPage({
               </span>
             </h1>
 
-            <p className="mx-auto mt-4 max-w-2xl text-sm font-medium leading-6 text-white/75 sm:mt-6 sm:text-lg sm:leading-8">
-              {isEnglish
-                ? "Attendance, balanced teams and your own standings. Turn your weekly kick into a season of personal records and team moments — without a formal league."
-                : "Zusagen organisieren. Faire Teams bilden. Um Siege kämpfen. Macht aus eurem wöchentlichen Kick eine eigene Saison mit Tabelle, Rekorden und echten Team-Momenten – ganz ohne Ligabetrieb."}
+            <p className="mx-auto mt-4 max-w-xl text-sm font-semibold leading-6 text-white/85 sm:mt-6 sm:text-lg">
+              {isEnglish ? "Less admin. More competition. More team spirit." : "Weniger Organisation. Mehr Wettbewerb. Mehr Teamgefühl."}
             </p>
-
-            <div id="download" className="mx-auto mt-5 max-w-md scroll-mt-6 rounded-2xl border border-cyan-300/25 bg-cyan-300/[0.06] px-3 py-3 sm:mt-7">
-              <p className="mb-1 text-sm font-black text-white">{isEnglish ? "Download strikr for free" : "Jetzt strikr kostenlos herunterladen"}</p>
-              <StoreButtons isEnglish={isEnglish} hero />
-              <p className="mt-1 text-[11px] font-semibold text-white/65">{isEnglish ? "iPhone & Android · also available on the web" : "iPhone & Android · auch im Browser nutzbar"}</p>
+            <div className="mx-auto mt-4 grid max-w-lg grid-cols-2 gap-2 text-left sm:mt-6">
+              {(isEnglish ? [
+                { icon: Users, text: "Training & attendance" },
+                { icon: Sparkles, text: "Balanced teams in one tap" },
+                { icon: Trophy, text: "Your league & player stats" },
+                { icon: Wallet, text: "Team cashbox & beer stats" },
+              ] : [
+                { icon: Users, text: "Training & Zusagen" },
+                { icon: Sparkles, text: "Faire Teams per Klick" },
+                { icon: Trophy, text: "Eigene Liga & Spielerstatistik" },
+                { icon: Wallet, text: "Mannschaftskasse & Bierstatistik" },
+              ]).map(({ icon: Icon, text }) => (
+                <div key={text} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2.5 text-xs font-semibold text-white/90 sm:px-4 sm:text-sm">
+                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-cyan-300" /><span>{text}</span>
+                </div>
+              ))}
             </div>
-            <div className="mt-3 flex flex-col items-stretch justify-center gap-2 sm:mt-5 sm:flex-row sm:items-center">
-              <Link
-                href={demoHref}
-                data-analytics-event="landing_demo_click"
-                className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_0_42px_rgba(103,232,249,0.15)] transition hover:-translate-y-0.5 hover:bg-cyan-50"
-              >
-                {isEnglish ? "Try the live demo" : "Live-Demo ausprobieren"}
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                href="/signup?next=%2Fclub-setup"
-                data-analytics-event="landing_signup_cta_click"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-violet-300/20 bg-gradient-to-r from-white/[0.065] to-violet-400/[0.07] px-6 py-3 text-sm font-black text-white backdrop-blur-md transition hover:bg-white/10"
-              >
-                {isEnglish ? "Start a team on the web" : "Team im Browser starten"}
-              </Link>
+            <div id="download" data-landing-hero-start className="mx-auto mt-5 max-w-md scroll-mt-6">
+              <a href={signupHref} data-start-team="hero" data-analytics-event="landing_hero_start_web_click"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-base font-black text-slate-950 shadow-[0_0_32px_rgba(103,232,249,0.2)] transition hover:bg-cyan-50">
+                {isEnglish ? "Get started for free" : "Kostenlos loslegen"} <ArrowRight className="h-4 w-4" />
+              </a>
+              <p className="mt-2 text-xs font-semibold leading-5 text-white/75">
+                {trialEnabled ? (isEnglish ? "28 days of PRO free · No card · No automatic subscription" : "28 Tage PRO kostenlos · Keine Kreditkarte · Kein automatisches Abo") : (isEnglish ? "Start with Free · No subscription required" : "Kostenlos starten · Kein Abo nötig")}
+              </p>
+              <div className="mt-3"><StoreButtons isEnglish={isEnglish} hero /></div>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Link href={demoHref} data-analytics-event="landing_hero_demo_click" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-cyan-300/40 px-3 py-2 text-sm font-bold text-cyan-100 hover:bg-cyan-300/10">
+                  {isEnglish ? "Try without sign-up" : "Ohne Anmeldung ausprobieren"} <ArrowRight className="h-3.5 w-3.5 shrink-0"/>
+                </Link>
+                <Link href={signupHref} data-analytics-event="landing_hero_signup_web_click" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 px-3 py-2 text-sm font-bold text-white/85 hover:bg-white/10">
+                  {isEnglish ? "Start in browser" : "Team im Browser starten"}
+                </Link>
+              </div>
             </div>
-
-            <p className="mt-3 text-xs font-semibold text-white/60 sm:mt-4">
-              {trialEnabled
-                ? (isEnglish
-                    ? "Demo without sign-up · 28 days of PRO for new teams · No card or subscription"
-                    : "Demo ohne Anmeldung · Neue Teams: 28 Tage PRO · Ohne Kreditkarte oder Abo")
-                : (isEnglish
-                    ? "Demo without sign-up · Free plan available · For recreational teams"
-                    : "Demo ohne Anmeldung · Free-Tarif verfügbar · Für Hobby- und Freizeitteams")}
-            </p>
+            <p className="mt-4 text-xs font-bold text-white/65">{isEnglish ? "Built from real team training. Free to start." : "Aus dem echten Trainingsalltag entwickelt. Kostenlos starten."}</p>
+            <a href="#pricing" data-analytics-event="landing_hero_pricing_click" className="mt-2 inline-flex text-xs font-semibold text-cyan-200 underline underline-offset-4">
+              {isEnglish ? `PRO: ${INTRO_PRICING.yearly.label}/year for the whole team` : `PRO: ${INTRO_PRICING.yearly.label}/Jahr fürs ganze Team`}
+            </a>
             <a href="#features" className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-cyan-200/85 underline decoration-cyan-300/30 underline-offset-4 transition hover:text-white">
               {isEnglish ? "Explore all features ↓" : "Alle Funktionen entdecken ↓"}
             </a>
           </div>
 
-          <p className="mt-8 text-center text-xs font-bold uppercase tracking-widest text-white/60">{isEnglish ? "Illustrative product preview" : "Illustrative Beispielansicht"}</p>
+          <div className="mx-auto mt-8 max-w-2xl text-center">
+            <h2 className="text-xl font-black tracking-tight sm:text-3xl">{isEnglish ? "One session. A whole season of memories." : "Ein Trainingskick. Eine ganze Saison voller Momente."}</h2>
+            <p className="mt-2 text-sm text-white/65">{isEnglish ? "See how attendance, balanced teams, results and standings work together." : "Zusagen, Teams einteilen, Ergebnis speichern – und eure Tabelle aktualisiert sich."}</p>
+            <p className="mt-3 text-xs font-bold uppercase tracking-widest text-white/60">{isEnglish ? "Illustrative product preview" : "Beispielansicht"}</p>
+          </div>
           <ProductStage isEnglish={isEnglish} />
         </div>
       </section>
@@ -582,6 +593,22 @@ export default async function LandingPage({
         </div>
       </section>
 
+      <section id="third-half" className="bg-[#0a131e] py-12 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <p className="text-xs font-black uppercase tracking-widest text-cyan-300">{isEnglish ? "Beyond the pitch" : "Die dritte Halbzeit"}</p>
+          <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{isEnglish ? "Your team cashbox, organized." : "Mannschaftskasse ohne Zettelwirtschaft."}</h2>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">{(isEnglish ? [
+            {icon:Wallet,title:"Team cashbox",text:"Manage contributions, penalties and open items — independently of training."},
+            {icon:Beer,title:"Beer cashbox",text:"Record drinks, support cash, PayPal or card payments and see your team’s beer stats."},
+            {icon:CircleDot,title:"Fun wheel",text:"A playful extra for the dressing room."}
+          ] : [
+            {icon:Wallet,title:"Mannschaftskasse",text:"Beiträge, Strafen und offene Posten zentral verwalten – unabhängig vom Trainingsbetrieb."},
+            {icon:Beer,title:"Bierkasse",text:"Bier erfassen, bar, per PayPal oder Karte bezahlen und die Bierstatistik im Blick behalten."},
+            {icon:CircleDot,title:"Glücksrad",text:"Ein bisschen zusätzlicher Kabinenspaß."}
+          ]).map(({icon:Icon,title,text})=><div key={title} className="rounded-2xl border border-white/10 bg-white/5 p-4"><Icon className="h-6 w-6 text-cyan-300"/><h3 className="mt-3 font-black">{title}</h3><p className="mt-1 text-sm leading-6 text-white/65">{text}</p></div>)}</div>
+          <Link href={demoHref} data-analytics-event="landing_cashbox_demo_click" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 underline underline-offset-4">{isEnglish ? "Explore in the demo" : "Mannschaftskasse ausprobieren"} <ArrowRight className="h-4 w-4"/></Link>
+        </div>
+      </section>
       <section id="feature-stats" className="relative scroll-mt-8 overflow-hidden bg-[#f5f7fa] py-16 text-slate-950 sm:py-24">
         <div className="pointer-events-none absolute -left-24 top-0 h-80 w-80 rounded-full bg-cyan-300/30 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-violet-300/35 blur-3xl" />
@@ -642,22 +669,113 @@ export default async function LandingPage({
           </div>
         </div>
       </section>
-      <section id="third-half" className="bg-[#0a131e] py-12 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-black uppercase tracking-widest text-cyan-300">{isEnglish ? "Beyond the pitch" : "Die dritte Halbzeit"}</p>
-          <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{isEnglish ? "The team stays together." : "Auch nach dem Abpfiff zählt das Team."}</h2>
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">{(isEnglish ? [
-            {icon:Wallet,title:"Team cashbox",text:"Keep contributions, penalties and open items organized."},
-            {icon:Beer,title:"Beer cashbox",text:"Keep the team’s separate beer tab organized."},
-            {icon:CircleDot,title:"Fun wheel",text:"A playful extra for the dressing room."}
-          ] : [
-            {icon:Wallet,title:"Mannschaftskasse",text:"Beiträge, Strafen und offene Posten übersichtlich verwalten."},
-            {icon:Beer,title:"Bierkasse",text:"Eure separate Bierkasse im Blick behalten."},
-            {icon:CircleDot,title:"Glücksrad",text:"Ein bisschen zusätzlicher Kabinenspaß."}
-          ]).map(({icon:Icon,title,text})=><div key={title} className="rounded-2xl border border-white/10 bg-white/5 p-4"><Icon className="h-6 w-6 text-cyan-300"/><h3 className="mt-3 font-black">{title}</h3><p className="mt-1 text-sm leading-6 text-white/65">{text}</p></div>)}</div>
-          <Link href={demoHref} data-analytics-event="landing_cashbox_demo_click" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 underline underline-offset-4">{isEnglish ? "Explore in the demo" : "In der Demo entdecken"} <ArrowRight className="h-4 w-4"/></Link>
+      <section className="border-y border-white/10 bg-[#081522] py-10 sm:py-14">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6">
+          <div className="text-xs font-black uppercase tracking-widest text-cyan-300">{isEnglish ? "Your team. Your choice." : "Euer Team. Eure Entscheidung."}</div>
+          <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{isEnglish ? "Already using a team app?" : "Ihr nutzt bereits SpielerPlus oder Spond?"}</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-white/75 sm:text-base">{isEnglish ? "Keep your existing team app or organize everything in strikr. Start with balanced teams, your own standings or the cashbox — use what your team needs." : "Kein Problem. Nutzt eure bisherige App weiter oder organisiert alles in strikr. Startet einfach mit fairen Teams, eurer eigenen Tabelle oder der Mannschaftskasse – genau so, wie es zu euch passt."}</p>
+          <p className="mt-3 font-bold text-cyan-100">{isEnglish ? "Keep playing as before. Make more of every session." : "Ihr spielt wie bisher. Macht mehr aus eurem Training."}</p>
+          <Link href={demoHref} data-analytics-event="landing_existing_app_demo_click" className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-black text-slate-950">{isEnglish ? "Explore the live demo" : "Einfach ausprobieren"} <ArrowRight className="h-4 w-4"/></Link>
         </div>
       </section>
+      <section id="pricing" className="bg-[#f5f7fa] py-16 text-slate-950 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl text-center">
+            <div className="text-[10px] font-black uppercase tracking-[0.22em] text-violet-600">{isEnglish ? "Free or PRO" : "Free oder PRO"}</div>
+            <h2 className="mt-3 text-3xl font-black tracking-[-0.045em] sm:text-5xl">
+              {isEnglish ? "Start for free. Get more depth when you need it." : "Kostenlos anfangen. Mehr Tiefe, wenn ihr sie braucht."}
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
+              {isEnglish ? "Free gives your team the essentials. PRO adds flexibility, history, career stats and deeper insights." : "Free bleibt ein echtes Team-Produkt. PRO schaltet vor allem mehr Flexibilität, Historie, Karriere-Stats und tiefere Auswertungen frei."}
+            </p>
+            {trialEnabled ? (
+              <p className="mx-auto mt-5 max-w-2xl rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-900">
+                {isEnglish
+                  ? "New teams get 28 days of PRO at no cost. No credit card or automatic subscription. Afterwards you can keep playing on Free."
+                  : "Neue Teams testen 28 Tage alle PRO-Funktionen kostenlos. Ohne Kreditkarte, ohne automatisches Abo. Danach könnt ihr Free dauerhaft weiternutzen."}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="mt-10 grid gap-4 lg:grid-cols-2">
+            <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+              <div className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">FREE</div>
+              <h3 className="mt-4 text-2xl font-black">{isEnglish ? "Everything for your next session." : "Alles für euren Trainingsabend."}</h3>
+              <p className="mt-3 text-3xl font-black">0 € <span className="text-sm font-bold text-slate-500">{isEnglish ? "per team" : "pro Team"}</span></p>
+              <div className="mt-5 space-y-2">
+                {freeHighlights.map((feature) => (
+                  <div key={feature} className="flex gap-3 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700">
+                    <span className="font-black text-emerald-600">✓</span><span>{feature}</span>
+                  </div>
+                ))}
+              </div>
+              <Link href={signupHref} data-analytics-event="landing_pricing_free_signup_click" className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-black text-white">
+                {isEnglish ? "Start your team for free" : "Team kostenlos starten"}
+              </Link>
+            </div>
+
+            <div className="relative overflow-hidden rounded-[30px] border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-cyan-50 p-6 shadow-sm sm:p-7">
+              <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-violet-300/30 blur-3xl" />
+              <div className="relative inline-flex rounded-full bg-violet-700 px-3 py-1 text-xs font-black text-white">PRO</div>
+              <div className="relative mt-4 flex flex-wrap items-end gap-x-3 gap-y-1">
+                <h3 className="text-2xl font-black">{isEnglish ? "For teams ready for more." : "Für Teams, die mehr draus machen."}</h3>
+                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-amber-800">{INTRO_PRICING.badge}</span>
+              </div>
+              <p className="relative mt-3 text-xs font-bold text-slate-600">{isEnglish ? "One subscription for the entire team" : "Ein PRO-Abo für die ganze Mannschaft"}</p>
+            <div className="relative mt-4 flex flex-wrap items-end gap-4">
+                <div className="w-full rounded-2xl border border-violet-200 bg-white/90 p-4"><div className="flex flex-wrap items-baseline gap-x-2"><span className="text-4xl font-black tracking-tight text-violet-800">{INTRO_PRICING.yearly.label}</span><span className="text-base font-bold text-violet-800">{isEnglish ? "/ year" : "/ Jahr"}</span></div><p className="mt-1 text-base font-black text-slate-950">{isEnglish ? "For the entire team. One full year." : "Für die ganze Mannschaft. Ein ganzes Jahr."}</p><p className="mt-1 text-sm font-semibold text-slate-600">{isEnglish ? "Not per player." : "Nicht pro Spieler."} · {isEnglish ? "Save approx." : "Ca."} {getAnnualSavingsPercent()}% {isEnglish ? "vs. monthly" : "sparen"}</p><p className="mt-2 border-t border-violet-100 pt-2 text-sm text-slate-600">{isEnglish ? "Alternatively" : "Alternativ"} {INTRO_PRICING.monthly.label} {isEnglish ? "/ month for the whole team" : "/ Monat fürs gesamte Team"}</p></div>
+              </div>
+              <div className="relative mt-5 space-y-2">
+                {proHighlights.map((feature) => (
+                  <div key={feature} className="flex gap-3 rounded-2xl bg-white/80 px-3 py-2.5 text-sm font-semibold text-slate-700">
+                    <span className="font-black text-violet-600">✓</span><span>{feature}</span>
+                  </div>
+                ))}
+              </div>
+              {trialEnabled ? (
+                <p className="relative mt-5 text-center text-sm font-bold text-violet-800">
+                  {isEnglish ? "New teams: 28 days of PRO for free, then Free unless you upgrade." : "Neue Teams: 28 Tage PRO kostenlos testen, danach Free ohne Abo-Zwang."}
+                </p>
+              ) : null}
+              <Link href={trialEnabled ? signupHref : "/pro"} data-analytics-event={trialEnabled ? "landing_pricing_pro_signup_click" : "landing_pro_click"} className="relative mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-violet-700 px-5 py-3.5 text-sm font-black text-white transition hover:bg-violet-800">
+                {trialEnabled
+                  ? (isEnglish ? "Try PRO free for 28 days" : "28 Tage PRO kostenlos testen")
+                  : (isEnglish ? "Explore PRO" : "PRO ansehen")} <ArrowRight className="h-4 w-4" />
+              </Link>
+              {trialEnabled ? (
+                <Link href="/pro" data-analytics-event="landing_pro_click" className="relative mt-3 block text-center text-xs font-bold text-violet-800 underline underline-offset-2">
+                  {isEnglish ? "Compare Free and PRO" : "Free und PRO vergleichen"}
+                </Link>
+              ) : null}
+              <p className="relative mt-3 text-center text-xs font-semibold text-slate-500">
+                {isEnglish ? "Introductory price for early teams. Prices for future customers may be higher." : "Einführungspreis für frühe Teams. Spätere Neukundenpreise können höher liegen."}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-8 grid gap-8 rounded-[34px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.08)] sm:p-9 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+            <div>
+              <div className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{isEnglish ? "Get started" : "Jetzt loslegen"}</div>
+              <h2 className="mt-3 text-3xl font-black tracking-[-0.045em]">{isEnglish ? "Play first. Decide later if you need PRO." : "Erst spielen. Dann entscheiden, ob ihr PRO braucht."}</h2>
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600">
+                {trialEnabled
+                  ? (isEnglish
+                      ? "New teams start with 28 days of PRO. No payment method is required, and no paid plan starts automatically. When the trial ends, your team continues on Free unless you choose to upgrade."
+                      : "Neue Teams starten mit 28 Tagen PRO. Ihr braucht keine Zahlungsart und es beginnt kein Abo automatisch. Danach nutzt ihr Free weiter – nur wenn ihr möchtet, wechselt ihr freiwillig zu PRO.")
+                  : (isEnglish
+                      ? "Start straight away with Free. Upgrade options appear where extra depth or flexibility makes sense."
+                      : "Ihr könnt mit Free direkt starten. PRO wird dort sichtbar angeboten, wo zusätzliche Tiefe oder Flexibilität Sinn ergibt.")}
+              </p>
+            </div>
+            <div className="rounded-[27px] bg-slate-950 p-5 text-white">
+              <div className="text-center text-[10px] font-black uppercase tracking-[0.18em] text-white/40">{isEnglish ? "strikr on your phone" : "strikr aufs Smartphone"}</div>
+              <div className="mt-3"><StoreButtons isEnglish={isEnglish} /></div>
+              <div className="mt-3 text-center text-[11px] font-semibold text-white/35">iOS · Android · Web</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section aria-label={isEnglish ? "Press coverage" : "Pressebericht"} className="border-y border-white/10 bg-[#080d16] px-4 py-10 sm:px-6">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 text-center sm:flex-row sm:justify-center sm:gap-8 sm:text-left">
           <a
@@ -714,7 +832,7 @@ export default async function LandingPage({
               {isEnglish ? "Open demo" : "Demo öffnen"} <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/signup?next=%2Fclub-setup"
+              href={signupHref}
               data-analytics-event="landing_signup_cta_click"
               className="inline-flex items-center justify-center rounded-2xl border border-white/12 bg-white/6 px-7 py-4 text-sm font-black text-white transition hover:bg-white/10"
             >
@@ -724,104 +842,12 @@ export default async function LandingPage({
         </div>
       </section>
 
-      <section id="pricing" className="bg-[#f5f7fa] py-16 text-slate-950 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="text-[10px] font-black uppercase tracking-[0.22em] text-violet-600">{isEnglish ? "Free or PRO" : "Free oder PRO"}</div>
-            <h2 className="mt-3 text-3xl font-black tracking-[-0.045em] sm:text-5xl">
-              {isEnglish ? "Start for free. Get more depth when you need it." : "Kostenlos anfangen. Mehr Tiefe, wenn ihr sie braucht."}
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
-              {isEnglish ? "Free gives your team the essentials. PRO adds flexibility, history, career stats and deeper insights." : "Free bleibt ein echtes Team-Produkt. PRO schaltet vor allem mehr Flexibilität, Historie, Karriere-Stats und tiefere Auswertungen frei."}
-            </p>
-            {trialEnabled ? (
-              <p className="mx-auto mt-5 max-w-2xl rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-900">
-                {isEnglish
-                  ? "New teams get 28 days of PRO at no cost. No credit card or automatic subscription. Afterwards you can keep playing on Free."
-                  : "Neue Teams testen 28 Tage alle PRO-Funktionen kostenlos. Ohne Kreditkarte, ohne automatisches Abo. Danach könnt ihr Free dauerhaft weiternutzen."}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="mt-10 grid gap-4 lg:grid-cols-2">
-            <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-              <div className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">FREE</div>
-              <h3 className="mt-4 text-2xl font-black">{isEnglish ? "Everything for your next session." : "Alles für euren Trainingsabend."}</h3>
-              <p className="mt-3 text-3xl font-black">0 € <span className="text-sm font-bold text-slate-500">{isEnglish ? "per team" : "pro Team"}</span></p>
-              <div className="mt-5 space-y-2">
-                {freeHighlights.map((feature) => (
-                  <div key={feature} className="flex gap-3 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700">
-                    <span className="font-black text-emerald-600">✓</span><span>{feature}</span>
-                  </div>
-                ))}
-              </div>
-              <Link href="/signup?next=%2Fclub-setup" data-analytics-event="landing_signup_cta_click" className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-black text-white">
-                {isEnglish ? "Start your team for free" : "Team kostenlos starten"}
-              </Link>
-            </div>
-
-            <div className="relative overflow-hidden rounded-[30px] border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-cyan-50 p-6 shadow-sm sm:p-7">
-              <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-violet-300/30 blur-3xl" />
-              <div className="relative inline-flex rounded-full bg-violet-700 px-3 py-1 text-xs font-black text-white">PRO</div>
-              <div className="relative mt-4 flex flex-wrap items-end gap-x-3 gap-y-1">
-                <h3 className="text-2xl font-black">{isEnglish ? "For teams ready for more." : "Für Teams, die mehr draus machen."}</h3>
-                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-amber-800">{INTRO_PRICING.badge}</span>
-              </div>
-              <p className="relative mt-3 text-xs font-bold text-slate-600">{isEnglish ? "One subscription for the entire team" : "Ein PRO-Abo für die ganze Mannschaft"}</p>
-            <div className="relative mt-4 flex flex-wrap items-end gap-4">
-                <div className="w-full rounded-2xl border border-violet-200 bg-white/90 p-4"><div className="flex flex-wrap items-baseline gap-x-2"><span className="text-4xl font-black tracking-tight text-violet-800">{INTRO_PRICING.yearly.label}</span><span className="text-base font-bold text-violet-800">{isEnglish ? "/ year" : "/ Jahr"}</span></div><p className="mt-1 text-base font-black text-slate-950">{isEnglish ? "For the entire team. One full year." : "Für die ganze Mannschaft. Ein ganzes Jahr."}</p><p className="mt-1 text-sm font-semibold text-slate-600">{isEnglish ? "Not per player." : "Nicht pro Spieler."} · {isEnglish ? "Save approx." : "Ca."} {getAnnualSavingsPercent()}% {isEnglish ? "vs. monthly" : "sparen"}</p><p className="mt-2 border-t border-violet-100 pt-2 text-sm text-slate-600">{isEnglish ? "Alternatively" : "Alternativ"} {INTRO_PRICING.monthly.label} {isEnglish ? "/ month for the whole team" : "/ Monat fürs gesamte Team"}</p></div>
-              </div>
-              <div className="relative mt-5 space-y-2">
-                {proHighlights.map((feature) => (
-                  <div key={feature} className="flex gap-3 rounded-2xl bg-white/80 px-3 py-2.5 text-sm font-semibold text-slate-700">
-                    <span className="font-black text-violet-600">✓</span><span>{feature}</span>
-                  </div>
-                ))}
-              </div>
-              {trialEnabled ? (
-                <p className="relative mt-5 text-center text-sm font-bold text-violet-800">
-                  {isEnglish ? "New teams: 28 days of PRO for free, then Free unless you upgrade." : "Neue Teams: 28 Tage PRO kostenlos testen, danach Free ohne Abo-Zwang."}
-                </p>
-              ) : null}
-              <Link href={trialEnabled ? "/signup?next=%2Fclub-setup" : "/pro"} data-analytics-event={trialEnabled ? "landing_signup_cta_click" : "landing_pro_click"} className="relative mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-violet-700 px-5 py-3.5 text-sm font-black text-white transition hover:bg-violet-800">
-                {trialEnabled
-                  ? (isEnglish ? "Try PRO free for 28 days" : "28 Tage PRO kostenlos testen")
-                  : (isEnglish ? "Explore PRO" : "PRO ansehen")} <ArrowRight className="h-4 w-4" />
-              </Link>
-              {trialEnabled ? (
-                <Link href="/pro" data-analytics-event="landing_pro_click" className="relative mt-3 block text-center text-xs font-bold text-violet-800 underline underline-offset-2">
-                  {isEnglish ? "Compare Free and PRO" : "Free und PRO vergleichen"}
-                </Link>
-              ) : null}
-              <p className="relative mt-3 text-center text-xs font-semibold text-slate-500">
-                {isEnglish ? "Introductory price for early teams. Prices for future customers may be higher." : "Einführungspreis für frühe Teams. Spätere Neukundenpreise können höher liegen."}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-8 grid gap-8 rounded-[34px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.08)] sm:p-9 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-            <div>
-              <div className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{isEnglish ? "Get started" : "Jetzt loslegen"}</div>
-              <h2 className="mt-3 text-3xl font-black tracking-[-0.045em]">{isEnglish ? "Play first. Decide later if you need PRO." : "Erst spielen. Dann entscheiden, ob ihr PRO braucht."}</h2>
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600">
-                {trialEnabled
-                  ? (isEnglish
-                      ? "New teams start with 28 days of PRO. No payment method is required, and no paid plan starts automatically. When the trial ends, your team continues on Free unless you choose to upgrade."
-                      : "Neue Teams starten mit 28 Tagen PRO. Ihr braucht keine Zahlungsart und es beginnt kein Abo automatisch. Danach nutzt ihr Free weiter – nur wenn ihr möchtet, wechselt ihr freiwillig zu PRO.")
-                  : (isEnglish
-                      ? "Start straight away with Free. Upgrade options appear where extra depth or flexibility makes sense."
-                      : "Ihr könnt mit Free direkt starten. PRO wird dort sichtbar angeboten, wo zusätzliche Tiefe oder Flexibilität Sinn ergibt.")}
-              </p>
-            </div>
-            <div className="rounded-[27px] bg-slate-950 p-5 text-white">
-              <div className="text-center text-[10px] font-black uppercase tracking-[0.18em] text-white/40">{isEnglish ? "strikr on your phone" : "strikr aufs Smartphone"}</div>
-              <div className="mt-3"><StoreButtons isEnglish={isEnglish} /></div>
-              <div className="mt-3 text-center text-[11px] font-semibold text-white/35">iOS · Android · Web</div>
-            </div>
-          </div>
+      <div data-landing-sticky hidden className="fixed inset-x-0 bottom-0 z-40 border-t border-cyan-300/20 bg-[#080d16]/95 px-3 pt-2 shadow-2xl backdrop-blur-md md:hidden" style={{paddingBottom: "calc(env(safe-area-inset-bottom) + 8px)"}}>
+        <div className="mx-auto flex max-w-lg items-center gap-2">
+          <a href={signupHref} data-start-team="sticky" data-analytics-event="landing_sticky_start_web_click" className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-cyan-300 px-3 py-2 text-sm font-black text-slate-950">{isEnglish ? "Start free" : "Kostenlos loslegen"}</a>
+          <Link href={demoHref} data-analytics-event="landing_sticky_demo_click" className="flex min-h-11 items-center justify-center rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-white">{isEnglish ? "Demo" : "Demo testen"}</Link>
         </div>
-      </section>
-
+      </div>
       <footer className="border-t border-white/8 bg-[#04070d]">
         <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 text-sm text-white/40 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div>

@@ -37,6 +37,12 @@ function getReferrerHost(referrer: string | null) {
 
 const ALLOWED_EVENTS = new Set([
   "landing_login_click", "landing_demo_click", "landing_signup_cta_click",
+  "landing_hero_start_web_click", "landing_hero_start_android_click", "landing_hero_start_ios_click",
+  "landing_sticky_start_web_click", "landing_sticky_start_android_click", "landing_sticky_start_ios_click",
+  "landing_hero_demo_click", "landing_hero_signup_web_click", "landing_hero_pricing_click",
+  "landing_pricing_free_signup_click", "landing_pricing_pro_signup_click",
+  "landing_sticky_demo_click", "landing_existing_app_demo_click",
+  "landing_scroll_25", "landing_scroll_50", "landing_scroll_75", "landing_scroll_100",
   "landing_fair_feature_demo_click", "landing_pro_click",
   "landing_app_store_click", "landing_play_store_click",
   "landing_hero_app_store_click", "landing_hero_play_store_click",
