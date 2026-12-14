@@ -228,6 +228,7 @@ export default function HomeTeamFeedPreview({
                       </div>
                     </Link>
                     </div>
+                    <div className="ml-12 mt-2"><button type="button" aria-pressed={item.myReactions?.includes("glueckwunsch")===true} disabled={reactionBusy===item.id} onClick={()=>void toggleReaction(item.id,"glueckwunsch")} className={`rounded-full border px-3 py-1 text-[11px] font-bold ${item.myReactions?.includes("glueckwunsch")?"bg-cyan-500 text-white border-cyan-500":"bg-white text-slate-600 border-slate-200"}`}>🙌 {locale==="de"?"Glückwunsch":"Congrats"} {(item.reactions?.glueckwunsch??0)>0?item.reactions?.glueckwunsch:""}</button></div>
                     <div className="ml-12"><TeamFeedComments feedId={item.id} initialCommentCount={item.commentCount ?? 0} initialComments={item.recentComments}/></div>
                   </div>
                 );
