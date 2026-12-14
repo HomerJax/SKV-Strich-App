@@ -228,6 +228,7 @@ export default function HomeTeamFeedPreview({
                       </div>
                     </Link>
                     </div>
+                    {(item.badgeKeys?.length??0)>1&&<div className="ml-12 mt-2 flex flex-wrap gap-2">{item.badgeKeys?.map((key,i)=><AchievementBadgeVisual key={key+":"+i} badgeKey={key} size="lg" interactive={false}/>)}</div>}
                     <div className="ml-12 mt-2"><button type="button" aria-pressed={item.myReactions?.includes("glueckwunsch")===true} disabled={reactionBusy===item.id} onClick={()=>void toggleReaction(item.id,"glueckwunsch")} className={`rounded-full border px-3 py-1 text-[11px] font-bold ${item.myReactions?.includes("glueckwunsch")?"bg-cyan-500 text-white border-cyan-500":"bg-white text-slate-600 border-slate-200"}`}>🙌 {locale==="de"?"Glückwunsch":"Congrats"} {(item.reactions?.glueckwunsch??0)>0?item.reactions?.glueckwunsch:""}</button></div>
                     <div className="ml-12"><TeamFeedComments feedId={item.id} initialCommentCount={item.commentCount ?? 0} initialComments={item.recentComments}/></div>
                   </div>
@@ -383,6 +384,7 @@ export default function HomeTeamFeedPreview({
               </div>
             </div>
 
+            {(openBadge.badgeKeys?.length??0)>1&&<div className="flex flex-wrap justify-center gap-3">{openBadge.badgeKeys?.map((key,i)=><AchievementBadgeVisual key={key+":"+i} badgeKey={key} size="xl" interactive={false}/>)}</div>}
             <div className="mx-auto mt-5 max-w-[18rem] text-lg font-black leading-6 tracking-tight text-white">
               {openBadge.badgeDetailText ?? openBadge.title}
             </div>
