@@ -7,11 +7,13 @@ import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { signupAction, type SignupState } from "./actions";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import type { MessageKey } from "@/lib/i18n/messages";
+import { CAMPAIGN_KEYS, type CampaignParams } from "@/lib/analytics/campaign";
 
 type SignupFormProps = {
   initialEmail?: string;
   initialError?: string;
   initialNext?: string;
+  initialCampaign?: CampaignParams;
   qaPreview?: { onComplete: () => void };
 };
 
@@ -47,6 +49,7 @@ export default function SignupForm({
   initialEmail = "",
   initialError = "",
   initialNext = "",
+  initialCampaign = {},
   qaPreview,
 }: SignupFormProps) {
   const { t } = useI18n();
@@ -208,6 +211,7 @@ export default function SignupForm({
                 className="mt-7 space-y-4"
               >
                 <input type="hidden" name="next" value={initialNext} />
+                {CAMPAIGN_KEYS.map((key) => initialCampaign[key] ? <input key={key} type="hidden" name={key} value={initialCampaign[key]} /> : null)}
 
                 <label className="block">
                   <span className="mb-2 block text-xs font-black uppercase tracking-[.12em] text-neutral-500">

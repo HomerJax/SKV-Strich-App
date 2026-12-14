@@ -62,6 +62,7 @@ function scrollToDemo(id: string) {
 type DemoAppProps = {
   logoUrl: string;
   recording?: boolean;
+  signupHref?: string;
 };
 
 const NAV_ITEMS: Array<{
@@ -264,6 +265,7 @@ function TrainingView({
   match,
   onResult,
   recording,
+  signupHref,
 }: {
   presentIds: number[];
   setPresentIds: (ids: number[]) => void;
@@ -272,6 +274,7 @@ function TrainingView({
   match: DemoMatch | null;
   onResult: (match: DemoMatch | null) => void;
   recording: boolean;
+  signupHref: string;
 }) {
   const [goalsA, setGoalsA] = useState(String(match?.goalsA ?? 7));
   const [goalsB, setGoalsB] = useState(String(match?.goalsB ?? 5));
@@ -438,7 +441,7 @@ function TrainingView({
       ) : null}
 
       {teams && recording ? (
-        <div className="rounded-[24px] border border-cyan-200 bg-[#08121d] p-5 text-white shadow-sm"><div className="text-[11px] font-black uppercase tracking-[0.15em] text-cyan-300">Das war erst der Anfang.</div><h2 className="mt-2 text-xl font-black">Jetzt mit deinem eigenen Team spielen.</h2><p className="mt-2 text-sm leading-6 text-white/70">Alle Zusagen, die fairen Teams und eure Ergebnisse an einem Ort. Starte kostenlos mit deiner Mannschaft.</p><Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_after_teams_click" className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-black text-slate-950">Eigenes Team kostenlos starten <ArrowRight className="h-4 w-4"/></Link></div>
+        <div className="rounded-[24px] border border-cyan-200 bg-[#08121d] p-5 text-white shadow-sm"><div className="text-[11px] font-black uppercase tracking-[0.15em] text-cyan-300">Das war erst der Anfang.</div><h2 className="mt-2 text-xl font-black">Jetzt mit deinem eigenen Team spielen.</h2><p className="mt-2 text-sm leading-6 text-white/70">Alle Zusagen, die fairen Teams und eure Ergebnisse an einem Ort. Starte kostenlos mit deiner Mannschaft.</p><Link href={signupHref} data-analytics-event="demo_signup_after_teams_click" className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-black text-slate-950">Eigenes Team kostenlos starten <ArrowRight className="h-4 w-4"/></Link></div>
       ) : null}
 
       {teams && !recording ? (
@@ -581,7 +584,7 @@ function CashboxDemo({scene}:{scene?:string}) {
   </div>;
 }
 
-function SeasonMoment({ match, onExplore }: { match: DemoMatch | null; onExplore: () => void }) {
+function SeasonMoment({ match, onExplore, signupHref }: { match: DemoMatch | null; onExplore: () => void; signupHref: string }) {
   const leader = updatedStandings(match)[0];
   const player = getDemoPlayer(leader.playerId);
   return <section className="overflow-hidden rounded-[28px] bg-[#081522] p-5 text-white shadow-xl sm:p-8">
@@ -591,13 +594,13 @@ function SeasonMoment({ match, onExplore }: { match: DemoMatch | null; onExplore
     <div className="mt-5"><SeasonChampionTrophy year="2026" place={1}/></div>
     <div className="mt-4 text-center"><div className="text-xs font-bold uppercase tracking-widest text-amber-300">Beispiel-Saisonmeister</div><div className="mt-1 text-3xl font-black">{player?.name ?? "Spieler"}</div><div className="mt-1 text-sm text-white/70">{leader.wins} Siege · {leader.appearances} Teilnahmen · {leader.points} Punkte</div></div>
     <p className="mt-5 text-center text-sm text-white/75">Persönliche Siegercards, Saisonpokale, Statistiken und Badges – Erinnerungen für eure Mannschaft.</p>
-    <Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_season_click" className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950">Eure eigene Liga kostenlos starten <ArrowRight className="h-5 w-5"/></Link>
+    <Link href={signupHref} data-analytics-event="demo_signup_season_click" className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950">Eure eigene Liga kostenlos starten <ArrowRight className="h-5 w-5"/></Link>
     <p className="mt-3 text-center text-xs text-white/60">28 Tage PRO testen · keine automatische Verlängerung</p>
     <button type="button" onClick={onExplore} className="mt-4 w-full rounded-xl border border-white/20 px-4 py-3 text-sm font-bold text-white">Weitere Funktionen entdecken</button>
   </section>;
 }
 
-export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
+export default function DemoApp({ logoUrl, recording = false, signupHref = "/signup?next=%2Fclub-setup" }: DemoAppProps) {
   const [view, setView] = useState<DemoView>("training");
   const [presentIds, setPresentIdsState] = useState<number[]>(DEFAULT_PRESENT_IDS);
   const [teams, setTeamsState] = useState<TeamMap | null>(null);
@@ -647,7 +650,7 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
             <img src={logoUrl} alt="1. FC Strikr 2026" className="h-9 w-9 shrink-0 rounded-xl border border-black/10 bg-white object-contain p-1" />
             <div className="min-w-0"><div className="flex items-center gap-2"><DemoPill /><span className="truncate text-sm font-black">{DEMO_CLUB.name}</span></div><div className="mt-0.5 truncate text-[11px] text-amber-900/70">{selectedLabel} · Änderungen werden nicht gespeichert</div></div>
           </div>
-          <Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_header_click" className="hidden shrink-0 items-center gap-1 rounded-full bg-black px-3 py-2 text-xs font-bold text-white hover:bg-zinc-800 sm:inline-flex">Eigenes Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>
+          <Link href={signupHref} data-analytics-event="demo_signup_header_click" className="hidden shrink-0 items-center gap-1 rounded-full bg-black px-3 py-2 text-xs font-bold text-white hover:bg-zinc-800 sm:inline-flex">Eigenes Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
       </div>
 
@@ -665,12 +668,12 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
         {!recording && !intro && ["training","standings","season"].includes(view) ? <div className="mb-4 grid grid-cols-3 gap-1 text-center text-[11px] font-bold" aria-label="Demo-Fortschritt">{["Teams","Ergebnis & Tabelle","Saisonmoment"].map((label,i)=><div key={label} className={"rounded-lg p-2 "+(i<=(view==="season"?2:view==="standings"?1:0)?"bg-cyan-100 text-cyan-950":"bg-white text-zinc-500")}>{i+1}. {label}</div>)}</div>:null}
         {!intro && (!recording||!finished)&&view === "cashbox" ? <CashboxDemo scene={tour?scene:undefined}/> : null}
         {!intro && (!recording||!finished)&&view === "home" ? <HomeView onOpenTraining={() => goTo("training")} /> : null}
-        {!intro && (!recording||!finished)&&view === "training" ? <TrainingView presentIds={presentIds} setPresentIds={setPresentIdsState} teams={teams} setTeams={setTeamsState} match={match} onResult={saveMatch} recording={recording} /> : null}
+        {!intro && (!recording||!finished)&&view === "training" ? <TrainingView presentIds={presentIds} setPresentIds={setPresentIdsState} teams={teams} setTeams={setTeamsState} match={match} onResult={saveMatch} recording={recording} signupHref={signupHref} /> : null}
         {!intro && (!recording||!finished)&&view === "standings" ? <StandingsView match={match} onSeason={recording?undefined:()=>goTo("season")} /> : null}
         {!intro && (!recording||!finished)&&view === "stats" ? <StatsView match={match} /> : null}
         {!intro && (!recording||!finished)&&view === "badges" ? <BadgesView /> : null}
-        {!intro && !recording && view === "season" ? <SeasonMoment match={match} onExplore={()=>goTo("home")}/> : null}
-        {!intro && !recording && (view==="training"||view==="standings")?<div className="mt-5 text-center"><Link href="/signup?next=%2Fclub-setup" data-analytics-event={view==="training"?"demo_signup_after_teams_click":"demo_signup_table_click"} className="inline-flex items-center gap-2 text-sm font-black text-slate-700 underline underline-offset-4">Eigenes Team kostenlos starten <ArrowRight className="h-4 w-4"/></Link></div>:null}
+        {!intro && !recording && view === "season" ? <SeasonMoment match={match} onExplore={()=>goTo("home")} signupHref={signupHref}/> : null}
+        {!intro && !recording && (view==="training"||view==="standings")?<div className="mt-5 text-center"><Link href={signupHref} data-analytics-event={view==="training"?"demo_signup_after_teams_click":"demo_signup_table_click"} className="inline-flex items-center gap-2 text-sm font-black text-slate-700 underline underline-offset-4">Eigenes Team kostenlos starten <ArrowRight className="h-4 w-4"/></Link></div>:null}
       </div>
 
       <div className={recording?"fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] border-t border-zinc-200 bg-white":"fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"}>
@@ -683,7 +686,7 @@ export default function DemoApp({ logoUrl, recording = false }: DemoAppProps) {
         </div>
       </div>
 
-      {!recording && !intro && !["training","standings","season"].includes(view)?<Link href="/signup?next=%2Fclub-setup" data-analytics-event="demo_signup_mobile_click" className="fixed bottom-24 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-black px-4 py-3 text-xs font-extrabold text-white shadow-xl sm:hidden">Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>:null}
+      {!recording && !intro && !["training","standings","season"].includes(view)?<Link href={signupHref} data-analytics-event="demo_signup_mobile_click" className="fixed bottom-24 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-black px-4 py-3 text-xs font-extrabold text-white shadow-xl sm:hidden">Team starten <ArrowRight className="h-3.5 w-3.5" /></Link>:null}
     </main>
   );
 }

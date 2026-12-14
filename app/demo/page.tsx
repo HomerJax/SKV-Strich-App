@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DemoApp from "./DemoApp";
 import { DEMO_CLUB } from "@/lib/demo/data";
 import { getServerI18n } from "@/lib/i18n/server";
+import { teamSignupHref } from "@/lib/analytics/campaign";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getServerI18n();
@@ -20,6 +21,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function DemoPage() {
-  return <DemoApp logoUrl={DEMO_CLUB.logoUrl} />;
+export default async function DemoPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  return <DemoApp logoUrl={DEMO_CLUB.logoUrl} signupHref={teamSignupHref(await searchParams ?? {})} />;
 }

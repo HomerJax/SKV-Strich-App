@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizeCampaign, type CampaignParams } from "@/lib/analytics/campaign";
 
 export type GrowthEventName =
   | "registration_completed"
@@ -65,5 +66,24 @@ export async function recordFirstTrainingCompleted(clubId: string) {
     }
   } catch {
     console.error("Growth first-completed-training event could not be recorded");
+  }
+}
+
+/** Campaign-level browser registrations only; no user or club identifiers. */
+export async function recordCampaignRegistration(input: CampaignParams) {
+  const campaign = normalizeCampaign(input);
+  if (!campaign.utm_source && !campaign.utm_campaign) return;
+  try {
+    const admin = createAdminClient();
+    const { error } = await admin.from("landing_page_events").insert({
+      event_name: "landing_campaign_registration_completed",
+      path: "/signup",
+      ...campaign,
+      app_env: process.env.NEXT_PUBLIC_APP_ENV ?? null,
+    });
+    if (error) console.error("Campaign registration event could not be recorded");
+  } catch {
+    // Best-effort analytics must never prevent account creation.
+    console.error("Campaign registration event could not be recorded");
   }
 }
