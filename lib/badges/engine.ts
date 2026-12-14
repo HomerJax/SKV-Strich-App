@@ -1,4 +1,5 @@
 import "server-only";
+import { sendPushToUsers } from "@/lib/push/send-push";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -946,6 +947,8 @@ export async function syncClubAchievements(
 
   try {
     await createBadgeUnlockNotifications(clubId, players, rawInsertedRows);
+    const recipients = [...new Set(rawInsertedRows.filter(row=>row.season_ref.startsWith("season:")).map(row=>players.find(p=>p.id===row.player_id)?.user_id).filter((id):id is string=>Boolean(id)))];
+    if(recipients.length) await sendPushToUsers({userIds:recipients,clubId,title:"🏆 Neues Saison-Badge!",body:"Du hast neue Saison-Badges freigeschaltet. Öffne strikr und feiere deinen Erfolg!",url:"/home",preference:"badges"});
   } catch (error) {
     console.error("Badge unlock notification sync failed", error);
   }
