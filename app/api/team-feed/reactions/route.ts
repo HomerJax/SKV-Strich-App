@@ -11,11 +11,16 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null) as { feedId?: string; reaction?: string } | null;
   const feedId = body?.feedId?.trim();
   const reaction = body?.reaction?.trim();
-  if (!feedId || !reaction || !allowed.has(reaction) || (!feedId.startsWith("beer:") && !feedId.startsWith("birthday:"))) {
+  if (!feedId || !reaction || !allowed.has(reaction) || (!feedId.startsWith("beer:") && !feedId.startsWith("birthday:") && !feedId.startsWith("badge:"))) {
     return NextResponse.json({ error: "invalid_reaction" }, { status: 400 });
   }
 
   const supabase = await createClient();
+  if (feedId.startsWith("badge:")) {
+    if(reaction !== "glueckwunsch") return NextResponse.json({error:"invalid_reaction"},{status:400});
+    const {data:achievement,error}=await supabase.from("player_achievements").select("id").eq("club_id",clubId).eq("id",feedId.slice(6)).maybeSingle();
+    if(error || !achievement) return NextResponse.json({error:"invalid_feed"},{status:404});
+  }
   const { data: existingRows, error: existingError } = await supabase
     .from("team_feed_reactions")
     .select("id,reaction")
@@ -105,7 +110,7 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const { clubId } = await requireClub();
   const feedId = request.nextUrl.searchParams.get("feedId")?.trim();
-  if (!feedId || feedId.length > 150 || !/^(beer|birthday|late_rsvp):/.test(feedId)) {
+  if (!feedId || feedId.length > 150 || !/^(beer|birthday|late_rsvp|badge):/.test(feedId)) {
     return NextResponse.json({error:"invalid_feed"}, {status:400});
   }
   const admin = createAdminClient();
