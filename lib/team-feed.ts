@@ -13,6 +13,7 @@ export type TeamFeedItem = {
   href: string;
   occurredAt: string;
   badgeKey?: string;
+  badgeKeys?: string[];
   actorName?: string;
   badgeDetailText?: string;
   reactions?: Record<string, number>;
@@ -253,7 +254,7 @@ export async function getTeamFeedItems(
     .order("earned_at", { ascending: false })
     .limit(Math.max(12, limit * 3));
 
-  const badgeItems: TeamFeedItem[] = achievementsError
+  const rawBadgeItems: TeamFeedItem[] = achievementsError
     ? []
     : ((achievementsData ?? []) as AchievementRow[]).flatMap((achievement) => {
         const badge = getLocalizedBadgeDefinition(achievement.badge_key, locale);
@@ -280,6 +281,25 @@ export async function getTeamFeedItems(
           badgeDetailText: copy.detailText,
         }];
       });
+
+  // Combine same-day season unlocks for a player; keep the earliest award ID
+  // as the stable post anchor for comments and reactions.
+  const groups = new Map<string,TeamFeedItem[]>();
+  const badgeItems: TeamFeedItem[] = [];
+  for(const item of rawBadgeItems){
+    const definition=item.badgeKey?getLocalizedBadgeDefinition(item.badgeKey,locale):null;
+    if(definition?.scope!=="season"){badgeItems.push(item);continue;}
+    const key=item.href+":"+berlinDateKey(item.occurredAt);
+    const group=groups.get(key)??[];group.push(item);groups.set(key,group);
+  }
+  for(const group of groups.values()){
+    group.sort((a,b)=>a.occurredAt.localeCompare(b.occurredAt)||a.id.localeCompare(b.id));
+    const first=group[0];
+    if(group.length===1){badgeItems.push(first);continue;}
+    const keys=group.flatMap(item=>item.badgeKey?[item.badgeKey]:[]);
+    const titles=keys.map(key=>getLocalizedBadgeDefinition(key,locale)?.title??key);
+    badgeItems.push({...first,badgeKeys:keys,title:locale==="de"?`${first.actorName} · ${keys.length} Saison-Badges freigeschaltet`:`${first.actorName} · ${keys.length} season badges unlocked`,body:titles.join(" · "),badgeDetailText:titles.join(" · ")});
+  }
 
   const { data: birthdayData } = await supabase
     .from("players")
