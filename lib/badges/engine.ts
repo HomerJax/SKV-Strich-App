@@ -622,10 +622,23 @@ export async function syncClubAchievements(
     { data: sessionPlayersData, error: sessionPlayersError },
     { data: resultsData, error: resultsError },
   ] = await Promise.all([
-    supabase
-      .from("stats_session_players")
-      .select("session_id, player_id")
-      .in("session_id", sessionIds),
+    (async () => {
+      const rows: SessionPlayerRow[] = [];
+      // PostgREST caps responses at 1000 rows. Read all attendance records
+      // in stable pages so long-running clubs do not lose recent sessions.
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase
+          .from("stats_session_players")
+          .select("session_id, player_id")
+          .in("session_id", sessionIds)
+          .order("session_id", { ascending: true })
+          .order("player_id", { ascending: true })
+          .range(offset, offset + 499);
+        if (error) return { data: null, error };
+        rows.push(...((data ?? []) as SessionPlayerRow[]));
+        if ((data ?? []).length < 500) return { data: rows, error: null };
+      }
+    })(),
     supabase
       .from("results")
       .select("session_id, team_a_id, team_b_id, goals_team_a, goals_team_b")
@@ -922,7 +935,7 @@ export async function syncClubAchievements(
 
   const { data: insertedData, error: insertError } = await supabase
     .from("player_achievements")
-    .insert(toInsert)
+    .upsert(toInsert, { onConflict: "club_id,player_id,badge_key,season_ref", ignoreDuplicates: true })
     .select("player_id, badge_key, season_ref");
 
   if (insertError) {
