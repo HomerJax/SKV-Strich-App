@@ -237,22 +237,31 @@ export async function getTeamFeedItems(
     }];
   });
 
-  const { data: achievementsData, error: achievementsError } = await supabase
-    .from("player_achievements")
-    .select(`
-      id,
-      player_id,
-      badge_key,
-      earned_at,
-      players (
-        first_name,
-        last_name,
-        nickname
-      )
-    `)
-    .eq("club_id", clubId)
-    .order("earned_at", { ascending: false })
-    .limit(Math.max(12, limit * 3));
+  // Read a complete final award day so grouping never splits a player's badges
+  // merely because the preview and full feed use different page sizes.
+  const achievementsData: AchievementRow[] = [];
+  let achievementsError = false;
+  const target = Math.max(100, limit * 3);
+  const batchSize = 100;
+  let boundaryDay: string | null = null;
+  let finished = false;
+  for(let offset=0;!finished;offset+=batchSize){
+    const {data,error}=await supabase.from("player_achievements")
+      .select("id,player_id,badge_key,earned_at,players(first_name,last_name,nickname)")
+      .eq("club_id",clubId)
+      .order("earned_at",{ascending:false})
+      .order("id",{ascending:true})
+      .range(offset,offset+batchSize-1);
+    if(error){achievementsError=true;break;}
+    const batch=(data??[]) as AchievementRow[];
+    for(const award of batch){
+      const day=berlinDateKey(award.earned_at);
+      if(boundaryDay&&day!==boundaryDay){finished=true;break;}
+      achievementsData.push(award);
+      if(achievementsData.length>=target&&!boundaryDay)boundaryDay=day;
+    }
+    if(batch.length<batchSize)break;
+  }
 
   const rawBadgeItems: TeamFeedItem[] = achievementsError
     ? []
