@@ -5,6 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Payload = {
+  automated_browser?: boolean;
   path?: string;
   referrer?: string | null;
   utm_source?: string | null;
@@ -56,6 +57,8 @@ function getUserAgentFamily(userAgent: string) {
 
   if (ua.includes("instagram")) return "instagram";
   if (ua.includes("whatsapp")) return "whatsapp";
+  if (ua.includes("fbav") || ua.includes("fban")) return "facebook";
+  if (ua.includes("tiktok")) return "tiktok";
   if (ua.includes("edg/")) return "edge";
   if (ua.includes("chrome")) return "chrome";
   if (ua.includes("safari")) return "safari";
@@ -81,7 +84,7 @@ export async function POST(request: NextRequest) {
 
     const admin = createAdminClient();
 
-    await admin.from("landing_page_visits").insert({
+    const { error } = await admin.from("landing_page_visits").insert({
       path,
       // Store only the referrer host; query strings can contain personal data.
       referrer: null,
@@ -95,11 +98,12 @@ export async function POST(request: NextRequest) {
 
       country_code: cleanText(countryCode, 12),
       device_type: getDeviceType(userAgent),
-      user_agent_family: getUserAgentFamily(userAgent),
+      user_agent_family: payload.automated_browser === true || /headlesschrome|phantomjs|playwright|puppeteer|selenium|bot\b|crawler|spider/i.test(userAgent) ? "automation" : getUserAgentFamily(userAgent),
 
       app_env: process.env.NEXT_PUBLIC_APP_ENV ?? null,
     });
 
+    if (error) console.warn("Landing analytics write failed", error.code);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ ok: true });
