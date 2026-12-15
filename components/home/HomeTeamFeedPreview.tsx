@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { LoaderCircle, Medal, X } from "lucide-react";
-import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
+import { LoaderCircle, Medal } from "lucide-react";
+import TeamFeedBadgeCards from "@/components/team-feed/TeamFeedBadgeCards";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TeamFeedItem } from "@/lib/team-feed";
 import TeamFeedComments from "@/components/team-feed/TeamFeedComments";
@@ -31,7 +31,6 @@ export default function HomeTeamFeedPreview({
   const [offset, setOffset] = useState(initialOffset);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
-  const [openBadge, setOpenBadge] = useState<TeamFeedItem | null>(null);
   const [reactionBusy, setReactionBusy] = useState<string | null>(null);
   const [openReactions, setOpenReactions] = useState<string | null>(null);
   const [reactionNames,setReactionNames]=useState<Array<{reaction:string;name:string}>>([]);
@@ -157,16 +156,6 @@ export default function HomeTeamFeedPreview({
     return () => observer.disconnect();
   }, [hasMore, loadMore]);
 
-  useEffect(() => {
-    if (!openBadge) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenBadge(null);
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [openBadge]);
 
   return (
     <>
@@ -186,51 +175,16 @@ export default function HomeTeamFeedPreview({
               if (item.kind === "badge" && item.badgeKey) {
                 return (
                   <div key={item.id} className="px-1 py-3">
-                    <div className="flex items-center gap-3 transition hover:bg-slate-50/70">
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        trackProductEvent("badge_open", { badgeKey: item.badgeKey });
-                        setOpenBadge(item);
-                      }}
-                      aria-label={t("teamFeed.viewDetails", { title: item.title })}
-                      title={t("teamFeed.badgeDetails")}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition hover:bg-amber-50 active:scale-95"
-                    >
-                      <AchievementBadgeVisual badgeKey={item.badgeKey} size="lg" interactive={false} />
-                    </button>
-
-                    <Link
-                      href={item.href}
-                      onClick={() => trackProductEvent(item.actorName ? "compare_open" : "team_feed_open", { kind: item.kind })}
-                      className="flex min-w-0 flex-1 items-center gap-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        {item.body ? (
-                          <div className="text-[10px] font-semibold leading-4 text-amber-600">
-                            {item.body}
-                          </div>
-                        ) : null}
-                        <div className="mt-0.5 line-clamp-2 text-[13px] font-semibold leading-5 text-slate-900">
-                          {item.title}
-                        </div>
-                        {item.actorName ? (
-                          <div className="mt-1 text-[10px] font-semibold text-cyan-700">
-                            {t("teamFeed.compare", { name: item.actorName })}
-                          </div>
-                        ) : null}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <Link href={item.href} onClick={()=>trackProductEvent("compare_open",{kind:item.kind})} className="text-sm font-black text-slate-900 hover:text-cyan-700">{item.actorName??item.title}</Link>
+                        <p className="mt-0.5 text-xs font-semibold text-slate-600">{locale==="de"?"Hat neue Badges freigeschaltet":"Unlocked new badges"}</p>
                       </div>
-
-                      <div className="shrink-0 text-[10px] font-bold text-slate-400">
-                        {formatDate(item.occurredAt, locale)}
-                      </div>
-                    </Link>
+                      <span className="shrink-0 text-[10px] font-bold text-slate-400">{formatDate(item.occurredAt,locale)}</span>
                     </div>
-                    {(item.badgeKeys?.length??0)>1&&<div className="ml-12 mt-2 flex flex-wrap gap-2">{item.badgeKeys?.map((key,i)=><AchievementBadgeVisual key={key+":"+i} badgeKey={key} size="lg" interactive={false}/>)}</div>}
-                    <div className="ml-12 mt-2"><button type="button" aria-pressed={item.myReactions?.includes("glueckwunsch")===true} disabled={reactionBusy===item.id} onClick={()=>void toggleReaction(item.id,"glueckwunsch")} className={`rounded-full border px-3 py-1 text-[11px] font-bold ${item.myReactions?.includes("glueckwunsch")?"bg-cyan-500 text-white border-cyan-500":"bg-white text-slate-600 border-slate-200"}`}>🙌 {locale==="de"?"Glückwunsch":"Congrats"} {(item.reactions?.glueckwunsch??0)>0?item.reactions?.glueckwunsch:""}</button></div>
-                    <div className="ml-12"><TeamFeedComments feedId={item.id} initialCommentCount={item.commentCount ?? 0} initialComments={item.recentComments}/></div>
+                    <TeamFeedBadgeCards badgeKeys={item.badgeKeys?.length?item.badgeKeys:[item.badgeKey]} actorName={item.actorName}/>
+                    <div className="mt-2"><button type="button" aria-pressed={item.myReactions?.includes("glueckwunsch")===true} disabled={reactionBusy===item.id} onClick={()=>void toggleReaction(item.id,"glueckwunsch")} className={`rounded-full border px-3 py-1 text-[11px] font-bold ${item.myReactions?.includes("glueckwunsch")?"bg-cyan-500 text-white border-cyan-500":"bg-white text-slate-600 border-slate-200"}`}>🙌 {locale==="de"?"Glückwunsch":"Congrats"} {(item.reactions?.glueckwunsch??0)>0?item.reactions?.glueckwunsch:""}</button></div>
+                    <div className="mt-2"><TeamFeedComments feedId={item.id} initialCommentCount={item.commentCount ?? 0} initialComments={item.recentComments}/></div>
                   </div>
                 );
               }
@@ -350,47 +304,6 @@ export default function HomeTeamFeedPreview({
         ) : null}
       </section>
 
-      {openBadge?.badgeKey ? (
-        <div
-          className="fixed inset-0 z-[700] flex items-center justify-center bg-slate-950/75 px-5 py-8 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label={openBadge.title}
-          onClick={() => setOpenBadge(null)}
-        >
-          <div
-            className="relative w-full max-w-sm overflow-hidden rounded-[30px] border border-white/10 bg-[#070b12] px-5 pb-7 pt-5 text-center text-white shadow-[0_28px_90px_rgba(0,0,0,0.45)]"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setOpenBadge(null)}
-              aria-label={t("teamFeed.close")}
-              className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/70 transition hover:bg-white/15 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300/80">
-              {openBadge.badgeKey.startsWith("career_")
-                ? t("teamFeed.careerBadge")
-                : "strikr Badge"}
-            </div>
-
-            <div className="relative mx-auto mt-5 flex h-52 w-52 items-center justify-center">
-              <div className="absolute inset-5 rounded-full bg-cyan-300/10 blur-3xl" />
-              <div className="relative scale-[2.45]">
-                <AchievementBadgeVisual badgeKey={openBadge.badgeKey} size="xl" interactive={false} />
-              </div>
-            </div>
-
-            {(openBadge.badgeKeys?.length??0)>1&&<div className="flex flex-wrap justify-center gap-3">{openBadge.badgeKeys?.map((key,i)=><AchievementBadgeVisual key={key+":"+i} badgeKey={key} size="xl" interactive={false}/>)}</div>}
-            <div className="mx-auto mt-5 max-w-[18rem] text-lg font-black leading-6 tracking-tight text-white">
-              {openBadge.badgeDetailText ?? openBadge.title}
-            </div>
-          </div>
-        </div>
-      ) : null}
     </>
   );
 }
