@@ -5,6 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Payload = {
+  automated_browser?: boolean;
   event_name?: string;
   path?: string;
   referrer?: string | null;
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
 
     const admin = createAdminClient();
 
-    await admin.from("landing_page_events").insert({
+    const { error } = await admin.from("landing_page_events").insert({
       event_name: eventName,
       path: submittedPath,
 
@@ -116,11 +117,12 @@ export async function POST(request: NextRequest) {
 
       country_code: cleanText(countryCode, 12),
       device_type: getDeviceType(userAgent),
-      user_agent_family: getUserAgentFamily(userAgent),
+      user_agent_family: payload.automated_browser === true || /headlesschrome|phantomjs|playwright|puppeteer|selenium|bot\b|crawler|spider/i.test(userAgent) ? "automation" : getUserAgentFamily(userAgent),
 
       app_env: process.env.NEXT_PUBLIC_APP_ENV ?? null,
     });
 
+    if (error) console.warn("Landing analytics write failed", error.code);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ ok: true });
