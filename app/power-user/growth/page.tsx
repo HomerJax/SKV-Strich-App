@@ -41,15 +41,15 @@ export default async function GrowthDashboard({
   const admin = createAdminClient();
 
   const [visitsResult, funnelResult] = await Promise.all([
-    admin.from("landing_page_visits").select("path, utm_source, referrer_host, created_at").gte("created_at", start),
+    admin.from("landing_page_visits").select("path, utm_source, referrer_host, created_at").gte("created_at", start).or("utm_source.is.null,utm_source.neq.internal_qa").or("user_agent_family.is.null,user_agent_family.neq.automation"),
     admin.from("growth_funnel_events").select("event_name, club_id, occurred_at").gte("occurred_at", start),
   ]);
 
   const exactCounts = await Promise.all([
-    admin.from("landing_page_visits").select("id", { count: "exact", head: true }).gte("created_at", start),
-    admin.from("landing_page_visits").select("id", { count: "exact", head: true }).eq("path", "/demo").gte("created_at", start),
-    admin.from("landing_page_visits").select("id", { count: "exact", head: true }).in("path", ["/faire-fussballteams", "/training-organisieren", "/mannschaftskasse-app", "/en/faire-fussballteams", "/en/training-organisieren", "/en/mannschaftskasse-app"]).gte("created_at", start),
-    admin.from("landing_page_events").select("id", { count: "exact", head: true }).in("event_name", ["landing_signup_cta_click", "seo_signup_click", "demo_signup_after_teams_click", "demo_signup_header_click", "demo_signup_mobile_click"]).gte("created_at", start),
+    admin.from("landing_page_visits").select("id", { count: "exact", head: true }).gte("created_at", start).or("utm_source.is.null,utm_source.neq.internal_qa").or("user_agent_family.is.null,user_agent_family.neq.automation"),
+    admin.from("landing_page_visits").select("id", { count: "exact", head: true }).eq("path", "/demo").gte("created_at", start).or("utm_source.is.null,utm_source.neq.internal_qa").or("user_agent_family.is.null,user_agent_family.neq.automation"),
+    admin.from("landing_page_visits").select("id", { count: "exact", head: true }).in("path", ["/faire-fussballteams", "/training-organisieren", "/mannschaftskasse-app", "/en/faire-fussballteams", "/en/training-organisieren", "/en/mannschaftskasse-app"]).gte("created_at", start).or("utm_source.is.null,utm_source.neq.internal_qa").or("user_agent_family.is.null,user_agent_family.neq.automation"),
+    admin.from("landing_page_events").select("id", { count: "exact", head: true }).in("event_name", ["landing_signup_cta_click", "landing_hero_start_web_click", "landing_sticky_start_web_click", "landing_hero_signup_web_click", "landing_pricing_free_signup_click", "landing_pricing_pro_signup_click", "seo_signup_click", "demo_signup_after_teams_click", "demo_signup_header_click", "demo_signup_mobile_click", "demo_signup_season_click", "demo_signup_table_click"]).gte("created_at", start).or("utm_source.is.null,utm_source.neq.internal_qa").or("user_agent_family.is.null,user_agent_family.neq.automation"),
     ...Object.keys(eventLabels).map((name) => admin.from("growth_funnel_events").select("id", { count: "exact", head: true }).eq("event_name", name).gte("occurred_at", start)),
   ]);
   const countAt = (index: number) => exactCounts[index].error ? 0 : exactCounts[index].count ?? 0;
@@ -89,7 +89,7 @@ export default async function GrowthDashboard({
     </header>
 
     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Kpi label="Website-Besuche*" value={countAt(0)} icon={BarChart3} />
+      <Kpi label="Website-Aufrufe*" value={countAt(0)} icon={BarChart3} />
       <Kpi label="SEO-Seiten-Aufrufe*" value={seoVisits} icon={BarChart3} />
       <Kpi label="Demo-Aufrufe*" value={demoVisits} icon={MousePointerClick} />
       <Kpi label="Registrierungs-Klicks*" value={signupClicks} icon={MousePointerClick} />
@@ -116,7 +116,7 @@ export default async function GrowthDashboard({
     </section>
 
     <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-      <strong>Messgrenzen:</strong> *Website-Aufrufe werden pro Pfad, Tab und Kalendertag per sessionStorage begrenzt, sind aber keine eindeutigen Personen. Klicks, Seitenaufrufe und Conversions haben deshalb unterschiedliche Zähleinheiten; dafür wird keine irreführende Klick-zu-Registrierung-Rate berechnet. „Neue Auth-Konten“ bedeutet, dass Supabase eine neue Identität angelegt hat; E-Mail-Bestätigung und erster erfolgreicher Login können noch ausstehen. Auth-Konten werden aus Datenschutzgründen nicht einer Quelle oder einem Verein zugeordnet. Vereinsraten vergleichen nur dieselben neuen Vereins-IDs und erfassen Folgeschritte bis heute. Tracking-Ausfälle bleiben möglich, weil Conversion-Schreibvorgänge best effort sind.
+      <strong>Messgrenzen:</strong> Explizit markiertes internal_qa und erkannte automatisierte Browser sind in den Marketing-KPIs ausgeschlossen. Unmarkierter technischer Traffic kann weiterhin enthalten sein. *Website-Aufrufe werden pro Pfad, Tab und Kalendertag per sessionStorage begrenzt, sind aber keine eindeutigen Personen. Klicks, Seitenaufrufe und Conversions haben deshalb unterschiedliche Zähleinheiten; dafür wird keine irreführende Klick-zu-Registrierung-Rate berechnet. „Neue Auth-Konten“ bedeutet, dass Supabase eine neue Identität angelegt hat; E-Mail-Bestätigung und erster erfolgreicher Login können noch ausstehen. Auth-Konten werden aus Datenschutzgründen nicht einer Quelle oder einem Verein zugeordnet. Vereinsraten vergleichen nur dieselben neuen Vereins-IDs und erfassen Folgeschritte bis heute. Tracking-Ausfälle bleiben möglich, weil Conversion-Schreibvorgänge best effort sind.
     </section>
 
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
