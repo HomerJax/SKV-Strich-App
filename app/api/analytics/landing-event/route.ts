@@ -53,6 +53,7 @@ const ALLOWED_EVENTS = new Set([
   "demo_signup_after_teams_click", "demo_signup_header_click",
   "demo_signup_mobile_click", "demo_tour_start_click", "demo_result_save_click",
   "demo_season_click", "demo_signup_season_click", "demo_signup_table_click",
+  "demo_cashbox_start_click", "demo_cashbox_open_click",
   "private_demo_teams_click", "private_demo_result_click", "private_demo_completed",
 ]);
 const TRACKED_PATHS = new Set([
