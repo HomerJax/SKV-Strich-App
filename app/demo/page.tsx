@@ -22,5 +22,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DemoPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
-  return <DemoApp logoUrl={DEMO_CLUB.logoUrl} signupHref={teamSignupHref(await searchParams ?? {})} />;
+  const params = await searchParams ?? {};
+  return <DemoApp logoUrl={DEMO_CLUB.logoUrl} signupHref={teamSignupHref(params)} initialFeature={params.feature === "cashbox" ? "cashbox" : undefined} />;
 }
