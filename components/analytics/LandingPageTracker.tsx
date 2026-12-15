@@ -32,6 +32,7 @@ export default function LandingPageTracker() {
 
     const payload = {
       path: window.location.pathname,
+      automated_browser: navigator.webdriver === true,
       referrer: document.referrer || null,
       utm_source: getParam(searchParams, "utm_source"),
       utm_medium: getParam(searchParams, "utm_medium"),
