@@ -29,16 +29,14 @@ export default function TeamFeedBadgeCards({badgeKeys,actorName,seasonYear}:{bad
   return()=>{document.body.style.overflow=previous;window.removeEventListener("keydown",onKey);triggerRef.current?.focus();};
  },[selected]);
  return <>
-  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
    {badgeKeys.map((key,i)=>{
     const def=getLocalizedBadgeDefinition(key,locale);
     const label=def?.title??key;
-    const art=getAttendanceBadgeArtwork(key);
-    return <button key={key+":"+i} type="button" onClick={event=>{triggerRef.current=event.currentTarget;setSelected(key);}} aria-label={label+" · "+(de?"groß anzeigen":"view large")} className="relative flex min-w-0 flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-2 text-center transition hover:border-cyan-400 active:scale-[0.98]">
-     <Maximize2 aria-hidden="true" className="absolute right-2 top-2 h-3.5 w-3.5 text-slate-400"/>
-     {art?<img src={art.poster} alt="" className="mb-1 aspect-square w-full max-w-[108px] rounded-lg object-contain" loading="lazy"/>:<div className="mb-1 flex h-[108px] items-center justify-center"><AchievementBadgeVisual badgeKey={key} size="xl" interactive={false}/></div>}
-     <span className="text-xs font-black leading-4 text-slate-900">{label}</span>
-     {def?.description&&<span className="mt-1 text-[10px] leading-4 text-slate-600">{def.description}</span>}
+    return <button key={key+":"+i} type="button" onClick={event=>{triggerRef.current=event.currentTarget;setSelected(key);}} aria-label={label+" · "+(de?"groß anzeigen":"view large")} className="group flex min-h-12 max-w-full items-center gap-2 rounded-lg py-1 text-left transition hover:bg-slate-50 active:scale-[0.98]">
+     <span className="flex h-12 w-12 shrink-0 items-center justify-center"><AchievementBadgeVisual badgeKey={key} size="lg" interactive={false}/></span>
+     <span className="min-w-0 max-w-[105px] text-[11px] font-bold leading-[14px] text-slate-800">{label}</span>
+     <Maximize2 aria-hidden="true" className="h-3 w-3 shrink-0 text-slate-400 group-hover:text-cyan-600"/>
     </button>;
    })}
   </div>
