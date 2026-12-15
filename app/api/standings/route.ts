@@ -397,10 +397,22 @@ async function computeStandings(
     { data: resultData, error: resultErr },
     { data: mvpVotesData, error: mvpVotesError },
   ] = await Promise.all([
-    supabase
-      .from("stats_session_players")
-      .select("session_id, player_id")
-      .in("session_id", sessionIds),
+    (async () => {
+      const rows: SessionPlayerRow[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase
+          .from("stats_session_players")
+          .select("session_id, player_id")
+          .in("session_id", sessionIds)
+          .order("session_id", { ascending: true })
+          .order("player_id", { ascending: true })
+          .order("id", { ascending: true })
+          .range(offset, offset + 499);
+        if (error) return { data: null, error };
+        rows.push(...((data ?? []) as SessionPlayerRow[]));
+        if ((data ?? []).length < 500) return { data: rows, error: null };
+      }
+    })(),
     supabase
       .from("results")
       .select("session_id, goals_team_a, goals_team_b, team_a_id, team_b_id")
@@ -434,10 +446,25 @@ async function computeStandings(
 
   const teamPlayersPromise =
     teamIds.length > 0
-      ? supabase
-          .from("team_players")
-          .select("team_id, player_id")
-          .in("team_id", teamIds)
+      ? (async () => {
+          const rows: TeamPlayerRow[] = [];
+          // Keep the IN filter short for long club histories, and page each batch.
+          for (let start = 0; start < teamIds.length; start += 100) {
+            for (let offset = 0; ; offset += 500) {
+              const { data, error } = await supabase
+                .from("team_players")
+                .select("team_id, player_id")
+                .in("team_id", teamIds.slice(start, start + 100))
+                .order("team_id", { ascending: true })
+                .order("player_id", { ascending: true })
+                .range(offset, offset + 499);
+              if (error) return { data: null, error };
+              rows.push(...((data ?? []) as TeamPlayerRow[]));
+              if ((data ?? []).length < 500) break;
+            }
+          }
+          return { data: rows, error: null };
+        })()
       : Promise.resolve({ data: [] as TeamPlayerRow[], error: null });
 
   const [
