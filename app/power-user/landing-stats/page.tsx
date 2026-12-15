@@ -215,8 +215,11 @@ export default async function LandingStatsPage({ searchParams }: { searchParams?
     listAllAuthUsers().catch(() => []),
   ]);
 
-  const visits = visitsResult.error ? [] : (visitsResult.data ?? []) as LandingVisitRow[];
-  const events = eventsResult.error ? [] : (eventsResult.data ?? []) as LandingEventRow[];
+  const rawVisits = visitsResult.error ? [] : (visitsResult.data ?? []) as LandingVisitRow[];
+  const rawEvents = eventsResult.error ? [] : (eventsResult.data ?? []) as LandingEventRow[];
+  const isTechnical = (row: LandingVisitRow | LandingEventRow) => row.utm_source?.toLowerCase() === "internal_qa" || row.user_agent_family === "automation";
+  const visits = rawVisits.filter(row => !isTechnical(row));
+  const events = rawEvents.filter(row => !isTechnical(row));
   const online = onlineResult.error ? [] : (onlineResult.data ?? []) as PresenceRow[];
   const clubs = clubsResult.error ? [] : (clubsResult.data ?? []) as ClubRow[];
   const clubNameById = new Map(clubs.map((club) => [club.id, club.display_name?.trim() || club.name?.trim() || t("powerStats.unnamedClub")]));
@@ -238,7 +241,8 @@ export default async function LandingStatsPage({ searchParams }: { searchParams?
     return emailByUserId.get(row.user_id) ?? row.user_id;
   }
 
-  const signupClicks = countEvent(events, "landing_signup_cta_click");
+  const signupEvents = new Set(["landing_signup_cta_click","landing_hero_start_web_click","landing_sticky_start_web_click","landing_hero_signup_web_click","landing_pricing_free_signup_click","landing_pricing_pro_signup_click","seo_signup_click","demo_signup_after_teams_click","demo_signup_header_click","demo_signup_mobile_click","demo_signup_season_click","demo_signup_table_click"]);
+  const signupClicks = events.filter(row => signupEvents.has(row.event_name)).length;
   const loginClicks = countEvent(events, "landing_login_click");
   const signupRate = visits.length > 0 ? (signupClicks / visits.length) * 100 : 0;
   const mobileVisits = visits.filter((row) => row.device_type === "mobile").length;
@@ -269,11 +273,12 @@ export default async function LandingStatsPage({ searchParams }: { searchParams?
           </div>
         </div>
 
+        <p className="text-sm text-slate-600">{locale === "de" ? "Technischer Traffic ausgefiltert: " : "Technical traffic excluded: "}{rawVisits.length - visits.length} {locale === "de" ? "Aufrufe und " : "views and "}{rawEvents.length - events.length} {locale === "de" ? "Ereignisse. Aufrufe sind keine eindeutigen Besucher; unmarkierte Tests können enthalten sein." : "events. Views are not unique visitors; unlabelled tests may remain."}</p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <MetricCard label={t("powerStats.visits", { range: rangeLabel(range, t) })} value={String(visits.length)} hint={t("powerStats.visitsHint")} icon={<MousePointerClick className="h-5 w-5" />} />
           <MetricCard label={t("powerStats.onlineNow")} value={String(online.length)} hint={t("powerStats.onlineHint")} icon={<Radio className="h-5 w-5" />} />
           <MetricCard label={t("powerStats.active24h")} value={String(active24hResult.count ?? 0)} hint={t("powerStats.activeHint")} icon={<Activity className="h-5 w-5" />} />
-          <MetricCard label={t("powerStats.signupRate")} value={formatPercent(signupRate)} hint={t("powerStats.signupRateHint", { clicks: signupClicks, visits: visits.length })} icon={<UserPlus className="h-5 w-5" />} />
+          <MetricCard label={locale === "de" ? "Registrierungsklicks / Aufrufe" : "Signup clicks / views"} value={formatPercent(signupRate)} hint={locale === "de" ? "Aggregiertes Klickverhältnis, keine Nutzer-Conversion." : "Aggregate click ratio, not user conversion."} icon={<UserPlus className="h-5 w-5" />} />
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
