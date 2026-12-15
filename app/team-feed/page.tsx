@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Medal, Trophy } from "lucide-react";
+import { ArrowLeft, Medal } from "lucide-react";
 import { requireClub } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getTeamFeedItems } from "@/lib/team-feed";
 import { getServerI18n } from "@/lib/i18n/server";
 import type { AppLocale } from "@/lib/i18n/config";
-import AchievementBadgeVisual from "@/components/badges/AchievementBadgeVisual";
+import TeamFeedBadgeCards from "@/components/team-feed/TeamFeedBadgeCards";
 import TeamFeedComments from "@/components/team-feed/TeamFeedComments";
 
 export const dynamic = "force-dynamic";
@@ -66,7 +66,17 @@ export default async function TeamFeedPage() {
           {items.length > 0 ? (
             <div className="divide-y divide-slate-100">
               {items.map((item) => {
-                const Icon = item.kind === "badge" ? Trophy : Medal;
+                if(item.kind==="badge"&&item.badgeKey)return (
+                  <div key={item.id} className="px-4 py-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div><Link href={item.href} className="text-sm font-black text-slate-950">{item.actorName??item.title}</Link><p className="mt-0.5 text-xs text-slate-600">{locale==="de"?"Hat neue Badges freigeschaltet":"Unlocked new badges"}</p></div>
+                      <span className="shrink-0 text-[10px] font-bold text-slate-400">{formatDate(item.occurredAt,locale)}</span>
+                    </div>
+                    <TeamFeedBadgeCards badgeKeys={item.badgeKeys?.length?item.badgeKeys:[item.badgeKey]} actorName={item.actorName}/>
+                    <div className="mt-2"><TeamFeedComments feedId={item.id} initialCommentCount={item.commentCount??0} initialComments={item.recentComments}/></div>
+                  </div>
+                );
+                const Icon = Medal;
 
                 return (
                   <div key={item.id} className="px-4 py-3">
@@ -81,7 +91,7 @@ export default async function TeamFeedPage() {
                           : "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600"
                       }
                     >
-                      {item.kind==="badge"&&item.badgeKey?<AchievementBadgeVisual badgeKey={item.badgeKey} size="lg" interactive={false}/>:<Icon className="h-5 w-5" />}
+                      <Icon className="h-5 w-5" />
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -96,7 +106,6 @@ export default async function TeamFeedPage() {
                       </div>
                     </div>
                   </Link>
-                  {(item.badgeKeys?.length??0)>1&&<div className="flex flex-wrap gap-2 px-4 pb-2">{item.badgeKeys?.map((key,i)=><AchievementBadgeVisual key={key+":"+i} badgeKey={key} size="lg" interactive={false}/>)}</div>}
                   <TeamFeedComments feedId={item.id}/>
                   </div>
                 );
