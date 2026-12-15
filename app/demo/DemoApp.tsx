@@ -63,6 +63,7 @@ type DemoAppProps = {
   logoUrl: string;
   recording?: boolean;
   signupHref?: string;
+  initialFeature?: "cashbox";
 };
 
 const NAV_ITEMS: Array<{
@@ -600,7 +601,8 @@ function SeasonMoment({ match, onExplore, signupHref }: { match: DemoMatch | nul
   </section>;
 }
 
-export default function DemoApp({ logoUrl, recording = false, signupHref = "/signup?next=%2Fclub-setup" }: DemoAppProps) {
+export default function DemoApp({ logoUrl, recording = false, signupHref = "/signup?next=%2Fclub-setup", initialFeature }: DemoAppProps) {
+  const cashboxIntro = initialFeature === "cashbox";
   const [view, setView] = useState<DemoView>("training");
   const [presentIds, setPresentIdsState] = useState<number[]>(DEFAULT_PRESENT_IDS);
   const [teams, setTeamsState] = useState<TeamMap | null>(null);
@@ -659,9 +661,9 @@ export default function DemoApp({ logoUrl, recording = false, signupHref = "/sig
         {recording&&!tour&&finished?<section className="rounded-3xl bg-slate-950 p-8 text-center text-white"><p className="text-4xl font-black">strikr.</p><p className="mt-4 text-xl font-black">Euer Training. Eure Liga.</p><p className="mt-5 text-sky-300 font-bold">Kostenlos ausprobieren · strikr.team</p></section>:null}
         {!recording && intro ? <section className="rounded-[28px] bg-[#081522] p-5 text-white shadow-xl sm:p-8">
           <p className="text-xs font-black uppercase tracking-widest text-cyan-300">Interaktive Live-Demo · ca. 60 Sekunden</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">Euer Training.<br/>Eure eigene Liga.</h1>
-          <p className="mt-3 text-sm leading-6 text-white/75 sm:text-base">Teile faire Teams ein, entscheide das Ergebnis und erlebe, wie jeder Trainingskick eure Tabelle verändert.</p>
-          <button type="button" data-analytics-event="demo_tour_start_click" onClick={()=>goTo("training")} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950 sm:w-auto">Jetzt ausprobieren <ArrowRight className="h-5 w-5"/></button>
+          <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">{cashboxIntro ? <>Eure Mannschaft.<br/>Eure Kasse.</> : <>Euer Training.<br/>Eure eigene Liga.</>}</h1>
+          <p className="mt-3 text-sm leading-6 text-white/75 sm:text-base">{cashboxIntro ? "Offene Beiträge, Strafen und Zahlungen auf einen Blick. Probiere aus, wie Spieler Zahlungen melden und der Kassenwart sie bestätigt." : "Teile faire Teams ein, entscheide das Ergebnis und erlebe, wie jeder Trainingskick eure Tabelle verändert."}</p>
+          <button type="button" data-analytics-event={cashboxIntro ? "demo_cashbox_start_click" : "demo_tour_start_click"} onClick={()=>goTo(cashboxIntro ? "cashbox" : "training")} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-base font-black text-slate-950 sm:w-auto">{cashboxIntro ? "Mannschaftskasse ausprobieren" : "Jetzt ausprobieren"} <ArrowRight className="h-5 w-5"/></button>
           <p className="mt-3 text-xs text-white/60">Kostenlos · ohne Account · nur Beispieldaten</p>
           <button type="button" onClick={()=>goTo("home")} className="mt-3 text-sm font-bold text-white/85 underline underline-offset-4">Lieber frei erkunden</button>
         </section> : null}
@@ -681,7 +683,7 @@ export default function DemoApp({ logoUrl, recording = false, signupHref = "/sig
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = item.key === view;
-            return <button key={item.key} type="button" onClick={() => {setFinished(false);setTour(false);goTo(item.key)}} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 text-[10px] font-bold transition sm:text-xs ${active ? "text-black" : "text-zinc-400 hover:text-zinc-700"}`}><span className={`flex h-8 w-10 items-center justify-center rounded-xl ${active ? "bg-black text-white" : "bg-transparent"}`}><Icon className="h-4 w-4" /></span><span className="truncate">{item.label}</span></button>;
+            return <button key={item.key} type="button" data-analytics-event={item.key === "cashbox" ? "demo_cashbox_open_click" : undefined} onClick={() => {setFinished(false);setTour(false);goTo(item.key)}} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 text-[10px] font-bold transition sm:text-xs ${active ? "text-black" : "text-zinc-400 hover:text-zinc-700"}`}><span className={`flex h-8 w-10 items-center justify-center rounded-xl ${active ? "bg-black text-white" : "bg-transparent"}`}><Icon className="h-4 w-4" /></span><span className="truncate">{item.label}</span></button>;
           })}
         </div>
       </div>
