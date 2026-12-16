@@ -1,3 +1,4 @@
+import { fetchAllPages, fetchAllByIds } from "@/lib/supabase/paginate";
 import "server-only";
 import { sendPushToUsers } from "@/lib/push/send-push";
 
@@ -581,16 +582,20 @@ export async function syncClubAchievements(
       .from("players")
       .select("id, user_id, is_guest")
       .eq("club_id", clubId),
-    supabase
+    fetchAllPages((from, to) => supabase
       .from("sessions")
       .select("id, date, season_id, type")
       .eq("club_id", clubId)
       .not("completed_at", "is", null)
-      .order("date", { ascending: true }),
-    supabase
+      .order("date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to)),
+    fetchAllPages((from, to) => supabase
       .from("player_achievements")
       .select("player_id, badge_key, season_ref")
-      .eq("club_id", clubId),
+      .eq("club_id", clubId)
+      .order("id", { ascending: true })
+      .range(from, to)),
   ]);
 
   if (playersError) {
@@ -640,11 +645,13 @@ export async function syncClubAchievements(
         if ((data ?? []).length < 500) return { data: rows, error: null };
       }
     })(),
-    supabase
+    fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
       .from("results")
       .select("session_id, team_a_id, team_b_id, goals_team_a, goals_team_b")
       .eq("club_id", clubId)
-      .in("session_id", sessionIds),
+      .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to)),
   ]);
 
   if (sessionPlayersError) {
@@ -668,10 +675,12 @@ export async function syncClubAchievements(
 
   const teamPlayersPromise =
     teamIds.length > 0
-      ? supabase
+      ? fetchAllByIds(teamIds, (batchIds, from, to) => supabase
           .from("team_players")
           .select("team_id, player_id")
-          .in("team_id", teamIds)
+          .in("team_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to))
       : Promise.resolve({ data: [] as TeamPlayerRow[], error: null });
 
   const { data: teamPlayersData, error: teamPlayersError } = await teamPlayersPromise;
