@@ -1,3 +1,4 @@
+import { fetchAllPages, fetchAllByIds } from "@/lib/supabase/paginate";
 import { NextResponse } from "next/server";
 import { requireClub } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
@@ -61,14 +62,16 @@ export async function GET() {
     });
   }
 
-  const { data: sessionData } = await supabase
+  const { data: sessionData } = await fetchAllPages((from, to) => supabase
     .from("sessions")
     .select("id")
     .eq("club_id", clubId)
     .not("completed_at", "is", null)
     .eq("type", "training")
     .eq("season_id", currentSeason.id)
-    .lte("date", today);
+    .lte("date", today)
+      .order("id", { ascending: true })
+      .range(from, to));
 
   const sessionIds = (sessionData ?? [])
     .map((row) => Number(row.id))
@@ -92,23 +95,29 @@ export async function GET() {
     { data: attendanceData },
     { data: achievementsData },
   ] = await Promise.all([
-    supabase
+    fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
       .from("results")
       .select("team_a_id,team_b_id,goals_team_a,goals_team_b")
       .eq("club_id", clubId)
-      .in("session_id", sessionIds),
+      .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to)),
     clubPlayerIds.length
-      ? supabase
+      ? fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
           .from("stats_session_players")
           .select("player_id")
           .in("player_id", clubPlayerIds)
-          .in("session_id", sessionIds)
+          .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to))
       : Promise.resolve({ data: [] as { player_id: number }[], error: null }),
-    supabase
+    fetchAllPages((from, to) => supabase
       .from("player_achievements")
       .select("badge_key")
       .eq("club_id", clubId)
-      .eq("player_id", viewPlayer.id),
+      .eq("player_id", viewPlayer.id)
+      .order("id", { ascending: true })
+      .range(from, to)),
   ]);
 
   const results = (resultsData ?? []) as ResultRow[];
@@ -123,11 +132,13 @@ export async function GET() {
   );
 
   const { data: myTeamsData } = teamIds.length
-    ? await supabase
+    ? await fetchAllByIds(teamIds, (batchIds, from, to) => supabase
         .from("team_players")
         .select("team_id")
         .eq("player_id", viewPlayer.id)
-        .in("team_id", teamIds)
+        .in("team_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to))
     : { data: [] as { team_id: number }[] };
 
   const myTeamIds = new Set(
