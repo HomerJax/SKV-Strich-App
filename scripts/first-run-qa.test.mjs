@@ -128,7 +128,7 @@ test("category onboarding explains the stronger-category bonus with a short, acc
   assert.match(categories, /action=\{addCategoryAction\}/);
   assert.match(categories, /action=\{updateCategoryAction\}/);
   assert.match(wizard, /Weiter zum Abschluss/);
-  assert.match(setup, /Markiere eine Kategorie als stärker/);
+  assert.match(setup, /gewichte bei Bedarf eine Kategorie stärker/);
   assert.match(generator, /eine Kategorie als stärker markieren/);
   assert.match(scoring, /generatorCategoryClass\(player, balanceCategories\) === "strong" \? 5 : 0/);
   assert.match(scoring, /return categoryScore \+ playerStrength/);
@@ -149,11 +149,15 @@ test("weekly training uses selected season and Thursday 19:00 as editable preset
   assert.match(form, /Trainingsserie anlegen und weiter/);
   assert.match(form, /value=\{weekday\}/);
   assert.match(form, /value=\{startDate\}/);
-  assert.match(form, /min=\{activeSeasonStart\}/);
+  assert.match(form, /getWeeklyTrainingTemplate\(\{ start_date: activeSeasonStart, end_date: activeSeasonEnd \}, weekday\)/);
+  assert.match(form, /type="hidden" name="start_date" value=\{startDate\}/);
+  assert.match(form, /type="hidden" name="end_date" value=\{endDate\}/);
+  assert.match(setup, /start<season.start_date/);
+  assert.match(setup, /end>season.end_date/);
   assert.match(setup, /selectOnboardingSeason\(seasons.data\?\?\[\]\)/);
   assert.match(setup, /qaMode\?\{name:"strikr Standardsaison",\.\.\.getQaSeasonRange\(\)\}/);
   assert.match(setup, /<TrainingSeriesOnboardingForm/);
-  assert.match(setup, /step=rsvp&saved=1/);
+  assert.match(setup, /step=training&saved=1/);
   assert.match(setup, /end_date.is.null,end_date.gte/);
   assert.match(seasons, /getQaSeasonRange\(\)/);
   assert.doesNotMatch(setup, /training:<form action=\{addWizardSeries\}/);
@@ -231,7 +235,7 @@ test("PRO final onboarding step uses the true billing status and has an explicit
   assert.match(finish, /Eure Vereinsdaten bleiben bestehen/);
   assert.match(finish, /INTRO_PRICING\.monthly\.label/);
   assert.match(finish, /INTRO_PRICING\.yearly\.label/);
-  assert.match(finish, /href="\/pro"/);
+  assert.match(finish, /href="\/pro\?source=onboarding"/);
   assert.doesNotMatch(finish, /\/api\/billing\/checkout/);
   assert.doesNotMatch(finish, /createAdminClient|\.from\(|signUp\(|\.rpc\(/);
   assert.match(pricing, /cents: 4999/);
