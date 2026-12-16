@@ -1,3 +1,4 @@
+import { fetchAllPages, fetchAllByIds } from "@/lib/supabase/paginate";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TrendingUp, UsersRound, History, Award } from "lucide-react";
@@ -391,14 +392,18 @@ export default async function StatsPage({ searchParams }: PageProps) {
       .eq("club_id", clubId)
       .eq("id", viewPlayer.id)
       .maybeSingle<PlayerMetaRow>(),
-    supabase
+    fetchAllPages((from, to) => supabase
       .from("stats_session_players")
       .select("session_id")
-      .eq("player_id", viewPlayer.id),
-    supabase
+      .eq("player_id", viewPlayer.id)
+      .order("id", { ascending: true })
+      .range(from, to)),
+    fetchAllPages((from, to) => supabase
       .from("team_players")
       .select("team_id")
-      .eq("player_id", viewPlayer.id),
+      .eq("player_id", viewPlayer.id)
+      .order("id", { ascending: true })
+      .range(from, to)),
   ]);
 
   if (playerMetaError) {
@@ -483,11 +488,13 @@ export default async function StatsPage({ searchParams }: PageProps) {
     { data: sessionRowsData, error: scopedSessionsError },
     { data: teamsData, error: teamsError },
   ] = await Promise.all([
-    supabase
+    fetchAllByIds(playerSessionIds, (batchIds, from, to) => supabase
       .from("sessions")
       .select("id, date, season_id")
-      .in("id", playerSessionIds)
-      .eq("club_id", clubId),
+      .in("id", batchIds)
+      .eq("club_id", clubId)
+      .order("id", { ascending: true })
+      .range(from, to)),
     teamsPromise,
   ]);
 
@@ -637,11 +644,13 @@ export default async function StatsPage({ searchParams }: PageProps) {
     );
   }
 
-  const { data: resultsData, error: resultsError } = await supabase
+  const { data: resultsData, error: resultsError } = await fetchAllByIds(relevantSessionIdsForResults, (batchIds, from, to) => supabase
     .from("results")
     .select("session_id, team_a_id, team_b_id, goals_team_a, goals_team_b")
     .eq("club_id", clubId)
-    .in("session_id", relevantSessionIdsForResults);
+    .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to));
 
   if (resultsError) {
     throw new Error(`Ergebnisse konnten nicht geladen werden: ${resultsError.message}`);
@@ -677,19 +686,23 @@ export default async function StatsPage({ searchParams }: PageProps) {
 
   const teamPlayersPromise =
     relevantTeamIds.length > 0
-      ? supabase
+      ? fetchAllByIds(relevantTeamIds, (batchIds, from, to) => supabase
           .from("team_players")
           .select("team_id, player_id")
-          .in("team_id", relevantTeamIds)
+          .in("team_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to))
       : Promise.resolve({ data: [] as TeamPlayerRow[], error: null });
 
   const mvpVotesPromise =
     flags.session_mvp_voting && relevantResultSessionIds.length > 0
-      ? supabase
+      ? fetchAllByIds(relevantResultSessionIds, (batchIds, from, to) => supabase
           .from("session_mvp_votes")
           .select("session_id, voted_player_id")
           .eq("club_id", clubId)
-          .in("session_id", relevantResultSessionIds)
+          .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to))
       : Promise.resolve({ data: [] as MvpVoteRow[], error: null });
 
   const [
