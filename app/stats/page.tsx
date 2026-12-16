@@ -478,10 +478,12 @@ export default async function StatsPage({ searchParams }: PageProps) {
 
   const teamsPromise =
     allPlayerTeamIds.length > 0
-      ? supabase
+      ? fetchAllByIds(allPlayerTeamIds, (batchIds, from, to) => supabase
           .from("teams")
           .select("id, session_id")
-          .in("id", allPlayerTeamIds)
+          .in("id", batchIds)
+          .order("id", { ascending: true })
+          .range(from, to))
       : Promise.resolve({ data: [] as TeamRow[], error: null });
 
   const [
