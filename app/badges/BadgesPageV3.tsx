@@ -1,3 +1,4 @@
+import { fetchAllPages, fetchAllByIds } from "@/lib/supabase/paginate";
 import Image from "next/image";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -173,11 +174,13 @@ async function loadCareerStatsForPlayers(clubId: string, playerIds: number[]) {
   if (playerIds.length === 0) return stats;
 
   const supabase = createAdminClient();
-  const { data: sessionsData, error: sessionsError } = await supabase
+  const { data: sessionsData, error: sessionsError } = await fetchAllPages((from, to) => supabase
     .from("sessions")
     .select("id, type")
     .eq("club_id", clubId)
-    .not("completed_at", "is", null);
+    .not("completed_at", "is", null)
+      .order("id", { ascending: true })
+      .range(from, to));
 
   if (sessionsError) {
     throw new Error(`Sessions konnten für den Vergleich nicht geladen werden: ${sessionsError.message}`);
@@ -193,16 +196,20 @@ async function loadCareerStatsForPlayers(clubId: string, playerIds: number[]) {
     { data: attendanceData, error: attendanceError },
     { data: resultData, error: resultError },
   ] = await Promise.all([
-    supabase
+    fetchAllByIds(trainingSessionIds, (batchIds, from, to) => supabase
       .from("stats_session_players")
       .select("session_id, player_id")
-      .in("session_id", trainingSessionIds)
-      .in("player_id", playerIds),
-    supabase
+      .in("session_id", batchIds)
+      .in("player_id", playerIds)
+      .order("id", { ascending: true })
+      .range(from, to)),
+    fetchAllByIds(trainingSessionIds, (batchIds, from, to) => supabase
       .from("results")
       .select("session_id, team_a_id, team_b_id, goals_team_a, goals_team_b")
       .eq("club_id", clubId)
-      .in("session_id", trainingSessionIds),
+      .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to)),
   ]);
 
   if (attendanceError) {
@@ -232,11 +239,13 @@ async function loadCareerStatsForPlayers(clubId: string, playerIds: number[]) {
 
   const { data: teamPlayersData, error: teamPlayersError } =
     teamIds.length > 0
-      ? await supabase
+      ? await fetchAllByIds(teamIds, (batchIds, from, to) => supabase
           .from("team_players")
           .select("team_id, player_id")
-          .in("team_id", teamIds)
+          .in("team_id", batchIds)
           .in("player_id", playerIds)
+      .order("id", { ascending: true })
+      .range(from, to))
       : { data: [] as TeamPlayerRow[], error: null };
 
   if (teamPlayersError) {
@@ -592,11 +601,13 @@ export default async function BadgesPageV3({ searchParams }: PageProps) {
       .select("id, name, first_name, last_name, nickname, is_guest, selected_badge_key, birth_date, jersey_number, photo_path, photo_position_x, photo_position_y, photo_zoom, preferred_position")
       .eq("club_id", clubId)
       .order("first_name", { ascending: true }),
-    supabase
+    fetchAllPages((from, to) => supabase
       .from("player_achievements")
       .select("player_id, badge_key, season_id, season_ref, earned_at")
       .eq("club_id", clubId)
-      .order("earned_at", { ascending: false }),
+      .order("earned_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to)),
   ]);
 
   if (clubError) throw new Error(`Club konnte nicht geladen werden: ${clubError.message}`);
