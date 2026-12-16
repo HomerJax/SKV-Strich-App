@@ -1,3 +1,4 @@
+import { fetchAllPages, fetchAllByIds } from "@/lib/supabase/paginate";
 import "server-only";
 
 import { getBadgeDefinition } from "@/lib/badges/catalog";
@@ -160,23 +161,27 @@ export async function getPlayerBadgeProgress(
     { data: seasonsData, error: seasonsError },
     { data: achievementsData, error: achievementsError },
   ] = await Promise.all([
-    supabase
+    fetchAllPages((from, to) => supabase
       .from("sessions")
       .select("id, date, season_id, type")
       .eq("club_id", clubId)
       .not("completed_at", "is", null)
       .lte("date", today)
-      .order("date", { ascending: true }),
+      .order("date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to)),
     supabase
       .from("seasons")
       .select("id, start_date, end_date")
       .eq("club_id", clubId)
       .order("start_date", { ascending: false }),
-    supabase
+    fetchAllPages((from, to) => supabase
       .from("player_achievements")
       .select("badge_key, season_ref")
       .eq("club_id", clubId)
-      .eq("player_id", playerId),
+      .eq("player_id", playerId)
+      .order("id", { ascending: true })
+      .range(from, to)),
   ]);
 
   if (sessionsError) {
@@ -211,16 +216,20 @@ export async function getPlayerBadgeProgress(
     { data: attendanceData, error: attendanceError },
     { data: resultsData, error: resultsError },
   ] = await Promise.all([
-    supabase
+    fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
       .from("stats_session_players")
       .select("session_id")
       .eq("player_id", playerId)
-      .in("session_id", sessionIds),
-    supabase
+      .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to)),
+    fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
       .from("results")
       .select("session_id, team_a_id, team_b_id, goals_team_a, goals_team_b")
       .eq("club_id", clubId)
-      .in("session_id", sessionIds),
+      .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to)),
   ]);
 
   if (attendanceError) {
@@ -247,11 +256,13 @@ export async function getPlayerBadgeProgress(
 
   const { data: teamPlayersData, error: teamPlayersError } =
     teamIds.length > 0
-      ? await supabase
+      ? await fetchAllByIds(teamIds, (batchIds, from, to) => supabase
           .from("team_players")
           .select("team_id")
           .eq("player_id", playerId)
-          .in("team_id", teamIds)
+          .in("team_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to))
       : { data: [] as TeamPlayerRow[], error: null };
 
   if (teamPlayersError) {
