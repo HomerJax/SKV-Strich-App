@@ -1,3 +1,4 @@
+import { fetchAllPages, fetchAllByIds } from "@/lib/supabase/paginate";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireClub } from "@/lib/auth/guards";
@@ -385,11 +386,13 @@ async function computeStandings(
 
   const mvpVotesPromise =
     finalizedSessionIds.length > 0
-      ? supabase
+      ? fetchAllByIds(finalizedSessionIds, (batchIds, from, to) => supabase
           .from("session_mvp_votes")
           .select("session_id, voted_player_id")
           .eq("club_id", clubId)
-          .in("session_id", finalizedSessionIds)
+          .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to))
       : Promise.resolve({ data: [] as MvpVoteRow[], error: null });
 
   const [
@@ -413,11 +416,13 @@ async function computeStandings(
         if ((data ?? []).length < 500) return { data: rows, error: null };
       }
     })(),
-    supabase
+    fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
       .from("results")
       .select("session_id, goals_team_a, goals_team_b, team_a_id, team_b_id")
       .eq("club_id", clubId)
-      .in("session_id", sessionIds),
+      .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to)),
     mvpVotesPromise,
   ]);
 
@@ -698,11 +703,13 @@ export async function GET(request: NextRequest) {
     const sessionIds = sessions.map((session) => session.id);
     const { data: movementResultData, error: movementResultError } =
       sessionIds.length > 0
-        ? await supabase
+        ? await fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
             .from("results")
             .select("session_id")
             .eq("club_id", clubId)
-            .in("session_id", sessionIds)
+            .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to))
         : { data: [] as Array<{ session_id: number }>, error: null };
 
     if (movementResultError) {
