@@ -62,7 +62,7 @@ export async function GET() {
     });
   }
 
-  const { data: sessionData } = await fetchAllPages((from, to) => supabase
+  const { data: sessionData, error: sessionError } = await fetchAllPages((from, to) => supabase
     .from("sessions")
     .select("id")
     .eq("club_id", clubId)
@@ -72,6 +72,8 @@ export async function GET() {
     .lte("date", today)
       .order("id", { ascending: true })
       .range(from, to));
+
+  if (sessionError) return NextResponse.json({ error: "Statistics unavailable" }, { status: 500 });
 
   const sessionIds = (sessionData ?? [])
     .map((row) => Number(row.id))
@@ -91,9 +93,9 @@ export async function GET() {
     .filter((id) => Number.isFinite(id));
 
   const [
-    { data: resultsData },
-    { data: attendanceData },
-    { data: achievementsData },
+    { data: resultsData, error: resultsError },
+    { data: attendanceData, error: attendanceError },
+    { data: achievementsData, error: achievementsError },
   ] = await Promise.all([
     fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
       .from("results")
@@ -120,6 +122,8 @@ export async function GET() {
       .range(from, to)),
   ]);
 
+  if (resultsError || attendanceError || achievementsError) return NextResponse.json({ error: "Statistics unavailable" }, { status: 500 });
+
   const results = (resultsData ?? []) as ResultRow[];
   const teamIds = Array.from(
     new Set(
@@ -131,7 +135,7 @@ export async function GET() {
     ),
   );
 
-  const { data: myTeamsData } = teamIds.length
+  const { data: myTeamsData, error: teamsError } = teamIds.length
     ? await fetchAllByIds(teamIds, (batchIds, from, to) => supabase
         .from("team_players")
         .select("team_id")
@@ -139,7 +143,9 @@ export async function GET() {
         .in("team_id", batchIds)
       .order("id", { ascending: true })
       .range(from, to))
-    : { data: [] as { team_id: number }[] };
+    : { data: [] as { team_id: number }[], error: null };
+
+  if (teamsError) return NextResponse.json({ error: "Statistics unavailable" }, { status: 500 });
 
   const myTeamIds = new Set(
     (myTeamsData ?? [])
