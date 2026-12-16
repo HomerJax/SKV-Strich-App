@@ -121,7 +121,7 @@ async function fetchSessions(
     query = query.eq("season_id", Number(seasonIdOrAll));
   }
 
-  const { data, error } = await query;
+  const { data, error } = await fetchAllPages((from, to) => query.order("id", { ascending: true }).range(from, to));
 
   if (error) {
     throw new Error(error.message);
@@ -400,22 +400,12 @@ async function computeStandings(
     { data: resultData, error: resultErr },
     { data: mvpVotesData, error: mvpVotesError },
   ] = await Promise.all([
-    (async () => {
-      const rows: SessionPlayerRow[] = [];
-      for (let offset = 0; ; offset += 500) {
-        const { data, error } = await supabase
-          .from("stats_session_players")
-          .select("session_id, player_id")
-          .in("session_id", sessionIds)
-          .order("session_id", { ascending: true })
-          .order("player_id", { ascending: true })
-          .order("id", { ascending: true })
-          .range(offset, offset + 499);
-        if (error) return { data: null, error };
-        rows.push(...((data ?? []) as SessionPlayerRow[]));
-        if ((data ?? []).length < 500) return { data: rows, error: null };
-      }
-    })(),
+    fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
+      .from("stats_session_players")
+      .select("session_id, player_id")
+      .in("session_id", batchIds)
+      .order("id", { ascending: true })
+      .range(from, to)),
     fetchAllByIds(sessionIds, (batchIds, from, to) => supabase
       .from("results")
       .select("session_id, goals_team_a, goals_team_b, team_a_id, team_b_id")
