@@ -18,7 +18,15 @@ jobs:
           node-version: '22'
           cache: npm
       - name: First-run and cancellation safeguards
-        run: node --test scripts/first-run-qa.test.mjs scripts/session-cancellation.test.mjs
+        run: node --experimental-strip-types --test scripts/first-run-qa.test.mjs scripts/session-cancellation.test.mjs scripts/statistics-pagination.test.mjs
+  type-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
       - name: Install dependencies without changing lockfile
         run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund
       - name: Type check
