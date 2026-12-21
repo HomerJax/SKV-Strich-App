@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Banknote, LogOut, MessageCircle, PlayCircle, UserRound } from "lucide-react";
+import { Banknote, LogOut, MessageCircle, PlayCircle, UserRound, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import LogoutButton from "@/components/LogoutButton";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -30,7 +30,7 @@ export default function MobileUserMenu({
 }: P) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement | null>(null);
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
 
   useEffect(() => {
     const click = (event: MouseEvent) => {
@@ -90,6 +90,13 @@ export default function MobileUserMenu({
             <div>
               <div>{profileLabel}</div>
               <div className="text-[11px] text-slate-500">{t("menu.profile")}</div>
+            </div>
+          </Link>
+          <Link href="/players" onClick={() => setOpen(false)} className={item}>
+            <Users className="h-5 w-5 text-cyan-700" />
+            <div>
+              <div>{locale === "en" ? "Our team" : "Unsere Mannschaft"}</div>
+              <div className="text-[11px] text-slate-500">{locale === "en" ? "Members & birthdays" : "Mitglieder & Geburtstage"}</div>
             </div>
           </Link>
           <Link href="/mannschaftskasse" onClick={() => setOpen(false)} className={item}>
