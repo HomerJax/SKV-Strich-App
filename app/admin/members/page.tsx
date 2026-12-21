@@ -64,6 +64,7 @@ async function getRequestOrigin() {
 
 
 function buildFullName(player: {
+  name: string | null;
   first_name: string | null;
   last_name: string | null;
   nickname: string | null;
@@ -77,6 +78,7 @@ function buildFullName(player: {
 
   if (nickname) return nickname;
   if (fullName) return fullName;
+  if (player.name?.trim()) return player.name.trim();
   if (player.email?.trim()) return player.email.trim();
   return player.user_id ?? fallback;
 }
@@ -132,7 +134,7 @@ export default async function AdminMembersPage({
       .order("role", { ascending: false }),
     adminSupabase
       .from("players")
-      .select("id, user_id, first_name, last_name, nickname, email, can_lead_training")
+      .select("id, user_id, name, first_name, last_name, nickname, email, can_lead_training")
       .eq("club_id", clubId)
       .eq("is_guest", false),
     adminSupabase
@@ -180,6 +182,7 @@ export default async function AdminMembersPage({
       id: number;
       can_lead_training: boolean | null;
       user_id: string | null;
+      name: string | null;
       first_name: string | null;
       last_name: string | null;
       nickname: string | null;
@@ -301,14 +304,15 @@ export default async function AdminMembersPage({
               return (
                 <details
                   key={member.user_id}
-                  className="group px-5 py-2"
+                  className="group px-2 py-2 sm:px-5"
                 >
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-3 py-3 transition hover:bg-slate-50 marker:hidden">
-                    <div className="min-w-0 flex items-center gap-2">
-                      <div className="truncate text-sm font-medium text-slate-900">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">
                         {member.full_name}
                       </div>
 
+                      <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${getRoleChipClass(
                           member.role
@@ -334,6 +338,7 @@ export default async function AdminMembersPage({
                           {t("members.you")}
                         </span>
                       ) : null}
+                      </div>
                     </div>
 
                     <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition group-open:rotate-180">
@@ -342,7 +347,7 @@ export default async function AdminMembersPage({
                   </summary>
 
                   <div className="mt-2 rounded-2xl bg-slate-50 p-3">
-                    <div className="mb-3 text-sm text-slate-500">
+                    <div className="mb-3 break-words [overflow-wrap:anywhere] text-sm text-slate-500">
                       {member.email || t("members.noEmail")}
                     </div>
 
