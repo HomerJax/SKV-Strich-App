@@ -87,6 +87,7 @@ export async function POST(request: Request) {
       token,
       role,
       invited_by: ctx.user.id,
+      ...(role === "member" ? { expires_at: null } : {}),
     });
 
     if (insertError) {

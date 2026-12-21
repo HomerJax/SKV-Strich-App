@@ -529,9 +529,11 @@ export default async function AdminMembersPage({
                         <span className="text-xs text-slate-500">
                           {t("members.createdAt", { date: formatDate(invite.created_at, locale) })}
                         </span>
-                        <span className="text-xs text-slate-500">
-                          {t("members.expiresAt", { date: formatDate(invite.expires_at, locale) })}
-                        </span>
+                        {invite.expires_at && (
+                          <span className="text-xs text-slate-500">
+                            {t("members.expiresAt", { date: formatDate(invite.expires_at, locale) })}
+                          </span>
+                        )}
                       </div>
 
                       <div className="break-all rounded-2xl bg-slate-50 px-3 py-2 font-mono text-xs text-slate-700">

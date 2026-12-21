@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, Sparkles } from "lucide-react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -39,10 +39,11 @@ export default function LoginForm({
   initialError = "",
   initialNext = "",
 }: LoginFormProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [hasEditedSinceSubmit, setHasEditedSinceSubmit] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -236,11 +237,11 @@ export default function LoginForm({
                   />
                 </label>
 
-                <label className="block">
+                <div>
                   <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="text-xs font-black uppercase tracking-[.12em] text-neutral-500">
+                    <label htmlFor="login-password" className="text-xs font-black uppercase tracking-[.12em] text-neutral-500">
                       {t("auth.password")}
-                    </span>
+                    </label>
                     <Link
                       href={forgotPasswordHref}
                       className="text-xs font-bold text-neutral-500 hover:text-neutral-900"
@@ -248,9 +249,11 @@ export default function LoginForm({
                       {t("auth.forgot")}
                     </Link>
                   </div>
+                  <div className="relative">
                   <input
+                    id="login-password"
                     name="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(event) => {
                       setPassword(event.target.value);
@@ -259,9 +262,21 @@ export default function LoginForm({
                     required
                     autoComplete="current-password"
                     disabled={isSubmitting}
-                    className="w-full rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3.5 text-base outline-none transition focus:border-cyan-400 focus:bg-white focus:ring-4 focus:ring-cyan-100"
+                    className="w-full rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3.5 pr-14 text-base outline-none transition focus:border-cyan-400 focus:bg-white focus:ring-4 focus:ring-cyan-100"
                   />
-                </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(value => !value)}
+                    aria-controls="login-password"
+                    aria-pressed={showPassword}
+                    aria-label={locale === "en" ? (showPassword ? "Hide password" : "Show password") : (showPassword ? "Passwort ausblenden" : "Passwort einblenden")}
+                    disabled={isSubmitting}
+                    className="absolute inset-y-0 right-1 flex min-h-11 w-11 items-center justify-center rounded-xl text-neutral-500 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-500"
+                  >
+                    {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                  </button>
+                  </div>
+                </div>
 
                 <button
                   type="submit"
