@@ -77,7 +77,7 @@ export default async function RosterBulkEditor({
   settings,
   categories,
 }: Props) {
-  const { t } = await getServerI18n();
+  const { t, locale } = await getServerI18n();
   // Preserve legacy choices only in clubs where players already use them.
   const assignedGroups = new Set(players.map((player) => player.balance_group).filter(Boolean));
   const availableBalanceGroups = [
@@ -375,6 +375,7 @@ export default async function RosterBulkEditor({
                       </select>
                     </div>
                   </div>
+                  <div className="mt-4 flex justify-end"><button type="submit" name="save_player_id" value={player.id} formNoValidate className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white">{locale === "en" ? "Save player" : "Spieler speichern"}</button></div>
                 </div>
               </details>
             );
