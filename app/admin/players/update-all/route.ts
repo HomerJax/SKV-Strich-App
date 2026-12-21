@@ -77,10 +77,13 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const playerIds = formData
+    const submittedPlayerIds = formData
       .getAll("player_id")
       .map((value) => Number(toText(value)))
       .filter((value) => Number.isFinite(value) && value > 0);
+
+    const selected = toText(formData.get("save_player_id"));
+    const playerIds = selected ? submittedPlayerIds.filter(id => String(id) === selected) : submittedPlayerIds;
 
     if (playerIds.length === 0) {
       return redirectToAdminPlayers(request, {
@@ -117,6 +120,9 @@ export async function POST(request: NextRequest) {
       const email = rawEmail ? rawEmail.toLowerCase() : null;
       const rosterRoleRaw = toNullableText(formData.get(`roster_role_${playerId}`));
 
+      if (email && !/^[^\s@]+@[^\s@]+$/.test(email)) {
+        throw new Error("Ungültige E-Mail-Adresse.");
+      }
       if (email) {
         const existingPlayerId = seenEmails.get(email);
         if (existingPlayerId && existingPlayerId !== playerId) {
@@ -162,6 +168,16 @@ export async function POST(request: NextRequest) {
     });
 
     const billingAccess = await getClubBillingAccess(supabase, access.clubId);
+    if (selected) {
+      const { data: otherPlayers, error: otherError } = await createAdminClient().from("players").select("email, balance_group").eq("club_id", access.clubId).neq("id", playerIds[0]);
+      if (otherError) throw otherError;
+      if (updates[0].payload.email && (otherPlayers ?? []).some(p => p.email?.trim().toLowerCase() === updates[0].payload.email)) {
+        return redirectToAdminPlayers(request, { error: t("adminPlayer.emailDuplicate") });
+      }
+      if (!billingAccess.isPro && updates[0].payload.balance_group && new Set([updates[0].payload.balance_group, ...(otherPlayers ?? []).map(p => p.balance_group)].filter(Boolean)).size > FREE_BALANCE_GROUP_LIMIT) {
+        return redirectToAdminPlayers(request, { error: "Im Free-Plan ist 1 Balanced Group enthalten. Mit PRO kannst du mehrere Gruppen nutzen." });
+      }
+    }
     const requestedBalanceGroups = new Set(
       updates
         .map(({ payload }) => String(payload.balance_group ?? "").trim())
@@ -220,7 +236,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("POST /admin/players/update-all failed", error);
     const message =
-      error instanceof Error && error.message.startsWith("Doppelte E-Mail")
+      error instanceof Error && (error.message.startsWith("Doppelte E-Mail") || error.message === "Ungültige E-Mail-Adresse.")
         ? error.message
         : t("adminPlayer.squadSaveGeneric");
     return redirectToAdminPlayers(request, { error: message });
