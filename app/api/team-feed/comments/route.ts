@@ -3,6 +3,7 @@ import { requireClub } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTeamFeedItems } from "@/lib/team-feed";
+import { sendPushToUsers } from "@/lib/push/send-push";
 import { canManageClub } from "@/lib/auth/access";
 
 export const dynamic = "force-dynamic";
@@ -60,10 +61,31 @@ export async function POST(request: NextRequest) {
   }
   const text = body?.text?.trim() ?? "";
   if (!text || text.length > 200) return NextResponse.json({error:"Maximal 200 Zeichen."},{status:400});
+  const { data: previous } = await admin.from("team_feed_comments").select("body").eq("club_id",clubId).eq("feed_id",feedId).eq("user_id",user.id).maybeSingle();
   const { error } = await admin.from("team_feed_comments").upsert(
     { club_id:clubId,feed_id:feedId,user_id:user.id,body:text,updated_at:new Date().toISOString() },
     { onConflict:"club_id,feed_id,user_id" }
   );
+  if (!error && !previous) {
+    try {
+      const [kind, part, last] = feedId.split(":");
+      let playerId: number | undefined;
+      if (kind === "badge") {
+        const { data } = await admin.from("player_achievements").select("player_id").eq("club_id",clubId).eq("id",part).maybeSingle();
+        if (data) playerId = Number(data.player_id);
+      } else if (kind === "birthday" || kind === "beer") {
+        playerId = Number(kind === "birthday" ? part : last);
+      }
+      if (playerId !== undefined && Number.isSafeInteger(playerId) && playerId > 0) {
+        const { data: recipient } = await admin.from("players").select("user_id").eq("club_id",clubId).eq("id",playerId).maybeSingle();
+        if (recipient?.user_id && recipient.user_id !== user.id) {
+          const { data: actor } = await admin.from("players").select("nickname,first_name,last_name").eq("club_id",clubId).eq("user_id",user.id).limit(1).maybeSingle();
+          const name = actor?.nickname?.trim() || [actor?.first_name,actor?.last_name].filter(Boolean).join(" ") || "Ein Mitspieler";
+          await sendPushToUsers({userIds:[recipient.user_id],title:"Neuer Kommentar im Kabinentalk",body:name+" hat deinen Beitrag kommentiert.",url:"/home",preference:"announcements"});
+        }
+      }
+    } catch (error) { console.error("Team feed comment push failed",error); }
+  }
   return error ? NextResponse.json({error:"Kommentar konnte nicht gespeichert werden."},{status:500})
     : NextResponse.json({ok:true});
 }
