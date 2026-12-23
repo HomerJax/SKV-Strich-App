@@ -76,9 +76,9 @@ function buildFullName(player: {
   const nickname = player.nickname?.trim() ?? "";
   const fullName = [first, last].filter(Boolean).join(" ").trim();
 
-  if (nickname) return nickname;
   if (fullName) return fullName;
   if (player.name?.trim()) return player.name.trim();
+  if (nickname) return nickname;
   if (player.email?.trim()) return player.email.trim();
   return player.user_id ?? fallback;
 }
