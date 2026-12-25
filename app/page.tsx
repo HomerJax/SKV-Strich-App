@@ -1,3 +1,4 @@
+import LandingTeamTryout from "@/components/marketing/LandingTeamTryout";
 import NativeAppEntryRedirect from "@/components/native/NativeAppEntryRedirect";
 import LandingPageTracker from "@/components/analytics/LandingPageTracker";
 import ThatsStrikrSection from "@/components/marketing/ThatsStrikrSection";
@@ -458,7 +459,7 @@ export default async function LandingPage({
               </p>
               <div className="mt-3"><StoreButtons isEnglish={isEnglish} hero /></div>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Link href={demoHref} data-analytics-event="landing_hero_demo_click" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-cyan-300/40 px-3 py-2 text-sm font-bold text-cyan-100 hover:bg-cyan-300/10">
+                <Link href="#try-teams" data-analytics-event="landing_hero_mini_generator_click" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-cyan-300/40 px-3 py-2 text-sm font-bold text-cyan-100 hover:bg-cyan-300/10">
                   {isEnglish ? "Try without sign-up" : "Ohne Anmeldung ausprobieren"} <ArrowRight className="h-3.5 w-3.5 shrink-0"/>
                 </Link>
                 <Link href={signupHref} data-analytics-event="landing_hero_signup_web_click" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 px-3 py-2 text-sm font-bold text-white/85 hover:bg-white/10">
@@ -475,6 +476,7 @@ export default async function LandingPage({
             </a>
           </div>
 
+          <LandingTeamTryout isEnglish={isEnglish} signupHref={signupHref} />
           <div className="mx-auto mt-8 max-w-2xl text-center">
             <h2 className="text-xl font-black tracking-tight sm:text-3xl">{isEnglish ? "One session. A whole season of memories." : "Ein Trainingskick. Eine ganze Saison voller Momente."}</h2>
             <p className="mt-2 text-sm text-white/65">{isEnglish ? "See how attendance, balanced teams, results and standings work together." : "Zusagen, Teams einteilen, Ergebnis speichern – und eure Tabelle aktualisiert sich."}</p>
@@ -845,7 +847,7 @@ export default async function LandingPage({
       <div data-landing-sticky hidden className="fixed inset-x-0 bottom-0 z-40 border-t border-cyan-300/20 bg-[#080d16]/95 px-3 pt-2 shadow-2xl backdrop-blur-md md:hidden" style={{paddingBottom: "calc(env(safe-area-inset-bottom) + 8px)"}}>
         <div className="mx-auto flex max-w-lg items-center gap-2">
           <a href={signupHref} data-start-team="sticky" data-analytics-event="landing_sticky_start_web_click" className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-cyan-300 px-3 py-2 text-sm font-black text-slate-950">{isEnglish ? "Start free" : "Kostenlos loslegen"}</a>
-          <Link href={demoHref} data-analytics-event="landing_sticky_demo_click" className="flex min-h-11 items-center justify-center rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-white">{isEnglish ? "Demo" : "Demo testen"}</Link>
+          <Link href="#try-teams" data-analytics-event="landing_sticky_mini_generator_click" className="flex min-h-11 items-center justify-center rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-white">{isEnglish ? "Demo" : "Demo testen"}</Link>
         </div>
       </div>
       <footer className="border-t border-white/8 bg-[#04070d]">
