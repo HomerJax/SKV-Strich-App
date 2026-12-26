@@ -14,6 +14,7 @@ import { buildAbsoluteInviteUrl } from "@/lib/invites/url";
 import { setMemberPermissionAction } from "./permission-actions";
 import { getServerI18n } from "@/lib/i18n/server";
 import TrainingLeaderGuide from "@/components/training-leaders/TrainingLeaderGuide";
+import { sendMemberPasswordResetAction } from "./access-actions";
 
 function getAdminSupabase() {
   return createAdminClient(
@@ -96,6 +97,19 @@ export default async function AdminMembersPage({
   const success =
     typeof params.success === "string" ? params.success : undefined;
 
+  const access = typeof params.access === "string" ? params.access : undefined;
+  const en = locale === "en";
+  const accessMessages: Record<string, string> = {
+    "reset-sent": en ? "Password reset email requested." : "Passwort-Reset per E-Mail angefordert.",
+    "reset-error": en ? "Password reset could not be sent. Please check the account and try again later." : "Passwort-Reset konnte nicht versendet werden. Bitte Zugang prüfen und später erneut versuchen.",
+    "invite-sent": en ? "Invitation sent." : "Einladung verschickt.",
+    "invite-error": en ? "Invitation could not be sent. Check the email and existing account." : "Einladung konnte nicht verschickt werden. Bitte E-Mail und bestehenden Zugang prüfen.",
+    "email-updated": en ? "Email address saved." : "E-Mail-Adresse gespeichert.",
+    "email-duplicate": en ? "This email address is already assigned to another player." : "Diese E-Mail-Adresse ist bereits einem anderen Spieler zugeordnet.",
+    "email-invalid": en ? "Please enter a valid email address." : "Bitte eine gültige E-Mail-Adresse eingeben.",
+    "email-error": en ? "Email address could not be saved." : "E-Mail-Adresse konnte nicht gespeichert werden.",
+  };
+
   const adminSupabase = getAdminSupabase();
   const origin = await getRequestOrigin();
   const ctx = await getAuthContext();
@@ -134,7 +148,7 @@ export default async function AdminMembersPage({
       .order("role", { ascending: false }),
     adminSupabase
       .from("players")
-      .select("id, user_id, name, first_name, last_name, nickname, email, can_lead_training")
+      .select("id, user_id, name, first_name, last_name, nickname, email, can_lead_training, is_active")
       .eq("club_id", clubId)
       .eq("is_guest", false),
     adminSupabase
@@ -210,6 +224,7 @@ export default async function AdminMembersPage({
     };
   });
 
+  const pendingPlayers = (players ?? []).filter((player) => !player.user_id && player.is_active);
   const inviteRows = (invites || []) as InviteRow[];
   const createdInviteUrl = created
     ? buildAbsoluteInviteUrl(origin, created)
@@ -279,6 +294,11 @@ export default async function AdminMembersPage({
 
       <SuccessMessage inviteUrl={createdInviteUrl} action={success} locale={locale} />
       <ErrorMessage code={error} locale={locale} />
+      {access && Object.prototype.hasOwnProperty.call(accessMessages, access) && (
+        <p role="status" className={`rounded-2xl border px-4 py-3 text-sm ${["reset-sent", "invite-sent", "email-updated"].includes(access) ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>
+          {accessMessages[access]}
+        </p>
+      )}
 
       <TrainingLeaderGuide locale={locale} placement="members" />
 
@@ -352,6 +372,18 @@ export default async function AdminMembersPage({
                     </div>
 
                     <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
+                      <div className="rounded-2xl bg-white p-3 lg:col-span-2">
+                        <form action={sendMemberPasswordResetAction} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <div className="text-sm font-semibold text-slate-900">{en ? "Password" : "Passwort"}</div>
+                            <p className="mt-1 text-xs text-slate-500">{en ? "The player receives a link at their login email address." : "Der Spieler erhält einen Link an seine Login-E-Mail-Adresse."}</p>
+                          </div>
+                          <input type="hidden" name="user_id" value={member.user_id} />
+                          <button type="submit" className="shrink-0 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                            {en ? "Send password reset link" : "Passwort-Reset senden"}
+                          </button>
+                        </form>
+                      </div>
                       <div className="rounded-2xl bg-white p-3">
                         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                           {t("members.role")}
@@ -492,6 +524,33 @@ export default async function AdminMembersPage({
           )}
         </div>
       </section>
+
+      {pendingPlayers.length > 0 && (
+        <details id="player-access" open={!!access && (access.startsWith("email-") || access.startsWith("invite-"))} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 marker:hidden">
+            <h2 className="text-base font-semibold text-slate-900">{en ? "Players without access" : "Spieler ohne Zugang"} ({pendingPlayers.length})</h2>
+            <ChevronDown className="h-5 w-5 shrink-0 text-slate-600" />
+          </summary>
+          <div className="divide-y divide-slate-100 border-t border-slate-200">
+            {pendingPlayers.map(player => (
+              <div key={player.id} className="space-y-2 px-5 py-4">
+                <div className="text-sm font-semibold text-slate-900">{buildFullName(player, t("members.unknownUser"))}</div>
+                <form method="POST" action="/api/admin/players/email" className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="player_id" value={player.id} />
+                  <input type="hidden" name="return_to" value="members" />
+                  <input type="email" name="email" defaultValue={player.email || ""} aria-label={en ? "Player email" : "Spieler-E-Mail"} placeholder={en ? "Email address" : "E-Mail-Adresse"} className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
+                  <button type="submit" className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700">{en ? "Save" : "Speichern"}</button>
+                </form>
+                <form method="POST" action="/api/admin/players/activate">
+                  <input type="hidden" name="player_id" value={player.id} />
+                  <input type="hidden" name="return_to" value="members" />
+                  <button type="submit" disabled={!player.email} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">{en ? "Send invitation" : "Einladung senden"}</button>
+                </form>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
 
       <details className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 marker:hidden">

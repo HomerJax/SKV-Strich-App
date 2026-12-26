@@ -4,11 +4,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
-  const go = (status: string) => NextResponse.redirect(new URL("/admin/players/activate?status=" + status, origin), { status: 303 });
+  const data = await request.formData();
+  const fromMembers = data.get("return_to") === "members";
+  const go = (status: string) => NextResponse.redirect(new URL(fromMembers ? "/admin/members?access=email-" + status : "/admin/players/activate?status=" + status, origin), { status: 303 });
   const ctx = await getAuthContext();
   const member = ctx.memberships.find(m => m.club_id === ctx.activeClubId);
   if (!ctx.user || !ctx.activeClubId || (!ctx.isPowerUser && member?.role !== "admin")) return go("error");
-  const data = await request.formData();
   const id = Number(data.get("player_id"));
   const email = String(data.get("email") ?? "").trim().toLowerCase();
   if (!Number.isSafeInteger(id) || id <= 0 || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return go("invalid");

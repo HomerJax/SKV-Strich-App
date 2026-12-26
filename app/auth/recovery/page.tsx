@@ -37,7 +37,9 @@ export default function RecoveryPage() {
 
       const accessToken = hash.get("access_token");
       const refreshToken = hash.get("refresh_token");
-      if (!accessToken || !refreshToken || hash.get("type") !== "recovery") {
+      const type = hash.get("type");
+      const validInvite = type === "invite" && /^\/join\?token=[a-f0-9]{48}$/.test(safeNextValue);
+      if (!accessToken || !refreshToken || (type !== "recovery" && !validInvite)) {
         window.location.replace(
           "/login/forgot-password?error=" + encodeURIComponent(resetError),
         );

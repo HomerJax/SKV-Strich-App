@@ -5,12 +5,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
-  const go = (status: string) => NextResponse.redirect(new URL("/admin/players/activate?status=" + status, origin), { status: 303 });
+  const form = await request.formData();
+  const fromMembers = form.get("return_to") === "members";
+  const go = (status: string) => NextResponse.redirect(new URL(fromMembers ? "/admin/members?access=invite-" + (status === "sent" ? "sent" : "error") : "/admin/players/activate?status=" + status, origin), { status: 303 });
   const ctx = await getAuthContext();
   if (!ctx.user || !ctx.activeClubId) return go("error");
   const membership = ctx.memberships.find(m => m.club_id === ctx.activeClubId);
   if (!ctx.isPowerUser && membership?.role !== "admin") return go("error");
-  const form = await request.formData();
   const bulk = form.get("bulk") === "1";
   const playerId = Number(form.get("player_id"));
   if (!bulk && (!Number.isSafeInteger(playerId) || playerId <= 0)) return go("error");
@@ -38,7 +39,9 @@ export async function POST(request: Request) {
     });
     if (inviteError) { failed++; continue; }
     const joinPath = "/join?token=" + encodeURIComponent(token);
-    const callback = new URL("/auth/callback", origin);
+    // Supabase invitations deliver an implicit session in the URL fragment.
+    // Use the password form first; once saved, continue to the roster join.
+    const callback = new URL("/auth/recovery", new URL(origin).hostname === "localhost" ? origin : "https://www.strikr.team");
     callback.searchParams.set("next", joinPath);
     const { error: emailError } = await db.auth.admin.inviteUserByEmail(email, {
       redirectTo: callback.toString(),
